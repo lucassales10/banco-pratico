@@ -2,7 +2,7 @@
    Dados ficam no aparelho (IndexedDB). Formato dos arquivos: ver FORMATO.md. */
 'use strict';
 {
-const VERSAO = '1.1.0';
+const VERSAO = '1.1.1';
 const INTERVALOS = [1, 3, 7, 15, 30];           // dias por caixa (Leitner)
 const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 const LETRAS = 'ABCDE';
@@ -413,22 +413,26 @@ function telaSimulado() {
   const mats = unicos(at, 'materia');
   const escolha = new Set(CFG.simMats && CFG.simMats.length ? CFG.simMats.filter(m => mats.includes(m)) : mats);
   const desenha = () => {
-    const disp = at.filter(q => escolha.has(q.materia)).length;
+    const base = at.filter(q => escolha.has(q.materia)), fontes = unicos(base, 'fonte');
+    if (CFG.simFonte && !fontes.includes(CFG.simFonte)) CFG.simFonte = '';
+    const pool = base.filter(q => !CFG.simFonte || q.fonte === CFG.simFonte), disp = pool.length;
     view.innerHTML = `${SES && !SES.fim && SES.modo === 'simulado' ? '<div class="card" style="border:2px solid var(--sea)"><h3>Há um simulado em andamento</h3><button class="btn" id="cont" style="margin-top:10px">Continuar simulado</button></div>' : ''}
       <div class="card"><h3>Configuração</h3>
       <div class="grid3"><label class="f"><span>Questões</span><input type="number" id="n" min="1" max="500" value="${CFG.simN}" inputmode="numeric"></label>
       <label class="f"><span>Minutos</span><input type="number" id="min" min="1" max="600" value="${CFG.simMin}" inputmode="numeric"></label>
       <label class="f"><span>Corte %</span><input type="number" id="corte" min="0" max="100" value="${CFG.simCorte}" inputmode="numeric"></label></div>
-      <label class="f" style="margin:0"><span>Matérias</span><div class="chips">${mats.map(m => `<button class="chip ${escolha.has(m) ? 'on' : ''}" data-m="${esc(m)}">${esc(m)}</button>`).join('')}</div></label></div>
+      <label class="f"><span>Matérias</span><div class="chips">${mats.map(m => `<button class="chip ${escolha.has(m) ? 'on' : ''}" data-m="${esc(m)}">${esc(m)}</button>`).join('')}</div></label>
+      <label class="f" style="margin:0"><span>Fonte</span><select id="fonte">${opcoes(fontes, CFG.simFonte || '', 'Todas as fontes')}</select></label></div>
       <p class="mut" style="margin:0 0 12px">${disp} questões disponíveis nas matérias marcadas. As alternativas aparecem embaralhadas e o gabarito só sai na entrega.</p>
       <button class="btn" id="vai" ${disp ? '' : 'disabled'}>Iniciar simulado</button>
       ${SIMS.length ? `<div class="card" style="margin-top:14px"><h3>Últimos simulados</h3><div class="bars">${SIMS.slice(-5).reverse().map(s => (s.ptsTot ? barra(dataBR(s.t) + ' · ' + s.n + ' questões', s.pts, s.ptsTot, ' pt · ' + mmss(s.tempo)) : barra(dataBR(s.t) + ' · ' + s.n + ' questões', s.ok, s.n, ' · ' + mmss(s.tempo)))).join('')}</div></div>` : ''}`;
     view.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => { const m = c.dataset.m; escolha.has(m) ? escolha.delete(m) : escolha.add(m); CFG.simMats = [...escolha]; salvaCfg(); desenha(); }));
     const c = view.querySelector('#cont'); c && c.addEventListener('click', () => vai('sessao'));
+    view.querySelector('#fonte').addEventListener('change', e => { CFG.simFonte = e.target.value; salvaCfg(); desenha(); });
     view.querySelector('#vai').addEventListener('click', () => {
       const n = Math.max(1, +view.querySelector('#n').value || 50), min = Math.max(1, +view.querySelector('#min').value || 120), corte = Math.min(100, Math.max(0, +view.querySelector('#corte').value || 0));
       Object.assign(CFG, { simN: n, simMin: min, simCorte: corte }); salvaCfg();
-      const ids = embaralha(at.filter(q => escolha.has(q.materia)).map(q => q.id)).slice(0, n);
+      const ids = embaralha(pool.map(q => q.id)).slice(0, n);
       const go = () => iniciaSessao('simulado', ids, { min, corte, tit: 'Simulado' });
       if (SES && !SES.fim) confirma('Substituir a sessão em andamento?', 'A sessão atual será descartada.', 'Iniciar simulado', go, true); else go();
     });

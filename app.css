@@ -193,4 +193,8 @@ textarea{min-height:110px;resize:vertical}
 .fig .ln{stroke:var(--ink);stroke-width:1.6;fill:none}
 .fig .seta{stroke:var(--sea);stroke-width:2;fill:none;marker-end:url(#bp-seta)}
 .fig .onda{stroke:var(--line);stroke-width:2;fill:none}
+.fig .noite{fill:#0a1220}
+.fig .luz-br{fill:#ffffff}.fig .luz-vm{fill:#ff3b30}.fig .luz-vd{fill:#34c759}.fig .luz-am{fill:#ffcc00}.fig .luz-az{fill:#2f80ed}
+.fig .halo{opacity:.28}.fig .silh{fill:#1b2a3a}
+.fig .tl{font:600 11px -apple-system,system-ui,sans-serif;fill:#c9d6e2}
 .mk{fill:var(--sea)}
