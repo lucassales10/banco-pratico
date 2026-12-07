@@ -2,10 +2,13 @@
    Dados ficam no aparelho (IndexedDB). Formato dos arquivos: ver FORMATO.md. */
 'use strict';
 {
-const VERSAO = '1.0.0';
+const VERSAO = '1.1.0';
 const INTERVALOS = [1, 3, 7, 15, 30];           // dias por caixa (Leitner)
 const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
-const LETRAS = 'ABCD';
+const LETRAS = 'ABCDE';
+const idx = q => q.alternativas.map((_, i) => i);
+const pesoDe = q => (q && q.peso > 0 ? q.peso : 1);
+const fmtPt = x => (Math.round(x * 10) / 10).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const TIPOS = { direta: 'Direta', vf: 'V/F em sequência', quais: 'Quais estão certas' };
 
 /* ---------- utilidades ---------- */
@@ -146,12 +149,12 @@ async function registra(id, ok, ms, modo) {
 async function iniciaSessao(modo, ids, op = {}) {
   if (!ids.length) { toast('Nenhuma questão com esses filtros.'); return; }
   SES = { modo, ids, i: 0, resp: {}, perm: {}, ini: Date.now(), lim: op.min ? op.min * 60000 : null, corte: op.corte || null, tit: op.tit || 'Estudo' };
-  ids.forEach(id => SES.perm[id] = embaralha([0, 1, 2, 3]));
+  ids.forEach(id => { const q = Q.get(id); SES.perm[id] = embaralha(q ? idx(q) : [0, 1, 2, 3]); });
   await salvaSes(); vai('sessao');
 }
 
 function questaoHTML(q, perm, sel, revelada) {
-  let h = `<div class="qmeta"><span>${esc(q.fonte)}</span><span>${esc(q.topico)}</span><span>Nível ${esc(q.nivel || 1)}</span>${q.tipo !== 'direta' ? `<span>${esc(TIPOS[q.tipo] || '')}</span>` : ''}</div>`;
+  let h = `<div class="qmeta"><span>${esc(q.fonte)}</span><span>${esc(q.topico)}</span><span>Nível ${esc(q.nivel || 1)}</span>${q.peso ? `<span>${fmtPt(q.peso)} pt</span>` : ''}${q.tipo !== 'direta' ? `<span>${esc(TIPOS[q.tipo] || '')}</span>` : ''}</div>`;
   if (q.figura) h += `<div class="fig">${q.figura}</div>`;
   h += `<p class="enun">${txt(q.enunciado)}</p>`;
   if (q.afirmacoes && q.afirmacoes.length) {
@@ -170,7 +173,8 @@ function questaoHTML(q, perm, sel, revelada) {
       if (oi === q.correta) { c += ' ok'; tag = oi === sel ? 'Sua resposta · correta' : 'Resposta correta'; }
       else if (oi === sel) { c += ' no'; tag = 'Sua resposta'; }
     } else if (oi === sel) c += ' sel';
-    return `<button class="${c}" data-o="${oi}" ${revelada ? 'disabled' : ''}><span class="lt">${LETRAS[k]}</span><span class="tx">${txt(q.alternativas[oi])}${tag ? `<span class="tag">${tag}</span>` : ''}</span></button>`;
+    const mot = revelada && q.motivos && q.motivos[oi] ? `<span class="mot">${txt(q.motivos[oi])}</span>` : '';
+    return `<button class="${c}" data-o="${oi}" ${revelada ? 'disabled' : ''}><span class="lt">${LETRAS[k]}</span><span class="tx">${txt(q.alternativas[oi])}${tag ? `<span class="tag">${tag}</span>` : ''}${mot}</span></button>`;
   }).join('')}</div>`;
   return h;
 }
@@ -186,7 +190,8 @@ function telaSessao() {
   else $('#hdr').textContent = (SES.i + 1) + ' / ' + SES.ids.length;
   const id = SES.ids[SES.i], q = Q.get(id);
   if (!q) { SES.ids.splice(SES.i, 1); if (SES.i >= SES.ids.length) return terminaEstudo(); return telaSessao(); }
-  const r = SES.resp[id], perm = SES.perm[id] || [0, 1, 2, 3];
+  let perm = SES.perm[id]; if (!perm || perm.length !== q.alternativas.length) { perm = SES.perm[id] = embaralha(idx(q)); }
+  const r = SES.resp[id];
   const revelada = !sim && !!r;
   SES.tq = Date.now();
   let h = `<div class="prog"><b style="width:${pct(SES.i + (revelada ? 1 : 0), SES.ids.length)}%"></b></div>`;
@@ -243,7 +248,7 @@ function itemLista(id, sel) {
   const certa = q.alternativas[q.correta];
   const ok = sel === q.correta, nr = sel === undefined || sel === null;
   return `<li><details><summary><i class="dot ${ok ? 'ok' : nr ? 'nr' : ''}"></i><span>${txt(q.enunciado.length > 140 ? q.enunciado.slice(0, 137) + '…' : q.enunciado)}<small>${esc(q.id)} · ${esc(q.topico)}${nr ? ' · não respondida' : ''}</small></span></summary>
-    <div class="det">${!nr && !ok ? `<p><b>Sua resposta:</b> ${txt(q.alternativas[sel])}</p>` : ''}<p><b>Correta:</b> ${txt(certa)}</p>${q.afirmacoes ? `<p>${q.afirmacoes.map((a, i) => `<b>${ROM[i]}</b> ${a.certa ? (q.tipo === 'vf' ? 'V' : 'certa') : (q.tipo === 'vf' ? 'F' : 'errada')}${a.porque ? ': ' + txt(a.porque) : ''}`).join('<br>')}</p>` : ''}<p class="mut">${txt(q.explicacao || '')}</p></div></details></li>`;
+    <div class="det">${!nr && !ok ? `<p><b>Sua resposta:</b> ${txt(q.alternativas[sel])}${q.motivos && q.motivos[sel] ? `<br><span class="mut">${txt(q.motivos[sel])}</span>` : ''}</p>` : ''}<p><b>Correta:</b> ${txt(certa)}${q.motivos && q.motivos[q.correta] ? `<br><span class="mut">${txt(q.motivos[q.correta])}</span>` : ''}</p>${q.afirmacoes ? `<p>${q.afirmacoes.map((a, i) => `<b>${ROM[i]}</b> ${a.certa ? (q.tipo === 'vf' ? 'V' : 'certa') : (q.tipo === 'vf' ? 'F' : 'errada')}${a.porque ? ': ' + txt(a.porque) : ''}`).join('<br>')}</p>` : ''}<p class="mut">${txt(q.explicacao || '')}</p></div></details></li>`;
 }
 function contestar(id) {
   folha(`<h2>Contestar ${esc(id)}</h2><p class="mut">Descreva o problema: gabarito errado, enunciado ambíguo, regra desatualizada… Depois exporte as contestações em Banco e mande para o Claude.</p>
@@ -285,25 +290,29 @@ async function entrega(porTempo) {
   clearInterval(relogio); relogio = null;
   SES.fim = Math.min(Date.now(), SES.lim ? SES.ini + SES.lim : Infinity);
   SES.porTempo = porTempo;
-  let ok = 0;
+  let ok = 0, pts = 0, ptsTot = 0;
+  for (const id of SES.ids) { const q = Q.get(id); if (q) ptsTot += pesoDe(q); }
   for (const id of SES.ids) {
     const r = SES.resp[id], q = Q.get(id); if (!r || !q) continue;
-    r.ok = r.sel === q.correta; if (r.ok) ok++;
+    r.ok = r.sel === q.correta; if (r.ok) { ok++; pts += pesoDe(q); }
     await registra(id, r.ok, r.ms || 0, 'simulado');
   }
-  SIMS.push({ t: SES.ini, n: SES.ids.length, ok, corte: SES.corte, tempo: SES.fim - SES.ini, lim: SES.lim });
+  SIMS.push({ t: SES.ini, n: SES.ids.length, ok, pts, ptsTot, corte: SES.corte, tempo: SES.fim - SES.ini, lim: SES.lim });
   await metaGrava('sims', SIMS); await salvaSes();
   if (porTempo) toast('Tempo esgotado. Simulado entregue.');
   telaSessao();
 }
 function resultadoSimulado() {
   cabecalho('Resultado', true);
-  const n = SES.ids.length, ok = SES.ids.filter(id => SES.resp[id] && SES.resp[id].ok).length, nota = pct(ok, n);
+  const n = SES.ids.length, okIds = SES.ids.filter(id => SES.resp[id] && SES.resp[id].ok), ok = okIds.length;
+  const ptsTot = SES.ids.reduce((s, id) => s + pesoDe(Q.get(id)), 0), pts = okIds.reduce((s, id) => s + pesoDe(Q.get(id)), 0);
+  const comPeso = SES.ids.some(id => { const q = Q.get(id); return q && q.peso && q.peso !== 1; });
+  const nota = ptsTot ? Math.round(pts / ptsTot * 100) : 0;
   const aprov = nota >= (SES.corte || 0);
   const porMat = {};
   SES.ids.forEach(id => { const q = Q.get(id); if (!q) return; const m = porMat[q.materia] || (porMat[q.materia] = { n: 0, ok: 0 }); m.n++; if (SES.resp[id] && SES.resp[id].ok) m.ok++; });
   const erradas = SES.ids.filter(id => !(SES.resp[id] && SES.resp[id].ok));
-  view.innerHTML = `<div class="card res"><div class="big">${nota}%</div><p class="mut num">${ok} de ${n} · ${mmss(SES.fim - SES.ini)}${SES.porTempo ? ' · tempo esgotado' : ''}</p>
+  view.innerHTML = `<div class="card res"><div class="big">${nota}%</div><p class="mut num">${comPeso ? `${fmtPt(pts)} de ${fmtPt(ptsTot)} pontos · ` : ''}${ok} de ${n} questões · ${mmss(SES.fim - SES.ini)}${SES.porTempo ? ' · tempo esgotado' : ''}</p>
     <span class="selo ${aprov ? 'ok' : 'no'}">${aprov ? 'Acima' : 'Abaixo'} da nota de corte (${SES.corte}%)</span></div>
     <div class="card"><h3>Por matéria</h3><div class="bars">${Object.entries(porMat).map(([m, v]) => barra(m, v.ok, v.n)).join('')}</div></div>
     <h3 style="margin:6px 0 10px">Todas as questões</h3><ul class="lista">${SES.ids.map(id => itemLista(id, SES.resp[id] ? SES.resp[id].sel : undefined)).join('')}</ul>
@@ -312,8 +321,8 @@ function resultadoSimulado() {
   view.querySelector('#fim').addEventListener('click', () => { SES = null; salvaSes(); vai('hoje'); });
 }
 function barra(rot, ok, n, extra) {
-  const p = pct(ok, n), cls = p < 50 ? 'lo' : p < 70 ? 'mid' : 'hi';
-  return `<div class="bar"><span>${esc(rot)}</span><span class="v">${p}% · ${ok}/${n}${extra || ''}</span><div class="tr"><i class="${cls}" style="width:${p}%"></i></div></div>`;
+  const p = pct(ok, n), cls = p < 50 ? 'lo' : p < 70 ? 'mid' : 'hi', f = x => Number.isInteger(x) ? x : fmtPt(x);
+  return `<div class="bar"><span>${esc(rot)}</span><span class="v">${p}% · ${f(ok)}/${f(n)}${extra || ''}</span><div class="tr"><i class="${cls}" style="width:${p}%"></i></div></div>`;
 }
 
 /* ---------- tela Hoje ---------- */
@@ -413,7 +422,7 @@ function telaSimulado() {
       <label class="f" style="margin:0"><span>Matérias</span><div class="chips">${mats.map(m => `<button class="chip ${escolha.has(m) ? 'on' : ''}" data-m="${esc(m)}">${esc(m)}</button>`).join('')}</div></label></div>
       <p class="mut" style="margin:0 0 12px">${disp} questões disponíveis nas matérias marcadas. As alternativas aparecem embaralhadas e o gabarito só sai na entrega.</p>
       <button class="btn" id="vai" ${disp ? '' : 'disabled'}>Iniciar simulado</button>
-      ${SIMS.length ? `<div class="card" style="margin-top:14px"><h3>Últimos simulados</h3><div class="bars">${SIMS.slice(-5).reverse().map(s => barra(dataBR(s.t) + ' · ' + s.n + ' questões', s.ok, s.n, ' · ' + mmss(s.tempo))).join('')}</div></div>` : ''}`;
+      ${SIMS.length ? `<div class="card" style="margin-top:14px"><h3>Últimos simulados</h3><div class="bars">${SIMS.slice(-5).reverse().map(s => (s.ptsTot ? barra(dataBR(s.t) + ' · ' + s.n + ' questões', s.pts, s.ptsTot, ' pt · ' + mmss(s.tempo)) : barra(dataBR(s.t) + ' · ' + s.n + ' questões', s.ok, s.n, ' · ' + mmss(s.tempo)))).join('')}</div></div>` : ''}`;
     view.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => { const m = c.dataset.m; escolha.has(m) ? escolha.delete(m) : escolha.add(m); CFG.simMats = [...escolha]; salvaCfg(); desenha(); }));
     const c = view.querySelector('#cont'); c && c.addEventListener('click', () => vai('sessao'));
     view.querySelector('#vai').addEventListener('click', () => {
@@ -461,7 +470,7 @@ function telaStats() {
       ${topicos.length > 12 ? `<details style="margin-top:10px"><summary class="link">Ver todos os ${topicos.length} tópicos</summary><div class="bars" style="margin-top:10px">${topicos.slice(12).map(([k, v]) => barra(k, v.ok, v.n)).join('')}</div></details>` : ''}</div>
     ${piores.length ? `<div class="card"><h3>As que você mais erra</h3><ul class="lista">${piores.map(q => { const p = P.get(q.id); return `<li><details><summary><i class="dot"></i><span>${txt(q.enunciado.length > 120 ? q.enunciado.slice(0, 117) + '…' : q.enunciado)}<small>${esc(q.id)} · ${p.err} erro(s) em ${p.n}</small></span></summary><div class="det"><p><b>Correta:</b> ${txt(q.alternativas[q.correta])}</p><p class="mut">${txt(q.explicacao || '')}</p></div></details></li>`; }).join('')}</ul>
       <button class="btn" id="treina" style="margin-top:12px">Estudar estas ${piores.length}</button></div>` : ''}
-    ${SIMS.length ? `<div class="card"><h3>Simulados</h3><div class="bars">${SIMS.slice().reverse().map(s => barra(dataBR(s.t) + ' · ' + s.n + ' q', s.ok, s.n, ' · ' + mmss(s.tempo))).join('')}</div></div>` : ''}`;
+    ${SIMS.length ? `<div class="card"><h3>Simulados</h3><div class="bars">${SIMS.slice().reverse().map(s => (s.ptsTot ? barra(dataBR(s.t) + ' · ' + s.n + ' q', s.pts, s.ptsTot, ' pt · ' + mmss(s.tempo)) : barra(dataBR(s.t) + ' · ' + s.n + ' q', s.ok, s.n, ' · ' + mmss(s.tempo)))).join('')}</div></div>` : ''}`;
   const t = view.querySelector('#treina'); t && t.addEventListener('click', () => iniciaSessao('estudo', embaralha(piores.map(q => q.id)), { tit: 'Mais erradas' }));
 }
 
@@ -518,8 +527,10 @@ function valida(q) {
   if (!q || typeof q !== 'object') return 'item inválido';
   if (!q.id || typeof q.id !== 'string') return 'sem id';
   if (!q.enunciado) return 'sem enunciado';
-  if (!Array.isArray(q.alternativas) || q.alternativas.length !== 4) return 'precisa de 4 alternativas';
-  if (!Number.isInteger(q.correta) || q.correta < 0 || q.correta > 3) return 'correta deve ser 0 a 3';
+  if (!Array.isArray(q.alternativas) || q.alternativas.length < 4 || q.alternativas.length > 5) return 'precisa de 4 ou 5 alternativas';
+  if (!Number.isInteger(q.correta) || q.correta < 0 || q.correta >= q.alternativas.length) return 'correta fora do intervalo';
+  if (q.motivos && (!Array.isArray(q.motivos) || q.motivos.length !== q.alternativas.length)) return 'motivos deve ter um item por alternativa';
+  if (q.peso !== undefined && !(+q.peso > 0 && +q.peso <= 10)) return 'peso inválido';
   if (q.tipo && !TIPOS[q.tipo]) return 'tipo desconhecido';
   if ((q.tipo === 'vf' || q.tipo === 'quais') && (!Array.isArray(q.afirmacoes) || q.afirmacoes.length < 2)) return 'faltam afirmações';
   return '';
@@ -542,6 +553,7 @@ async function importaQuestoes(files) {
         nivel: [1, 2, 3].includes(+raw.nivel) ? +raw.nivel : 1, tipo: raw.tipo || 'direta', enunciado: String(raw.enunciado),
         afirmacoes: Array.isArray(raw.afirmacoes) && raw.afirmacoes.length ? raw.afirmacoes.map(a => ({ texto: String(a.texto || ''), certa: !!a.certa, porque: a.porque ? String(a.porque) : '' })) : null,
         alternativas: raw.alternativas.map(String), correta: raw.correta, explicacao: raw.explicacao ? String(raw.explicacao) : '',
+        motivos: Array.isArray(raw.motivos) ? raw.motivos.map(m => String(m || '')) : null, peso: raw.peso !== undefined ? +raw.peso : null,
         resumo: raw.resumo ? String(raw.resumo) : '', figura: limpaSVG(raw.figura), ativa: raw.ativa !== false,
         ord: velho ? velho.ord : ++ord, arquivo: f.name, imp: Date.now()
       };

@@ -28,8 +28,10 @@ Este documento é a referência para gerar lotes de questões (cole-o nas instru
 | `tipo` | sim | `direta`, `vf` ou `quais`. |
 | `enunciado` | sim | Texto da pergunta. `\n` vira quebra de linha. |
 | `afirmacoes` | em `vf` e `quais` | Lista de 3 a 5 itens `{ "texto", "certa": true/false, "porque" }`. O app numera I, II, III… |
-| `alternativas` | sim | Exatamente **4** textos. |
-| `correta` | sim | Posição da alternativa certa: `0` a `3`. |
+| `alternativas` | sim | **5** textos (padrão PSCPP). O app também aceita 4. |
+| `correta` | sim | Posição da alternativa certa: `0` a `4`. |
+| `motivos` | recomendado | Um texto por alternativa, na mesma ordem: por que está certa/errada. O app mostra embaixo de cada alternativa depois da resposta. Nunca citar letras. |
+| `peso` | opcional | Pontos da questão (0,8 a 2,0 no PSCPP). Sem peso = 1. O simulado calcula a nota em pontos. |
 | `explicacao` | sim | Por que a certa está certa; cite a regra/página e o termo em inglês entre parênteses. |
 | `resumo` | recomendado | Uma linha com o ponto cobrado (vai para o índice). |
 | `figura` | opcional | Desenho SVG (ver abaixo). |
@@ -37,13 +39,14 @@ Este documento é a referência para gerar lotes de questões (cole-o nas instru
 
 ### Tipos
 
-- **direta**: enunciado + 4 alternativas.
+- **direta**: enunciado + 5 alternativas (inclui "assinale a INCORRETA" e lacunas `____ / ____`).
 - **vf**: afirmações para julgar; as alternativas são sequências, ex.: `"V – F – V – V"`. Variar quantidade (3 a 5) e padrão.
 - **quais**: afirmações numeradas; alternativas como `"Apenas I e III"`, `"Apenas II, III e IV"`.
 
 ### Regras de redação
 
-- O app **embaralha as alternativas**: nunca usar "todas as anteriores", "nenhuma das anteriores" ou referências por letra ("A e B").
+- O app **embaralha as alternativas**: nunca usar "todas as anteriores", "nenhuma das alternativas acima" ou referências por letra ("A e B"). Em `quais`, "Todas as afirmativas são verdadeiras" é permitido (refere-se às afirmativas).
+- A alternativa correta **nunca é a mais longa**; as alternativas têm tamanhos parecidos.
 - Distratores plausíveis, do mesmo tamanho e estilo da correta.
 - Uma única alternativa correta.
 
