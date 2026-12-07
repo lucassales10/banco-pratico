@@ -1,13 +1,14 @@
 // Banco Prático — service worker (funcionamento offline)
 // Para publicar uma atualização do app, aumente a versão abaixo.
-const V = 'bp-1.3.3';
+const V = 'bp-1.3.4';
 const FILES = [
   './', 'index.html', 'app.css', 'app.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // cache: 'reload' evita guardar uma cópia velha que ainda esteja no cache do navegador
+  e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -22,6 +23,8 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url);
   if (u.origin !== location.origin) return;
+  // o próprio sw.js (checagem de versão) nunca sai do cache
+  if (u.pathname.endsWith('/sw.js')) { e.respondWith(fetch(e.request, { cache: 'no-store' })); return; }
   // lotes de questões: sempre tenta a rede primeiro (para ver os lotes novos)
   if (u.pathname.includes('/questoes/')) { e.respondWith(fetch(e.request).catch(() => caches.match(e.request, { ignoreSearch: true }))); return; }
   e.respondWith(

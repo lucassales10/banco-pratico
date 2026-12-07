@@ -2,7 +2,7 @@
    Dados ficam no aparelho (IndexedDB). Formato dos arquivos: ver FORMATO.md. */
 'use strict';
 {
-const VERSAO = '1.3.3';
+const VERSAO = '1.3.4';
 const INTERVALOS = [1, 3, 7, 15, 30];           // dias por caixa (Leitner)
 const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 const LETRAS = 'ABCDE';
@@ -780,6 +780,38 @@ function telaStats() {
   t && t.addEventListener('click', () => { const alvo = peg[0][0]; iniciaSessao('estudo', embaralha(at.filter(q => pegsDe(q).includes(alvo)).map(q => q.id)), { tit: 'Pegadinha: ' + alvo }); });
 }
 
+/* ---------- atualizar o app na hora ---------- */
+async function atualizaApp(botao) {
+  const volta = t => { if (botao) { botao.disabled = false; botao.textContent = t || 'Atualizar o app'; } };
+  if (botao) { botao.disabled = true; botao.textContent = 'Procurando versão nova…'; }
+  let remota = null;
+  try {
+    const t = await (await fetch('sw.js?t=' + Date.now(), { cache: 'no-store' })).text();
+    const m = /bp-([\d.]+)/.exec(t); remota = m && m[1];
+  } catch (e) { toast('Sem internet agora. Tente de novo com conexão.'); volta(); return; }
+  if (!remota) { toast('Não consegui ver a versão publicada.'); volta(); return; }
+  if (remota === VERSAO) { toast('Você já está na versão mais nova (' + VERSAO + ').'); volta(); return; }
+  if (botao) botao.textContent = 'Baixando a versão ' + remota + '…';
+  await salvaSes();
+  const recarrega = async () => {
+    try { for (const k of await caches.keys()) await caches.delete(k); } catch (e) { /* segue */ }
+    location.reload();
+  };
+  try {
+    const reg = await navigator.serviceWorker.getRegistration();
+    if (!reg) return recarrega();
+    await reg.update();
+    const novo = reg.installing || reg.waiting;
+    if (!novo) return recarrega();
+    const pronto = await new Promise(ok => {
+      const fim = setTimeout(() => ok(false), 20000);
+      if (novo.state === 'activated') { clearTimeout(fim); ok(true); }
+      novo.addEventListener('statechange', () => { if (novo.state === 'activated') { clearTimeout(fim); ok(true); } if (novo.state === 'redundant') { clearTimeout(fim); ok(false); } });
+    });
+    if (pronto) location.reload(); else recarrega();
+  } catch (e) { recarrega(); }
+}
+
 /* ---------- tela Banco (importar, exportar, ajustes) ---------- */
 function telaBanco() {
   cabecalho('Banco');
@@ -794,6 +826,8 @@ function telaBanco() {
       <div class="row"><button class="btn sec" id="expp">Exportar</button><button class="btn sec" id="impp">Importar</button></div></div>
     <div class="card"><h3>Contestações</h3><p class="mut" style="margin:0 0 12px;font-size:15px">${CONT.length ? plural(CONT.length, 'contestação salva', 'contestações salvas') + '. Exporte e mande para o Claude corrigir as questões.' : 'Nenhuma contestação. Use o botão Contestar depois de responder uma questão.'}</p>
       ${CONT.length ? '<div class="row"><button class="btn sec" id="expc">Exportar</button><button class="btn sec" id="limc">Limpar</button></div>' : ''}</div>
+    <div class="card"><h3>Aplicativo</h3><p class="mut" style="margin:0 0 12px;font-size:15px">Versão instalada: <b>${VERSAO}</b>. Toque para baixar a versão mais nova (precisa de internet). Suas questões e seu progresso não mudam.</p>
+      <button class="btn" id="atualiza">Atualizar o app</button></div>
     <div class="card"><h3>Prova e escala</h3>
       <label class="f"><span>Data da prova</span><input type="date" id="prova" value="${esc(CFG.prova || '')}"></label>
       <label class="f"><span>Próximo desembarque (fim do embarque atual ou do próximo)</span><input type="date" id="desemb" value="${esc(CFG.desemb || '')}"></label>
@@ -811,6 +845,7 @@ function telaBanco() {
   const on = (s, f) => { const e = view.querySelector(s); e && e.addEventListener('click', f); };
   on('#impq', () => $('#fq').click());
   on('#busq', () => buscaNovas(false));
+  on('#atualiza', e => atualizaApp(e.currentTarget));
   ['prova', 'desemb'].forEach(k => view.querySelector('#' + k).addEventListener('change', e => { CFG[k] = e.target.value; salvaCfg(); toast('Salvo.'); }));
   ['escEmb', 'escFolga'].forEach(k => view.querySelector('#' + k).addEventListener('change', e => { CFG[k] = Math.max(1, +e.target.value || 28); salvaCfg(); toast('Salvo.'); }));
   ['metaBordo', 'metaFolga'].forEach(k => view.querySelector('#' + k).addEventListener('change', e => { CFG[k] = e.target.value === '' ? null : Math.max(0, +e.target.value || 0); salvaCfg(); toast('Salvo.'); }));
