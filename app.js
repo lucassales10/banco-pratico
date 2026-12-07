@@ -2,7 +2,7 @@
    Dados ficam no aparelho (IndexedDB). Formato dos arquivos: ver FORMATO.md. */
 'use strict';
 {
-const VERSAO = '1.3.2';
+const VERSAO = '1.3.3';
 const INTERVALOS = [1, 3, 7, 15, 30];           // dias por caixa (Leitner)
 const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 const LETRAS = 'ABCDE';
@@ -417,6 +417,8 @@ function telaEstudar() {
   if (F.fonte && !base1.some(q => q.fonte === F.fonte)) F.fonte = '';
   if (F.topico && !base2.some(q => q.topico === F.topico)) F.topico = '';
   const sel = filtra(at, F);
+  const QTDS = ['5', '10', '20', '30', '50', 'todas'];
+  F.qtd = String(F.qtd || '20');
   view.innerHTML = `<div class="card">
     <label class="f"><span>Matéria</span><select data-k="materia">${opcoes(unicos(at, 'materia'), F.materia, 'Todas as matérias')}</select></label>
     <label class="f"><span>Fonte</span><select data-k="fonte">${opcoes(unicos(base1, 'fonte'), F.fonte, 'Todas as fontes')}</select></label>
@@ -424,10 +426,13 @@ function telaEstudar() {
     <div class="grid2"><label class="f"><span>Nível</span><select data-k="nivel"><option value="">Todos</option>${[1, 2, 3].map(n => `<option value="${n}" ${String(n) === String(F.nivel) ? 'selected' : ''}>${n} · ${['básico', 'aplicação', 'avançado'][n - 1]}</option>`).join('')}</select></label>
     <label class="f"><span>Formato</span><select data-k="tipo"><option value="">Todos</option>${Object.entries(TIPOS).map(([k, v]) => `<option value="${k}" ${k === F.tipo ? 'selected' : ''}>${v}</option>`).join('')}</select></label></div>
     <label class="f"><span>Situação</span><select data-k="sit">${[['', 'Todas'], ['nova', 'Nunca vistas'], ['errei', 'Que já errei'], ['ultima', 'Errei na última vez'], ['cx1', 'Na caixa 1 (mais fracas)'], ['vencida', 'Revisão vencida']].map(([k, v]) => `<option value="${k}" ${k === F.sit ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
-    <label class="f" style="margin:0"><span>Quantidade</span><div class="chips">${['10', '20', '50', 'todas'].map(n => `<button class="chip ${F.qtd === n ? 'on' : ''}" data-q="${n}">${n === 'todas' ? 'Todas' : n}</button>`).join('')}</div></label></div>
+    <label class="f" style="margin:0"><span>Quantidade</span><div class="chips">${QTDS.map(n => `<button class="chip ${F.qtd === n ? 'on' : ''}" data-q="${n}">${n === 'todas' ? 'Todas' : n}</button>`).join('')}
+      <input type="number" id="qn" class="qtdlivre ${QTDS.includes(F.qtd) ? '' : 'on'}" min="1" max="999" inputmode="numeric" placeholder="Outro" value="${QTDS.includes(F.qtd) ? '' : esc(F.qtd)}"></div></label></div>
     <button class="btn" id="vai" ${sel.length ? '' : 'disabled'}>${sel.length ? `Estudar ${F.qtd === 'todas' ? sel.length : Math.min(+F.qtd, sel.length)} de ${sel.length}` : 'Nenhuma questão com esses filtros'}</button>`;
   view.querySelectorAll('select').forEach(s => s.addEventListener('change', () => { CFG.filtros = Object.assign(F, { [s.dataset.k]: s.value }); salvaCfg(); telaEstudar(); }));
   view.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => { CFG.filtros = Object.assign(F, { qtd: c.dataset.q }); salvaCfg(); telaEstudar(); }));
+  const qn = view.querySelector('#qn');
+  qn.addEventListener('change', () => { const n = Math.min(999, Math.max(1, +qn.value || 0)); if (!+qn.value) return; CFG.filtros = Object.assign(F, { qtd: String(n) }); salvaCfg(); telaEstudar(); });
   view.querySelector('#vai').addEventListener('click', () => {
     let ids = embaralha(sel.map(q => q.id)); if (F.qtd !== 'todas') ids = ids.slice(0, +F.qtd);
     iniciaSessao('estudo', ids, { tit: F.topico || F.fonte || F.materia || 'Estudo livre' });
