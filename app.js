@@ -2,7 +2,7 @@
    Dados ficam no aparelho (IndexedDB). Formato dos arquivos: ver FORMATO.md. */
 'use strict';
 {
-const VERSAO = '1.3.1';
+const VERSAO = '1.3.2';
 const INTERVALOS = [1, 3, 7, 15, 30];           // dias por caixa (Leitner)
 const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 const LETRAS = 'ABCDE';
@@ -944,6 +944,11 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
   } catch (e) {
     view.innerHTML = `<div class="card"><h3>Não foi possível abrir o banco</h3><p class="mut">${esc(e && e.message || e)}</p><p class="mut">No iPhone, abra pelo Safari (não em aba privada) e adicione à Tela de Início.</p></div>`;
   }
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    // quando uma versão nova do app assume, recarrega na hora (a sessão em andamento fica salva)
+    const tinha = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && !window.__recarregou) { window.__recarregou = true; location.reload(); } });
+    navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {});
+  }
 })();
 }
