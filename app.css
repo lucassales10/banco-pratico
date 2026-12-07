@@ -259,3 +259,5 @@ textarea{min-height:110px;resize:vertical}
 .cartao [hidden]{display:none}
 .fig{cursor:zoom-in}
 .zoom{cursor:default}.zoom svg{max-height:none}
+.qtdlivre{width:96px!important;min-height:40px!important;border-radius:999px!important;padding:0 14px!important;font-size:15px!important;font-weight:600;border:1.5px solid var(--line)!important}
+.qtdlivre.on{border-color:var(--sea)!important;color:var(--sea)}

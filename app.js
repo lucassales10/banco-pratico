@@ -2,7 +2,7 @@
    Dados ficam no aparelho (IndexedDB). Formato dos arquivos: ver FORMATO.md. */
 'use strict';
 {
-const VERSAO = '1.3.0';
+const VERSAO = '1.3.1';
 const INTERVALOS = [1, 3, 7, 15, 30];           // dias por caixa (Leitner)
 const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 const LETRAS = 'ABCDE';
@@ -82,7 +82,7 @@ const PEGC = new Map();  // cache: id -> tipos de pegadinha
 let VIEW = 'hoje';
 let relogio = null;
 
-const CFG_PADRAO = { metaNovas: 50, tema: 'auto', simN: 50, simMin: 120, simCorte: 60, filtros: {}, revF: 'ultima', prova: '', desemb: '', escEmb: 28, escFolga: 28, metaBordo: null, metaFolga: null, velFala: 1, baixados: {} };
+const CFG_PADRAO = { metaNovas: 50, tema: 'auto', simN: 50, simMin: 120, simCorte: 60, filtros: {}, revF: 'ultima', revQtd: '20', prova: '', desemb: '', escEmb: 28, escFolga: 28, metaBordo: null, metaFolga: null, velFala: 1, baixados: {} };
 
 async function carrega() {
   (await todos('q')).forEach(q => Q.set(q.id, q));
@@ -647,6 +647,9 @@ function telaRevisao() {
     chutes: comP.filter(q => P.get(q.id).uc === 1 && P.get(q.id).ult === 1)
   };
   const ROT = { ultima: 'Errei na última', errei: 'Já errei', marcadas: 'Marcadas', chutes: 'Acertos no chute' };
+  const qtdRev = String(CFG.revQtd || '20');
+  const limite = n => qtdRev === 'todas' ? n : Math.min(n, Math.max(1, +qtdRev || 20));
+  const rotQtd = n => n ? (limite(n) === n ? `${n}` : `${limite(n)} de ${n}`) : '0';
   const F = ROT[CFG.revF] ? CFG.revF : 'ultima', lista = grupos[F];
   const porTop = {};
   lista.forEach(q => { (porTop[q.materia + ' · ' + q.topico] = porTop[q.materia + ' · ' + q.topico] || []).push(q); });
@@ -656,17 +659,20 @@ function telaRevisao() {
   const corFicha = q => { const p = P.get(q.id); if (!p || !p.n) return 'nr'; if (p.ult === 0) return ''; return p.box >= 3 && !p.uc ? 'ok' : 'md'; };
   view.innerHTML = `<div class="kpis"><div class="kpi"><b>${grupos.vencidas.length}</b><span>revisões vencidas</span></div><div class="kpi"><b>${grupos.ultima.length}</b><span>erradas na última vez</span></div>
       <div class="kpi"><b>${grupos.marcadas.length}</b><span>marcadas ★</span></div><div class="kpi"><b>${grupos.chutes.length}</b><span>acertos no chute</span></div></div>
-    <div class="card"><h3>Revisar agora</h3><div class="stack">
-      <button class="btn" data-go="vencidas" ${grupos.vencidas.length ? '' : 'disabled'}>Revisões vencidas (${grupos.vencidas.length})</button>
-      <button class="btn sec" data-go="ultima" ${grupos.ultima.length ? '' : 'disabled'}>Erradas na última vez (${grupos.ultima.length})</button>
-      <button class="btn sec" data-go="marcadas" ${grupos.marcadas.length ? '' : 'disabled'}>Marcadas ★ (${grupos.marcadas.length})</button>
-      <button class="btn sec" data-go="chutes" ${grupos.chutes.length ? '' : 'disabled'}>Confirmar acertos no chute (${grupos.chutes.length})</button></div></div>
+    <div class="card"><h3>Revisar agora</h3>
+      <label class="f"><span>Quantas questões por revisão</span><div class="chips">${['5', '10', '20', '30', '50', 'todas'].map(n => `<button class="chip ${qtdRev === n ? 'on' : ''}" data-rq="${n}">${n === 'todas' ? 'Todas' : n}</button>`).join('')}
+        <input type="number" id="rqn" class="qtdlivre ${!['5', '10', '20', '30', '50', 'todas'].includes(qtdRev) ? 'on' : ''}" min="1" max="999" inputmode="numeric" placeholder="Outro" value="${!['5', '10', '20', '30', '50', 'todas'].includes(qtdRev) ? esc(qtdRev) : ''}"></div></label>
+      <div class="stack">
+      <button class="btn" data-go="vencidas" ${grupos.vencidas.length ? '' : 'disabled'}>Revisões vencidas · ${rotQtd(grupos.vencidas.length)}</button>
+      <button class="btn sec" data-go="ultima" ${grupos.ultima.length ? '' : 'disabled'}>Erradas na última vez · ${rotQtd(grupos.ultima.length)}</button>
+      <button class="btn sec" data-go="marcadas" ${grupos.marcadas.length ? '' : 'disabled'}>Marcadas ★ · ${rotQtd(grupos.marcadas.length)}</button>
+      <button class="btn sec" data-go="chutes" ${grupos.chutes.length ? '' : 'disabled'}>Confirmar acertos no chute · ${rotQtd(grupos.chutes.length)}</button></div></div>
     <div class="card"><h3>Caderno de erros</h3><div class="chips" style="margin-bottom:12px">${Object.entries(ROT).map(([k, v]) => `<button class="chip ${k === F ? 'on' : ''}" data-f="${k}">${v} · ${grupos[k].length}</button>`).join('')}</div>
       ${lista.length ? Object.entries(porTop).sort().map(([t, qs]) => `<details class="grp"><summary><span>${esc(t)}</span><b>${qs.length}</b></summary><ul class="lista">${qs.map(q => {
         const p = P.get(q.id) || { err: 0, n: 0 };
         return `<li><details><summary><i class="dot ${p.ult === 0 ? '' : 'ok'}"></i><span>${txt(q.resumo || (q.enunciado.length > 120 ? q.enunciado.slice(0, 117) + '…' : q.enunciado))}<small>${esc(q.id)} · ${p.err} erro(s) em ${p.n}${MARC.has(q.id) ? ' · ★' : ''}</small></span></summary><div class="det">${detalheHTML(q)}<button class="link" data-abre="${esc(q.id)}">Responder ou marcar</button></div></details></li>`;
       }).join('')}</ul></details>`).join('')
-      + `<div class="row" style="margin-top:12px">${podeFalar ? '<button class="btn sec" id="ouvirc">▶ Ouvir este caderno</button>' : ''}<button class="btn" id="estc">Estudar estas ${lista.length}</button></div>`
+      + `<div class="row" style="margin-top:12px">${podeFalar ? '<button class="btn sec" id="ouvirc">▶ Ouvir este caderno</button>' : ''}<button class="btn" id="estc">Estudar ${rotQtd(lista.length)}</button></div>`
       : `<p class="mut" style="margin:0">Nada aqui por enquanto.</p>`}</div>
     <div class="card"><h3>Fichas de resumo</h3><p class="mut" style="margin:0 0 10px;font-size:14px">O ponto que cada questão cobra, por tópico. Cor: verde firme, amarelo inseguro, vermelho errou na última, cinza não visto. Toque para ver a questão.</p>
       ${Object.entries(fichas).sort().map(([f, tops]) => `<details class="grp"><summary><span>${esc(f)}</span><b>${Object.values(tops).reduce((s, a) => s + a.length, 0)}</b></summary>${Object.entries(tops).sort((a, b) => a[0].localeCompare(b[0], 'pt-BR', { numeric: true })).map(([t, qs]) => `<p class="ftit">${esc(t)}</p><ul class="fichas">${qs.map(q => `<li data-abre="${esc(q.id)}"><i class="dot ${corFicha(q)}"></i><span>${esc(q.resumo || q.enunciado.slice(0, 100))}</span></li>`).join('')}</ul>`).join('')}</details>`).join('')}</div>
@@ -677,13 +683,17 @@ function telaRevisao() {
   view.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
     const k = b.dataset.go; let ids = grupos[k].map(q => q.id);
     if (k === 'vencidas') ids.sort((a, b2) => P.get(a).due - P.get(b2).due); else ids = embaralha(ids);
+    ids = ids.slice(0, limite(ids.length));
     iniciaSessao('revisao', ids, { tit: { vencidas: 'Revisões vencidas', ultima: 'Erradas na última', marcadas: 'Marcadas', chutes: 'Confirmar chutes' }[k] });
   }));
   view.querySelectorAll('[data-f]').forEach(b => b.addEventListener('click', () => { CFG.revF = b.dataset.f; salvaCfg(); telaRevisao(); }));
   view.querySelectorAll('[data-abre]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); abreQuestao(b.dataset.abre); }));
   const on = (s, fn) => { const e = view.querySelector(s); e && e.addEventListener('click', fn); };
   on('#ouvirc', () => tocaLista(lista.map(q => q.id), 'Caderno de erros em áudio'));
-  on('#estc', () => iniciaSessao('revisao', embaralha(lista.map(q => q.id)), { tit: ROT[F] }));
+  on('#estc', () => iniciaSessao('revisao', embaralha(lista.map(q => q.id)).slice(0, limite(lista.length)), { tit: ROT[F] }));
+  view.querySelectorAll('[data-rq]').forEach(b => b.addEventListener('click', () => { CFG.revQtd = b.dataset.rq; salvaCfg(); const y = window.scrollY; telaRevisao(); window.scrollTo(0, y); }));
+  const rq = view.querySelector('#rqn');
+  rq && rq.addEventListener('change', () => { const n = Math.max(1, Math.min(999, +rq.value || 0)); if (!+rq.value) return; CFG.revQtd = String(n); salvaCfg(); const y = window.scrollY; telaRevisao(); window.scrollTo(0, y); });
   on('#cart', () => cartoes(gl));
   const bu = view.querySelector('#busca');
   bu && bu.addEventListener('input', () => { const t = bu.value.toLowerCase().trim(); view.querySelectorAll('#gl li').forEach(li => { li.hidden = t && !li.dataset.t.includes(t); }); });
