@@ -35,6 +35,7 @@ Este documento é a referência para gerar lotes de questões (cole-o nas instru
 | `explicacao` | sim | Por que a certa está certa; cite a regra/página e o termo em inglês entre parênteses. |
 | `resumo` | recomendado | Uma linha com o ponto cobrado (vai para o índice). |
 | `figura` | opcional | Desenho SVG (ver abaixo). |
+| `termos` | opcional | Lista `[{"pt": "cintado", "en": "sheer strake"}]` com os termos técnicos da questão; alimenta o glossário e os cartões da aba Revisão. |
 | `figura_explicacao` | opcional | Desenho SVG mostrado junto da explicação, depois de responder (pode mostrar a resposta). Mesmas regras da `figura`. |
 | `ativa` | opcional | `false` tira a questão dos estudos sem apagar o histórico. |
 
@@ -88,3 +89,13 @@ A figura não deve entregar a resposta (use `?` no ponto cobrado).
 - `indice_banco_AAAA-MM-DD.txt`: uma linha por questão (`id | fonte | tópico | nível | formato | ponto cobrado`). Suba no projeto do Claude para evitar repetição e continuar a numeração.
 - `contestacoes_AAAA-MM-DD.json`: questões contestadas, com o motivo. O Claude devolve as questões corrigidas com o mesmo `id`.
 - `progresso_banco_AAAA-MM-DD.json`: progresso para levar a outro aparelho (Banco → Progresso → Importar).
+
+## Lotes publicados no app (botão "Buscar questões novas")
+
+Os lotes ficam em `questoes/` e são listados em `questoes/indice.json`:
+
+```json
+{ "atualizado": "2026-12-07", "arquivos": [ { "nome": "ARN_cap1-secA-C_2026-12-07.json", "versao": "2026-12-07.1", "banco": "Arte Naval – …", "n": 10 } ] }
+```
+
+O app baixa os arquivos cuja `versao` ainda não baixou. Para mandar uma correção de um lote, troque o arquivo e aumente a `versao` (as questões com o mesmo `id` são atualizadas, o histórico fica).

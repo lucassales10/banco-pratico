@@ -12,11 +12,13 @@ App de questões de múltipla escolha para a prova de **Praticante de Prático**
 
 ## Usar
 
-- **Banco → Importar questões**: escolha os arquivos `.json` (Drive, iCloud ou "No meu iPhone").
-- **Hoje**: revisões vencidas + questões novas (meta diária ajustável).
+- **Banco → Importar questões**: escolha os arquivos `.json` (Drive, iCloud ou "No meu iPhone"). Se existir `questoes/indice.json`, aparece também o botão **Buscar questões novas**.
+- **Hoje**: revisões vencidas + questões novas, contagem para a prova e fase da escala (a bordo/folga) com meta própria.
 - **Estudar**: filtros por matéria, fonte, tópico, nível, formato e situação.
+- **Revisão**: caderno de erros, marcadas, acertos no chute, fichas de resumo, glossário português–inglês com cartões e revisão em áudio.
 - **Simulado**: número de questões, tempo e nota de corte configuráveis.
-- **Desempenho**: acerto por matéria/fonte/tópico, evolução semanal, as que você mais erra.
+- **Estatísticas**: acertos e erros por matéria, onde estão os pontos da prova, certeza × chute, raio-X das pegadinhas, calendário, turnos, formato, nível, tópico.
+- Na questão: **Ouvir** (voz do iPhone), **Marcar** e **Estou chutando** (acerto no chute não sobe de caixa). Toque na figura para ampliar.
 
 O formato dos arquivos está em [FORMATO.md](FORMATO.md). Questões de exemplo em `questoes/`.
 

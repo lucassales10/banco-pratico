@@ -2,7 +2,7 @@
    Dados ficam no aparelho (IndexedDB). Formato dos arquivos: ver FORMATO.md. */
 'use strict';
 {
-const VERSAO = '1.2.0';
+const VERSAO = '1.3.0';
 const INTERVALOS = [1, 3, 7, 15, 30];           // dias por caixa (Leitner)
 const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 const LETRAS = 'ABCDE';
@@ -10,6 +10,24 @@ const idx = q => q.alternativas.map((_, i) => i);
 const pesoDe = q => (q && q.peso > 0 ? q.peso : 1);
 const fmtPt = x => (Math.round(x * 10) / 10).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const TIPOS = { direta: 'Direta', vf: 'V/F em sequência', quais: 'Quais estão certas' };
+// peso aproximado de cada matéria na prova (PSCPP 2012; Manobra inclui arquitetura naval e rebocadores)
+const PESOS_PROVA = { 'Manobra': 46, 'Navegação': 18, 'Regulamentos': 14, 'Legislação': 10, 'Arte Naval': 8, 'Meteorologia e Oceanografia': 6 };
+// tipos de pegadinha reconhecidos no texto "Pegadinha: …" das explicações
+const PEG = [
+  ['Troca de bordo ou sentido', /bordo|\bbb\b|\bbe\b|vante|\bré|sentido|barlavento|sotavento|montante|jusante/],
+  ['Número vizinho', /número|numero|vizinho|percentual/],
+  ['Pode × deve', /pode\s*[×x]\s*deve/],
+  ['Exceção esquecida', /exce[çc][ãa]o/],
+  ['Termo parecido', /termos? parecidos?/],
+  ['Quem age', /quem age|sujeito/],
+  ['Absoluto falso', /absolut/],
+  ['Causa × efeito', /causa/],
+  ['Unidade ou escala', /unidade|escala/],
+  ['Sinal trocado', /sinal/],
+  ['Meio-certo', /meio.certo/],
+  ['Negação no enunciado', /nega[çc][ãa]o|incorreta|exceto/],
+  ['Troca de detalhe', /invers|troca/]
+];
 
 /* ---------- utilidades ---------- */
 const $ = s => document.querySelector(s);
@@ -57,10 +75,14 @@ let CFG = {};
 let CONT = [];           // contestações
 let SIMS = [];           // histórico de simulados
 let SES = null;          // sessão em andamento
+let MARC = new Set();    // questões marcadas para revisar
+let NOVOS_REMOTOS = [];  // lotes publicados ainda não baixados
+let REMOTO_OK = false;   // existe uma lista de lotes publicados (questoes/indice.json)?
+const PEGC = new Map();  // cache: id -> tipos de pegadinha
 let VIEW = 'hoje';
 let relogio = null;
 
-const CFG_PADRAO = { metaNovas: 50, tema: 'auto', simN: 50, simMin: 120, simCorte: 60, filtros: {} };
+const CFG_PADRAO = { metaNovas: 50, tema: 'auto', simN: 50, simMin: 120, simCorte: 60, filtros: {}, revF: 'ultima', prova: '', desemb: '', escEmb: 28, escFolga: 28, metaBordo: null, metaFolga: null, velFala: 1, baixados: {} };
 
 async function carrega() {
   (await todos('q')).forEach(q => Q.set(q.id, q));
@@ -70,9 +92,11 @@ async function carrega() {
   CONT = await metaLe('cont', []);
   SIMS = await metaLe('sims', []);
   SES = await metaLe('sessao', null);
+  MARC = new Set(await metaLe('marc', []));
 }
 const salvaCfg = () => metaGrava('cfg', CFG);
 const salvaSes = () => metaGrava('sessao', SES);
+const salvaMarc = () => metaGrava('marc', [...MARC]);
 
 /* ---------- interface básica ---------- */
 const view = $('#view');
@@ -82,7 +106,7 @@ function folha(html, liga) {
   s.onclick = e => { if (e.target === s) fechaFolha(); };
   liga && liga($('#sheet-in'));
 }
-function fechaFolha() { $('#sheet').hidden = true; $('#sheet-in').innerHTML = ''; }
+function fechaFolha() { calaFala(); $('#sheet').hidden = true; $('#sheet-in').innerHTML = ''; }
 function confirma(titulo, texto, botao, acao, perigo) {
   folha(`<h2>${esc(titulo)}</h2><p class="mut">${esc(texto)}</p><div class="stack"><button class="btn ${perigo ? 'perigo' : ''}" id="sim">${esc(botao)}</button><button class="btn sec" id="nao">Cancelar</button></div>`,
     el => { el.querySelector('#sim').onclick = () => { fechaFolha(); acao(); }; el.querySelector('#nao').onclick = fechaFolha; });
@@ -102,8 +126,8 @@ function cabecalho(titulo, foco) {
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === VIEW));
 }
 function vai(v) {
-  VIEW = v; clearInterval(relogio); relogio = null; window.scrollTo(0, 0);
-  ({ hoje: telaHoje, estudar: telaEstudar, simulado: telaSimulado, stats: telaStats, banco: telaBanco, sessao: telaSessao })[v]();
+  VIEW = v; clearInterval(relogio); relogio = null; window.scrollTo(0, 0); calaFala();
+  ({ hoje: telaHoje, estudar: telaEstudar, revisao: telaRevisao, simulado: telaSimulado, stats: telaStats, banco: telaBanco, sessao: telaSessao })[v]();
 }
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) vai(b.dataset.v); });
 $('#voltar').addEventListener('click', () => {
@@ -120,21 +144,23 @@ function novasHojeFeitas() { const n = CFG.novasDia; return n && n.d === hoje() 
 function filaHoje() {
   const d = hoje(), at = ativas();
   const rev = at.filter(q => vista(q.id) && P.get(q.id).due <= d).sort((a, b) => P.get(a.id).due - P.get(b.id).due);
-  const restantes = Math.max(0, CFG.metaNovas - novasHojeFeitas());
+  const restantes = Math.max(0, metaHoje() - novasHojeFeitas());
   const novasDisp = at.filter(q => !vista(q.id)).sort((a, b) => (a.ord || 0) - (b.ord || 0));
   return { rev, novas: novasDisp.slice(0, restantes), novasTotal: novasDisp.length, restantes };
 }
 
 /* ---------- registro de respostas (revisão espaçada) ---------- */
-async function registra(id, ok, ms, modo) {
+async function registra(id, ok, ms, modo, chute) {
   const d = hoje();
   const p = P.get(id) || { id, box: 0, due: 0, ok: 0, err: 0, n: 0, ms: 0, upd: 0 };
   const primeira = p.n === 0;
-  if (ok) { p.box = Math.min(p.box + 1, 5); p.ok++; } else { p.box = 1; p.err++; }
-  p.due = d + INTERVALOS[p.box - 1];
-  p.n++; p.ms += Math.min(ms, 600000); p.upd = Date.now(); p.ult = ok ? 1 : 0;
+  // acerto no chute não sobe de caixa e volta amanhã para confirmar
+  if (ok && !chute) { p.box = Math.min(p.box + 1, 5); p.ok++; } else if (ok) { p.box = Math.max(1, p.box); p.ok++; } else { p.box = 1; p.err++; }
+  p.due = d + (ok && chute ? 1 : INTERVALOS[p.box - 1]);
+  p.n++; p.ms += Math.min(ms, 600000); p.upd = Date.now(); p.ult = ok ? 1 : 0; p.uc = chute ? 1 : 0;
+  if (chute) p.ch = (p.ch || 0) + 1;
   P.set(id, p);
-  const reg = { t: Date.now(), id, ok: ok ? 1 : 0, ms: Math.min(ms, 600000), m: modo };
+  const reg = { t: Date.now(), id, ok: ok ? 1 : 0, ms: Math.min(ms, 600000), m: modo, c: chute ? 1 : 0 };
   LOG.push(reg);
   const t = db.transaction(['p', 'log'], 'readwrite');
   t.objectStore('p').put(p); t.objectStore('log').add(reg);
@@ -148,7 +174,7 @@ async function registra(id, ok, ms, modo) {
 /* ---------- sessões ---------- */
 async function iniciaSessao(modo, ids, op = {}) {
   if (!ids.length) { toast('Nenhuma questão com esses filtros.'); return; }
-  SES = { modo, ids, i: 0, resp: {}, perm: {}, ini: Date.now(), lim: op.min ? op.min * 60000 : null, corte: op.corte || null, tit: op.tit || 'Estudo' };
+  SES = { modo, ids, i: 0, resp: {}, perm: {}, ch: {}, ini: Date.now(), lim: op.min ? op.min * 60000 : null, corte: op.corte || null, tit: op.tit || 'Estudo' };
   ids.forEach(id => { const q = Q.get(id); SES.perm[id] = embaralha(q ? idx(q) : [0, 1, 2, 3]); });
   await salvaSes(); vai('sessao');
 }
@@ -178,12 +204,13 @@ function questaoHTML(q, perm, sel, revelada) {
   }).join('')}</div>`;
   return h;
 }
-const explicaHTML = (q, ok, letraCerta) =>
-  `<div class="exp"><span class="vd ${ok ? 'ok' : 'no'}">${ok ? 'Certo.' : 'Errado. A correta é a ' + letraCerta + '.'}</span>${txt(q.explicacao || '')}${figExp(q)}</div>`;
+const explicaHTML = (q, ok, letraCerta, chute) =>
+  `<div class="exp"><span class="vd ${ok ? 'ok' : 'no'}">${ok ? (chute ? 'Certo, mas no chute.' : 'Certo.') : 'Errado. A correta é a ' + letraCerta + '.'}</span>${ok && chute ? '<span class="mut" style="display:block;margin-bottom:6px">Ela não sobe de caixa e volta amanhã para você confirmar.</span>' : ''}${txt(q.explicacao || '')}${figExp(q)}</div>`;
 const figExp = q => q.figura_explicacao ? `<div class="fig figexp">${q.figura_explicacao}</div>` : '';
 
 function telaSessao() {
   if (!SES) { vai('hoje'); return; }
+  calaFala();
   if (SES.fim) { (SES.modo === 'simulado' ? resultadoSimulado : resumoEstudo)(); return; }
   const sim = SES.modo === 'simulado';
   cabecalho(SES.tit, true);
@@ -197,9 +224,13 @@ function telaSessao() {
   SES.tq = Date.now();
   let h = `<div class="prog"><b style="width:${pct(SES.i + (revelada ? 1 : 0), SES.ids.length)}%"></b></div>`;
   if (sim) h += `<p class="mut num" style="margin:-6px 0 10px;font-size:14px">Questão ${SES.i + 1} de ${SES.ids.length} · ${Object.keys(SES.resp).length} respondidas</p>`;
+  SES.ch = SES.ch || {};
+  const chute = !!SES.ch[id];
+  h += `<div class="qbar">${podeFalar ? '<button class="mini" id="ouvir">▶ Ouvir</button>' : ''}<button class="mini ${MARC.has(id) ? 'on' : ''}" id="marca">${MARC.has(id) ? '★ Marcada' : '☆ Marcar'}</button>
+    ${!revelada ? `<button class="mini ${chute ? 'on' : ''}" id="chute">${chute ? '✓ Estou chutando' : 'Estou chutando'}</button>` : (chute ? '<span class="mini on">Respondida no chute</span>' : '')}</div>`;
   h += questaoHTML(q, perm, r ? r.sel : null, revelada);
   if (revelada) {
-    h += explicaHTML(q, r.ok, LETRAS[perm.indexOf(q.correta)]);
+    h += explicaHTML(q, r.ok, LETRAS[perm.indexOf(q.correta)], chute);
     h += `<div class="acoes"><button class="btn sec" id="cont">Contestar</button><button class="btn" id="prox">${SES.i === SES.ids.length - 1 ? 'Ver resumo' : 'Próxima'}</button></div>`;
   }
   if (sim) h += `<div class="simnav"><button class="btn sec" id="ant" ${SES.i === 0 ? 'disabled' : ''}>Anterior</button><button class="btn sec" id="seg">${SES.i === SES.ids.length - 1 ? 'Revisar' : 'Próxima'}</button></div>
@@ -207,8 +238,11 @@ function telaSessao() {
   view.innerHTML = h;
   view.querySelectorAll('.alt').forEach(b => b.addEventListener('click', () => responde(+b.dataset.o)));
   const on = (s, f) => { const e = view.querySelector(s); e && e.addEventListener('click', f); };
-  on('#prox', () => { if (SES.i === SES.ids.length - 1) terminaEstudo(); else { SES.i++; salvaSes(); window.scrollTo(0, 0); telaSessao(); } });
+  on('#prox', () => { calaFala(); if (SES.i === SES.ids.length - 1) terminaEstudo(); else { SES.i++; salvaSes(); window.scrollTo(0, 0); telaSessao(); } });
   on('#cont', () => contestar(id));
+  on('#chute', () => { SES.ch[id] = !SES.ch[id]; salvaSes(); const b = view.querySelector('#chute'); b.classList.toggle('on', SES.ch[id]); b.textContent = SES.ch[id] ? '✓ Estou chutando' : 'Estou chutando'; });
+  on('#marca', () => { alternaMarca(id); const b = view.querySelector('#marca'); b.classList.toggle('on', MARC.has(id)); b.textContent = MARC.has(id) ? '★ Marcada' : '☆ Marcar'; });
+  on('#ouvir', () => falaQuestao(q, perm, revelada ? r : null));
   on('#ant', () => { SES.i--; salvaSes(); window.scrollTo(0, 0); telaSessao(); });
   on('#seg', () => { if (SES.i === SES.ids.length - 1) mapa(); else { SES.i++; salvaSes(); window.scrollTo(0, 0); telaSessao(); } });
   on('#mapa', mapa);
@@ -226,9 +260,10 @@ async function responde(oi) {
     return;
   }
   if (SES.resp[id]) return;
-  const ok = oi === q.correta;
-  SES.resp[id] = { sel: oi, ok, ms };
-  await registra(id, ok, ms, SES.modo);
+  calaFala();
+  const ok = oi === q.correta, chute = !!(SES.ch && SES.ch[id]);
+  SES.resp[id] = { sel: oi, ok, ms, c: chute };
+  await registra(id, ok, ms, SES.modo, chute);
   await salvaSes();
   const y = window.scrollY; telaSessao(); window.scrollTo(0, y);
   const e = view.querySelector('.exp'); e && e.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -296,7 +331,7 @@ async function entrega(porTempo) {
   for (const id of SES.ids) {
     const r = SES.resp[id], q = Q.get(id); if (!r || !q) continue;
     r.ok = r.sel === q.correta; if (r.ok) { ok++; pts += pesoDe(q); }
-    await registra(id, r.ok, r.ms || 0, 'simulado');
+    await registra(id, r.ok, r.ms || 0, 'simulado', !!(SES.ch && SES.ch[id]));
   }
   SIMS.push({ t: SES.ini, n: SES.ids.length, ok, pts, ptsTot, corte: SES.corte, tempo: SES.fim - SES.ini, lim: SES.lim });
   await metaGrava('sims', SIMS); await salvaSes();
@@ -332,9 +367,10 @@ function telaHoje() {
   const total = ativas().length;
   if (!total) {
     view.innerHTML = `<div class="hero"><h2>Bem-vindo ao Banco Prático</h2><p>Seu banco ainda está vazio. Importe um arquivo .json de questões gerado pelo Claude para começar.</p>
-      <div style="margin-top:16px"><button class="btn" id="imp">Importar questões</button></div></div>
+      <div class="stack" style="margin-top:16px">${REMOTO_OK ? `<button class="btn" id="busq0">Buscar questões novas${NOVOS_REMOTOS.length ? ' (' + plural(NOVOS_REMOTOS.length, 'lote', 'lotes') + ')' : ''}</button>` : ''}<button class="btn ${REMOTO_OK ? 'sec' : ''}" id="imp">Importar questões (.json)</button></div></div>
       <div class="card"><h3>Como funciona</h3><p class="mut" style="margin:0">1. Peça um lote de questões ao Claude.<br>2. Salve o arquivo .json no app Arquivos (Drive ou iCloud).<br>3. Toque em Importar e escolha o arquivo.<br>Tudo funciona offline depois disso.</p></div>`;
     view.querySelector('#imp').onclick = () => $('#fq').click();
+    const b0 = view.querySelector('#busq0'); if (b0) b0.onclick = () => buscaNovas(false);
     return;
   }
   const f = filaHoje(), d = hoje();
@@ -342,11 +378,17 @@ function telaHoje() {
   const feitasHoje = LOG.filter(l => diaDe(new Date(l.t)) === d).length;
   const cont = SES && !SES.fim;
   const qtd = f.rev.length + f.novas.length;
-  view.innerHTML = `${cont ? `<div class="card" style="border:2px solid var(--sea)"><h3>${SES.modo === 'simulado' ? 'Simulado em andamento' : 'Sessão em andamento'}</h3>
+  const esc_ = escala(), pv = provaInfo();
+  const nRem = NOVOS_REMOTOS.reduce((s, a) => s + (+a.n || 0), 0);
+  const topo = `${NOVOS_REMOTOS.length ? `<div class="card destaque"><h3>${plural(NOVOS_REMOTOS.length, 'lote novo', 'lotes novos')} para baixar${nRem ? ' · ' + plural(nRem, 'questão', 'questões') : ''}</h3><p class="mut" style="margin:4px 0 12px">${NOVOS_REMOTOS.map(a => esc(a.banco || a.nome)).join('<br>')}</p><button class="btn" id="baixa">Baixar agora</button></div>` : ''}
+    ${pv || esc_ ? `<div class="faixa">${pv ? `<div><b>${pv.faltam > 0 ? pv.faltam : pv.faltam === 0 ? 'Hoje' : '–'}</b><span>${pv.faltam > 0 ? (pv.faltam === 1 ? 'dia para a prova' : 'dias para a prova') : pv.faltam === 0 ? 'é o dia da prova' : 'prova já passou'}</span></div>` : ''}
+      ${esc_ ? `<div><b>${esc_.bordo ? 'A bordo' : 'De folga'}</b><span>dia ${esc_.dia} de ${esc_.total} · ${esc_.bordo ? 'desembarque' : 'embarque'} em ${esc_.resta + 1} ${esc_.resta ? 'dias' : 'dia'}</span></div>` : ''}
+      ${pv && pv.faltam > 0 && pv.naoVistas ? `<div><b>${pv.porDia}/dia</b><span>novas para ver o banco todo até a prova</span></div>` : ''}</div>` : ''}`;
+  view.innerHTML = `${topo}${cont ? `<div class="card" style="border:2px solid var(--sea)"><h3>${SES.modo === 'simulado' ? 'Simulado em andamento' : 'Sessão em andamento'}</h3>
       <p class="mut" style="margin:4px 0 12px">${esc(SES.tit)} · questão ${SES.i + 1} de ${SES.ids.length}${SES.lim ? ' · ' + mmss(SES.ini + SES.lim - Date.now()) + ' restantes' : ''}</p>
       <div class="row"><button class="btn" id="cont">Continuar</button><button class="btn sec" id="desc">Descartar</button></div></div>` : ''}
     <div class="hero"><div class="big">${qtd}</div><p>${qtd ? 'questões para hoje' : 'Tudo em dia por hoje.'}</p>
-      <div class="duo"><div><b>${f.rev.length}</b><span>revisões vencidas</span></div><div><b>${f.novas.length}</b><span>novas (meta ${CFG.metaNovas}/dia)</span></div></div>
+      <div class="duo"><div><b>${f.rev.length}</b><span>revisões vencidas</span></div><div><b>${f.novas.length}</b><span>novas (meta ${metaHoje()}/dia${esc_ ? (esc_.bordo ? ' a bordo' : ' de folga') : ''})</span></div></div>
       ${qtd ? '<button class="btn" id="vai">Começar</button>' : (f.novasTotal ? '<button class="btn sec" id="mais">Fazer mais 20 novas</button>' : '')}</div>
     <div class="kpis"><div class="kpi"><b>${feitasHoje}</b><span>respondidas hoje</span></div><div class="kpi"><b>${semana.length ? pct(okSem, semana.length) + '%' : '–'}</b><span>acerto em 7 dias</span></div>
       <div class="kpi"><b>${total}</b><span>questões no banco</span></div><div class="kpi"><b>${f.novasTotal}</b><span>ainda não vistas</span></div></div>
@@ -357,6 +399,7 @@ function telaHoje() {
   on('#cont', () => vai('sessao'));
   on('#desc', () => confirma('Descartar a sessão?', 'As respostas já dadas continuam registradas no seu desempenho.', 'Descartar', () => { SES = null; salvaSes(); vai('hoje'); }, true));
   on('#irb', () => vai('banco'));
+  on('#baixa', () => buscaNovas(false));
 }
 
 /* ---------- tela Estudar ---------- */
@@ -441,42 +484,285 @@ function telaSimulado() {
   desenha();
 }
 
-/* ---------- tela Desempenho ---------- */
-function telaStats() {
-  cabecalho('Desempenho');
-  const at = ativas();
-  if (!LOG.length) { view.innerHTML = '<p class="vazio">Responda algumas questões para ver seu desempenho aqui.</p>'; return; }
-  const ok = LOG.filter(l => l.ok).length, ms = LOG.reduce((s, l) => s + (l.ms || 0), 0);
-  const vistas = at.filter(q => vista(q.id)).length;
-  const agrupa = k => {
-    const g = {}; at.forEach(q => { const p = P.get(q.id); if (!p || !p.n) return; const o = g[q[k]] || (g[q[k]] = { n: 0, ok: 0 }); o.n += p.n; o.ok += p.ok; });
-    return Object.entries(g).sort((a, b) => pct(a[1].ok, a[1].n) - pct(b[1].ok, b[1].n));
+/* ---------- prova, escala 28×28 e metas ---------- */
+const diaDeISO = s => { if (!s) return null; const [y, m, d] = s.split('-').map(Number); return y ? diaDe(new Date(y, m - 1, d)) : null; };
+function escala() {
+  const fim = diaDeISO(CFG.desemb); if (fim === null) return null;
+  const emb = Math.max(1, +CFG.escEmb || 28), folga = Math.max(1, +CFG.escFolga || 28), ciclo = emb + folga;
+  const ini = fim - emb, pos = (((hoje() - ini) % ciclo) + ciclo) % ciclo;
+  const bordo = pos < emb, dia = bordo ? pos + 1 : pos - emb + 1, total = bordo ? emb : folga;
+  return { bordo, dia, total, resta: total - dia };
+}
+function metaHoje() {
+  const e = escala();
+  if (!e) return CFG.metaNovas;
+  const m = e.bordo ? CFG.metaBordo : CFG.metaFolga;
+  return m === null || m === undefined || m === '' ? CFG.metaNovas : +m;
+}
+function provaInfo() {
+  const d = diaDeISO(CFG.prova); if (d === null) return null;
+  const faltam = d - hoje();
+  const naoVistas = ativas().filter(q => !vista(q.id)).length;
+  return { faltam, naoVistas, porDia: faltam > 0 ? Math.ceil(naoVistas / faltam) : naoVistas };
+}
+
+/* ---------- ouvir (voz do iPhone, funciona offline) ---------- */
+const podeFalar = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+function limpaFala(s) {
+  return String(s || '').replace(/×/g, ' versus ').replace(/\bart\.\s*/gi, 'artigo ').replace(/\barts\.\s*/gi, 'artigos ')
+    .replace(/\bp\.\s*(\d)/g, 'página $1').replace(/\bFigs?\.\s*/g, 'figura ').replace(/\bAAV\b/g, 'por ante a vante').replace(/\bAAR\b/g, 'por ante a ré')
+    .replace(/\bBB\b/g, 'bombordo').replace(/\bBE\b/g, 'boreste').replace(/\bAV\b/g, 'a vante').replace(/\bAR\b/g, 'a ré')
+    .replace(/\(V\)/g, ' verdadeiro, ').replace(/\(F\)/g, ' falso, ').replace(/_{2,}/g, ' lacuna ').replace(/[—–]/g, ', ').replace(/\s+/g, ' ');
+}
+function calaFala() { if (podeFalar) speechSynthesis.cancel(); }
+function fala(partes, fim) {
+  if (!podeFalar) { toast('Este aparelho não tem voz disponível.'); return; }
+  speechSynthesis.cancel();
+  const voz = speechSynthesis.getVoices().find(v => /pt[-_]BR/i.test(v.lang));
+  const lista = partes.filter(Boolean);
+  lista.forEach((p, i) => {
+    const u = new SpeechSynthesisUtterance(limpaFala(p)); u.lang = 'pt-BR'; if (voz) u.voice = voz; u.rate = +CFG.velFala || 1;
+    if (i === lista.length - 1 && fim) u.onend = fim;
+    speechSynthesis.speak(u);
+  });
+}
+function falaQuestao(q, perm, r) {
+  const partes = [q.enunciado, ...(q.afirmacoes || []).map((a, i) => `Afirmativa ${ROM[i]}: ${a.texto}`)];
+  if (!r) partes.push(...perm.map((oi, k) => `Opção ${LETRAS[k]}: ${q.alternativas[oi]}`));
+  else partes.push((r.ok ? 'Você acertou.' : 'Você errou.') + ' Resposta correta: ' + q.alternativas[q.correta], q.explicacao);
+  fala(partes);
+}
+function tocaLista(ids, titulo) {
+  ids = ids.filter(id => Q.has(id)); if (!ids.length) return;
+  let i = 0;
+  folha(`<h2>${esc(titulo)}</h2><p class="mut" id="tl-st">Preparando…</p><p class="mut" style="font-size:14px">Lê a questão, a resposta certa e a explicação, uma atrás da outra. Deixe o app aberto.</p>
+    <div class="stack"><button class="btn sec" id="tl-pula">Pular</button><button class="btn" id="tl-para">Parar</button></div>`, el => {
+    el.querySelector('#tl-para').onclick = fechaFolha;
+    el.querySelector('#tl-pula').onclick = () => { speechSynthesis.cancel(); setTimeout(prox, 150); };
+  });
+  const prox = () => {
+    if ($('#sheet').hidden) return;
+    if (i >= ids.length) { fechaFolha(); toast('Fim da revisão em áudio.'); return; }
+    const q = Q.get(ids[i++]), st = $('#tl-st'); if (st) st.textContent = `Questão ${i} de ${ids.length} · ${q.topico}`;
+    fala([`Questão ${i}. ${q.topico}.`, q.enunciado,
+      ...(q.afirmacoes || []).map((a, k) => `Afirmativa ${ROM[k]}: ${a.texto}. ${q.tipo === 'vf' ? (a.certa ? 'Verdadeira.' : 'Falsa.') : (a.certa ? 'Certa.' : 'Errada.')}`),
+      'Resposta: ' + q.alternativas[q.correta], q.explicacao], () => setTimeout(prox, 800));
   };
-  const cx = [0, 0, 0, 0, 0, 0]; at.forEach(q => { const p = P.get(q.id); cx[p && p.n ? p.box : 0]++; });
-  const d = hoje(), sem = [];
-  for (let k = 7; k >= 0; k--) {
-    const ini = d - 7 * k - 6, fim = d - 7 * k;
-    const l = LOG.filter(x => { const dd = diaDe(new Date(x.t)); return dd >= ini && dd <= fim; });
-    sem.push({ n: l.length, ok: l.filter(x => x.ok).length, rot: k === 0 ? 'esta' : '-' + k });
+  prox();
+}
+
+/* ---------- marcadas, pegadinhas e glossário ---------- */
+function alternaMarca(id) { MARC.has(id) ? MARC.delete(id) : MARC.add(id); salvaMarc(); toast(MARC.has(id) ? 'Marcada para revisar.' : 'Marca removida.'); }
+function pegsDe(q) {
+  if (PEGC.has(q.id)) return PEGC.get(q.id);
+  const m = /Pegadinha:\s*([\s\S]*)$/i.exec(q.explicacao || '');
+  let r = [];
+  if (m) { const t = m[1].toLowerCase(); r = PEG.filter(([, re]) => re.test(t)).map(([k]) => k); if (r.length > 1) r = r.filter(k => k !== 'Troca de detalhe'); }
+  PEGC.set(q.id, r); return r;
+}
+function glossario() {
+  const g = new Map();
+  ativas().forEach(q => (q.termos || []).forEach(t => {
+    if (!t || !t.pt || !t.en) return;
+    const k = t.pt.toLowerCase().trim(); const o = g.get(k) || { pt: t.pt.trim(), en: t.en.trim(), ids: [] };
+    if (!o.ids.includes(q.id)) o.ids.push(q.id); g.set(k, o);
+  }));
+  return [...g.values()].sort((a, b) => a.pt.localeCompare(b.pt, 'pt-BR'));
+}
+function cartoes(lista) {
+  let i = 0, ladoEn = false, sabia = 0;
+  const ordem = embaralha(lista);
+  const desenha = () => {
+    if (i >= ordem.length) { folha(`<h2>Fim dos cartões</h2><p style="font-size:18px">Você sabia ${sabia} de ${ordem.length}.</p><button class="btn" id="ok">OK</button>`, el => el.querySelector('#ok').onclick = fechaFolha); return; }
+    const t = ordem[i], frente = ladoEn ? t.en : t.pt, verso = ladoEn ? t.pt : t.en;
+    folha(`<p class="mut num" style="margin:0 0 8px">${i + 1} de ${ordem.length} · ${ladoEn ? 'inglês → português' : 'português → inglês'}</p>
+      <button class="cartao" id="vira"><b>${esc(frente)}</b><span id="verso" hidden>${esc(verso)}</span><small id="dica">toque para ver</small></button>
+      <div class="row" style="margin-top:12px"><button class="btn sec" id="nao">Não sabia</button><button class="btn" id="sim">Sabia</button></div>
+      <div class="row" style="margin-top:8px"><button class="link" id="lado">Inverter idioma</button><button class="link" id="sai">Sair</button></div>`, el => {
+      el.querySelector('#vira').onclick = () => { el.querySelector('#verso').hidden = false; el.querySelector('#dica').hidden = true; };
+      el.querySelector('#sim').onclick = () => { sabia++; i++; desenha(); };
+      el.querySelector('#nao').onclick = () => { ordem.push(t); i++; desenha(); };
+      el.querySelector('#lado').onclick = () => { ladoEn = !ladoEn; desenha(); };
+      el.querySelector('#sai').onclick = fechaFolha;
+    });
+  };
+  desenha();
+}
+
+/* ---------- detalhe de uma questão (para ler e revisar) ---------- */
+function detalheHTML(q) {
+  return `${q.figura ? `<div class="fig">${q.figura}</div>` : ''}<p>${txt(q.enunciado)}</p>
+    ${q.afirmacoes ? `<p>${q.afirmacoes.map((a, i) => `<b>${ROM[i]}</b> ${txt(a.texto)} <em class="${a.certa ? 'v' : 'f'}">${q.tipo === 'vf' ? (a.certa ? 'V' : 'F') : (a.certa ? 'certa' : 'errada')}</em>`).join('<br>')}</p>` : ''}
+    <p><b>Correta:</b> ${txt(q.alternativas[q.correta])}${q.motivos && q.motivos[q.correta] ? `<br><span class="mut">${txt(q.motivos[q.correta])}</span>` : ''}</p>
+    <p class="mut">${txt(q.explicacao || '')}</p>${figExp(q)}`;
+}
+function abreQuestao(id) {
+  const q = Q.get(id); if (!q) return;
+  folha(`<p class="mut" style="margin:0 0 6px;font-size:13px">${esc(q.id)} · ${esc(q.fonte)} · ${esc(q.topico)}</p><div class="det solta">${detalheHTML(q)}</div>
+    <div class="stack" style="margin-top:12px"><button class="btn" id="resp">Responder agora</button><button class="btn sec" id="marc">${MARC.has(id) ? '★ Tirar marca' : '☆ Marcar para revisar'}</button><button class="btn sec" id="fec">Fechar</button></div>`, el => {
+    el.querySelector('#resp').onclick = () => { fechaFolha(); iniciaSessao('revisao', [id], { tit: 'Revisão' }); };
+    el.querySelector('#marc').onclick = () => { alternaMarca(id); fechaFolha(); if (VIEW === 'revisao') telaRevisao(); };
+    el.querySelector('#fec').onclick = fechaFolha;
+  });
+}
+
+/* ---------- buscar lotes publicados (pasta questoes/ do app) ---------- */
+async function buscaNovas(silencioso) {
+  let ind;
+  try { const r = await fetch('questoes/indice.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); ind = await r.json(); }
+  catch (e) { if (!silencioso) toast('Sem internet agora. Tente de novo mais tarde.'); return; }
+  if (!REMOTO_OK) { REMOTO_OK = true; if (VIEW === 'banco') telaBanco(); }
+  const baix = CFG.baixados || {};
+  const novos = (ind.arquivos || []).filter(a => a && a.nome && baix[a.nome] !== a.versao);
+  NOVOS_REMOTOS = novos;
+  if (silencioso) { if (novos.length && VIEW === 'hoje' && !document.body.classList.contains('foco')) telaHoje(); return; }
+  if (!novos.length) { toast('Nenhum lote novo. Você já tem tudo.'); return; }
+  toast('Baixando ' + plural(novos.length, 'lote', 'lotes') + '…');
+  const files = [], ok = [];
+  for (const a of novos) {
+    try {
+      const r = await fetch('questoes/' + encodeURIComponent(a.nome) + '?v=' + encodeURIComponent(a.versao), { cache: 'no-store' });
+      if (!r.ok) continue;
+      files.push(new File([await r.text()], a.nome, { type: 'application/json' })); ok.push(a);
+    } catch (e) { /* tenta os outros */ }
   }
+  if (!files.length) { toast('Não consegui baixar agora. Tente com internet melhor.'); return; }
+  await importaQuestoes(files);
+  ok.forEach(a => { baix[a.nome] = a.versao; });
+  CFG.baixados = baix; await salvaCfg();
+  NOVOS_REMOTOS = NOVOS_REMOTOS.filter(a => !ok.includes(a));
+}
+
+/* ---------- tela Revisão ---------- */
+function telaRevisao() {
+  cabecalho('Revisão');
+  const at = ativas(), d = hoje();
+  if (!at.length) { view.innerHTML = '<p class="vazio">Importe questões em Banco para começar.</p>'; return; }
+  const comP = at.filter(q => vista(q.id));
+  const grupos = {
+    vencidas: comP.filter(q => P.get(q.id).due <= d),
+    ultima: comP.filter(q => P.get(q.id).ult === 0),
+    errei: comP.filter(q => P.get(q.id).err > 0),
+    marcadas: at.filter(q => MARC.has(q.id)),
+    chutes: comP.filter(q => P.get(q.id).uc === 1 && P.get(q.id).ult === 1)
+  };
+  const ROT = { ultima: 'Errei na última', errei: 'Já errei', marcadas: 'Marcadas', chutes: 'Acertos no chute' };
+  const F = ROT[CFG.revF] ? CFG.revF : 'ultima', lista = grupos[F];
+  const porTop = {};
+  lista.forEach(q => { (porTop[q.materia + ' · ' + q.topico] = porTop[q.materia + ' · ' + q.topico] || []).push(q); });
+  const gl = glossario();
+  const fichas = {};
+  at.forEach(q => { const k = q.fonte; (fichas[k] = fichas[k] || {}); (fichas[k][q.topico] = fichas[k][q.topico] || []).push(q); });
+  const corFicha = q => { const p = P.get(q.id); if (!p || !p.n) return 'nr'; if (p.ult === 0) return ''; return p.box >= 3 && !p.uc ? 'ok' : 'md'; };
+  view.innerHTML = `<div class="kpis"><div class="kpi"><b>${grupos.vencidas.length}</b><span>revisões vencidas</span></div><div class="kpi"><b>${grupos.ultima.length}</b><span>erradas na última vez</span></div>
+      <div class="kpi"><b>${grupos.marcadas.length}</b><span>marcadas ★</span></div><div class="kpi"><b>${grupos.chutes.length}</b><span>acertos no chute</span></div></div>
+    <div class="card"><h3>Revisar agora</h3><div class="stack">
+      <button class="btn" data-go="vencidas" ${grupos.vencidas.length ? '' : 'disabled'}>Revisões vencidas (${grupos.vencidas.length})</button>
+      <button class="btn sec" data-go="ultima" ${grupos.ultima.length ? '' : 'disabled'}>Erradas na última vez (${grupos.ultima.length})</button>
+      <button class="btn sec" data-go="marcadas" ${grupos.marcadas.length ? '' : 'disabled'}>Marcadas ★ (${grupos.marcadas.length})</button>
+      <button class="btn sec" data-go="chutes" ${grupos.chutes.length ? '' : 'disabled'}>Confirmar acertos no chute (${grupos.chutes.length})</button></div></div>
+    <div class="card"><h3>Caderno de erros</h3><div class="chips" style="margin-bottom:12px">${Object.entries(ROT).map(([k, v]) => `<button class="chip ${k === F ? 'on' : ''}" data-f="${k}">${v} · ${grupos[k].length}</button>`).join('')}</div>
+      ${lista.length ? Object.entries(porTop).sort().map(([t, qs]) => `<details class="grp"><summary><span>${esc(t)}</span><b>${qs.length}</b></summary><ul class="lista">${qs.map(q => {
+        const p = P.get(q.id) || { err: 0, n: 0 };
+        return `<li><details><summary><i class="dot ${p.ult === 0 ? '' : 'ok'}"></i><span>${txt(q.resumo || (q.enunciado.length > 120 ? q.enunciado.slice(0, 117) + '…' : q.enunciado))}<small>${esc(q.id)} · ${p.err} erro(s) em ${p.n}${MARC.has(q.id) ? ' · ★' : ''}</small></span></summary><div class="det">${detalheHTML(q)}<button class="link" data-abre="${esc(q.id)}">Responder ou marcar</button></div></details></li>`;
+      }).join('')}</ul></details>`).join('')
+      + `<div class="row" style="margin-top:12px">${podeFalar ? '<button class="btn sec" id="ouvirc">▶ Ouvir este caderno</button>' : ''}<button class="btn" id="estc">Estudar estas ${lista.length}</button></div>`
+      : `<p class="mut" style="margin:0">Nada aqui por enquanto.</p>`}</div>
+    <div class="card"><h3>Fichas de resumo</h3><p class="mut" style="margin:0 0 10px;font-size:14px">O ponto que cada questão cobra, por tópico. Cor: verde firme, amarelo inseguro, vermelho errou na última, cinza não visto. Toque para ver a questão.</p>
+      ${Object.entries(fichas).sort().map(([f, tops]) => `<details class="grp"><summary><span>${esc(f)}</span><b>${Object.values(tops).reduce((s, a) => s + a.length, 0)}</b></summary>${Object.entries(tops).sort((a, b) => a[0].localeCompare(b[0], 'pt-BR', { numeric: true })).map(([t, qs]) => `<p class="ftit">${esc(t)}</p><ul class="fichas">${qs.map(q => `<li data-abre="${esc(q.id)}"><i class="dot ${corFicha(q)}"></i><span>${esc(q.resumo || q.enunciado.slice(0, 100))}</span></li>`).join('')}</ul>`).join('')}</details>`).join('')}</div>
+    <div class="card"><h3>Glossário português–inglês</h3>${gl.length ? `<p class="mut" style="margin:0 0 10px;font-size:14px">${plural(gl.length, 'termo', 'termos')} tirados das suas questões.</p>
+      <input type="search" id="busca" placeholder="Buscar termo" class="busca">
+      <ul class="gloss" id="gl">${gl.map(t => `<li data-t="${esc((t.pt + ' ' + t.en).toLowerCase())}"><b>${esc(t.pt)}</b><span>${esc(t.en)}</span></li>`).join('')}</ul>
+      <button class="btn" id="cart" style="margin-top:12px">Treinar com cartões</button>` : '<p class="mut" style="margin:0">Os lotes novos trazem os termos em inglês de cada questão. Busque questões novas em Banco.</p>'}</div>`;
+  view.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.go; let ids = grupos[k].map(q => q.id);
+    if (k === 'vencidas') ids.sort((a, b2) => P.get(a).due - P.get(b2).due); else ids = embaralha(ids);
+    iniciaSessao('revisao', ids, { tit: { vencidas: 'Revisões vencidas', ultima: 'Erradas na última', marcadas: 'Marcadas', chutes: 'Confirmar chutes' }[k] });
+  }));
+  view.querySelectorAll('[data-f]').forEach(b => b.addEventListener('click', () => { CFG.revF = b.dataset.f; salvaCfg(); telaRevisao(); }));
+  view.querySelectorAll('[data-abre]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); abreQuestao(b.dataset.abre); }));
+  const on = (s, fn) => { const e = view.querySelector(s); e && e.addEventListener('click', fn); };
+  on('#ouvirc', () => tocaLista(lista.map(q => q.id), 'Caderno de erros em áudio'));
+  on('#estc', () => iniciaSessao('revisao', embaralha(lista.map(q => q.id)), { tit: ROT[F] }));
+  on('#cart', () => cartoes(gl));
+  const bu = view.querySelector('#busca');
+  bu && bu.addEventListener('input', () => { const t = bu.value.toLowerCase().trim(); view.querySelectorAll('#gl li').forEach(li => { li.hidden = t && !li.dataset.t.includes(t); }); });
+}
+
+/* ---------- tela Estatísticas ---------- */
+function telaStats() {
+  cabecalho('Estatísticas');
+  const at = ativas();
+  const L = LOG.filter(l => Q.has(l.id));
+  if (!L.length) { view.innerHTML = '<p class="vazio">Responda algumas questões para ver suas estatísticas aqui.</p>'; return; }
+  const ok = L.filter(l => l.ok).length, err = L.length - ok, ms = L.reduce((s, l) => s + (l.ms || 0), 0);
+  const vistas = at.filter(q => vista(q.id)).length, d = hoje();
+  const agrupa = fn => {
+    const g = {};
+    L.forEach(l => { const q = Q.get(l.id); [].concat(fn(q, l)).forEach(k => { if (k === null || k === undefined || k === '') return; const o = g[k] || (g[k] = { n: 0, ok: 0, ms: 0 }); o.n++; o.ms += l.ms || 0; if (l.ok) o.ok++; }); });
+    return g;
+  };
+  // sequência de dias e calendário
+  const porDia = {}; L.forEach(l => { const k = diaDe(new Date(l.t)); porDia[k] = (porDia[k] || 0) + 1; });
+  let seq = 0; for (let k = porDia[d] ? d : d - 1; porDia[k]; k--) seq++;
+  const diasAtivos = Object.keys(porDia).length;
+  const inicioCal = d - 83 - ((new Date(d * 864e5).getUTCDay() + 6) % 7);
+  const maxDia = Math.max(1, ...Object.values(porDia));
+  const cal = []; for (let k = inicioCal; k <= d; k++) { const n = porDia[k] || 0; cal.push(`<i class="h${n ? Math.min(4, Math.ceil(n / maxDia * 4)) : 0}" title="${n}"></i>`); }
+  // matérias: acertos e erros
+  const mat = Object.entries(agrupa(q => q.materia)).sort((a, b) => (b[1].n - b[1].ok) - (a[1].n - a[1].ok));
+  // onde estão os pontos
+  const acMat = agrupa(q => q.materia), totPeso = Object.values(PESOS_PROVA).reduce((s, v) => s + v, 0);
+  let garantido = 0, cobertura = 0;
+  const pontos = Object.entries(PESOS_PROVA).map(([m, w]) => {
+    const peso = w / totPeso * 100, a = acMat[m], tem = at.some(q => q.materia === m);
+    const ac = a && a.n ? a.ok / a.n : null;
+    if (ac !== null) { garantido += peso * ac; cobertura += peso; }
+    return { m, peso, ac, tem, jogo: peso * (ac === null ? 1 : 1 - ac) };
+  }).sort((a, b) => b.jogo - a.jogo);
+  // chute × certeza
+  const mtz = { cOk: 0, cErr: 0, kOk: 0, kErr: 0 }; L.forEach(l => { if (l.c) l.ok ? mtz.kOk++ : mtz.kErr++; else l.ok ? mtz.cOk++ : mtz.cErr++; });
+  // pegadinhas
+  const peg = Object.entries(agrupa(q => pegsDe(q))).filter(([, v]) => v.n >= 1).sort((a, b) => pct(a[1].ok, a[1].n) - pct(b[1].ok, b[1].n));
+  // turnos do dia
+  const TURNOS = ['Madrugada (0–6h)', 'Manhã (6–12h)', 'Tarde (12–18h)', 'Noite (18–24h)'];
+  const tur = agrupa((q, l) => TURNOS[Math.floor(new Date(l.t).getHours() / 6)]);
+  const formato = agrupa(q => TIPOS[q.tipo] || q.tipo), nivel = agrupa(q => 'Nível ' + (q.nivel || 1));
+  const tOk = L.filter(l => l.ok), tErr = L.filter(l => !l.ok);
+  const media = a => a.length ? mmss(a.reduce((s, l) => s + (l.ms || 0), 0) / a.length) : '–';
+  // semanas
+  const sem = []; for (let k = 7; k >= 0; k--) { const ini = d - 7 * k - 6, fim = d - 7 * k; const l = L.filter(x => { const dd = diaDe(new Date(x.t)); return dd >= ini && dd <= fim; }); sem.push({ n: l.length, ok: l.filter(x => x.ok).length, rot: k === 0 ? 'esta' : '-' + k }); }
   const maxN = Math.max(1, ...sem.map(s => s.n));
-  const piores = at.filter(q => { const p = P.get(q.id); return p && p.err > 0; })
-    .sort((a, b) => { const pa = P.get(a.id), pb = P.get(b.id); return (pb.err - pa.err) || (pb.err / pb.n - pa.err / pa.n); }).slice(0, 20);
-  const topicos = agrupa('topico');
-  view.innerHTML = `<div class="kpis"><div class="kpi"><b>${pct(ok, LOG.length)}%</b><span>acerto geral</span></div><div class="kpi"><b>${LOG.length}</b><span>respostas dadas</span></div>
-      <div class="kpi"><b>${vistas}/${at.length}</b><span>questões já vistas</span></div><div class="kpi"><b>${mmss(ms / LOG.length)}</b><span>tempo médio por questão</span></div></div>
-    <div class="card"><h3>Revisão espaçada</h3><div class="caixas">${cx.map((n, i) => `<div><b>${n}</b><span>${i ? 'caixa ' + i : 'novas'}</span></div>`).join('')}</div>
-      <p class="mut" style="margin:10px 0 0;font-size:14px">Caixas 1 a 5 voltam em 1, 3, 7, 15 e 30 dias. Errou, volta para a caixa 1.</p></div>
+  const cx = [0, 0, 0, 0, 0, 0]; at.forEach(q => { const p = P.get(q.id); cx[p && p.n ? p.box : 0]++; });
+  const barra2 = (rot, v) => { const e = v.n - v.ok; return `<div class="bar"><span>${esc(rot)}</span><span class="v"><b class="okc">✓ ${v.ok}</b> · <b class="noc">✗ ${e}</b> · ${pct(v.ok, v.n)}%</span><div class="tr dupla"><i class="hi" style="width:${pct(v.ok, v.n)}%"></i><i class="lo" style="width:${100 - pct(v.ok, v.n)}%"></i></div></div>`; };
+  const nota = cobertura ? Math.round(garantido / cobertura * 100) : 0;
+  view.innerHTML = `<div class="card resumo"><div class="donut" style="--p:${pct(ok, L.length)}"><b>${pct(ok, L.length)}%</b><span>acerto</span></div>
+      <div class="rl"><p><b class="okc">${ok}</b> acertos</p><p><b class="noc">${err}</b> erros</p><p><b>${L.length}</b> respostas</p><p class="mut">${vistas} de ${at.length} questões vistas</p></div></div>
+    <div class="kpis"><div class="kpi"><b>${seq} ${seq === 1 ? 'dia' : 'dias'}</b><span>sequência atual</span></div><div class="kpi"><b>${mmss(ms)}</b><span>tempo total estudando</span></div>
+      <div class="kpi"><b>${media(tOk)}</b><span>tempo médio nos acertos</span></div><div class="kpi"><b>${media(tErr)}</b><span>tempo médio nos erros</span></div></div>
+    <div class="card"><h3>Acertos e erros por matéria</h3><div class="bars">${mat.map(([k, v]) => barra2(k, v)).join('')}</div></div>
+    <div class="card"><h3>Onde estão os pontos</h3><p class="mut" style="margin:0 0 10px;font-size:14px">Peso aproximado de cada matéria na prova (PSCPP 2012) cruzado com o seu acerto. "Em jogo" é o que você ainda perde nela.</p>
+      <div class="pts-top"><div><b>${cobertura ? nota + '%' : '–'}</b><span>nota estimada nas matérias que você já estudou</span></div><div><b>${Math.round(cobertura)}%</b><span>do peso da prova já tem questões respondidas</span></div></div>
+      <div class="bars">${pontos.map(p => `<div class="bar"><span>${esc(p.m)} <small class="mut">· peso ${Math.round(p.peso)}%</small></span><span class="v">${p.ac === null ? (p.tem ? 'sem respostas' : 'sem questões') : Math.round(p.ac * 100) + '% de acerto'} · <b>${fmtPt(p.jogo)} em jogo</b></span><div class="tr"><i class="${p.ac === null ? 'vz' : p.ac < .5 ? 'lo' : p.ac < .7 ? 'mid' : 'hi'}" style="width:${Math.min(100, p.jogo / Math.max(...pontos.map(x => x.jogo)) * 100)}%"></i></div></div>`).join('')}</div>
+      <p class="mut" style="margin:10px 0 0;font-size:14px">Estude primeiro a do topo: é onde há mais pontos a ganhar.</p></div>
+    <div class="card"><h3>Certeza × chute</h3><div class="mtz"><span></span><b>Acertou</b><b>Errou</b>
+      <b>Com certeza</b><div class="c-ok">${mtz.cOk}</div><div class="c-no">${mtz.cErr}<small>conceito errado</small></div>
+      <b>No chute</b><div class="c-md">${mtz.kOk}<small>sorte</small></div><div class="c-nr">${mtz.kErr}</div></div>
+      <p class="mut" style="margin:10px 0 0;font-size:14px">${mtz.cErr ? `As ${mtz.cErr} que você errou com certeza são as mais perigosas: indicam algo aprendido errado.` : 'Marque "Estou chutando" antes de responder quando não tiver certeza.'}${mtz.kOk ? ` ${mtz.kOk} acerto(s) vieram de chute.` : ''}</p></div>
+    ${peg.length ? `<div class="card"><h3>Raio-X das pegadinhas</h3><p class="mut" style="margin:0 0 10px;font-size:14px">Acerto por tipo de armadilha, do que mais te pega ao que menos pega.</p><div class="bars">${peg.map(([k, v]) => barra(k, v.ok, v.n)).join('')}</div>
+      <button class="btn" id="treinapeg" style="margin-top:12px">Treinar: ${esc(peg[0][0])}</button></div>` : ''}
+    <div class="card"><h3>Calendário (12 semanas)</h3><div class="heat">${cal.join('')}</div><p class="mut" style="margin:8px 0 0;font-size:14px">${diasAtivos} ${diasAtivos === 1 ? 'dia' : 'dias'} com estudo. Mais escuro = mais questões no dia.</p></div>
     <div class="card"><h3>Evolução semanal</h3><p class="mut" style="margin:0;font-size:14px">% de acerto (altura = quantidade respondida)</p>
       <div class="cols">${sem.map(s => `<div><b>${s.n ? pct(s.ok, s.n) + '%' : ''}</b><i class="${s.n ? '' : 'vz'}" style="height:${Math.max(2, s.n / maxN * 100)}px"></i><span>${s.rot}</span></div>`).join('')}</div></div>
-    <div class="card"><h3>Por matéria</h3><div class="bars">${agrupa('materia').map(([k, v]) => barra(k, v.ok, v.n)).join('')}</div></div>
-    <div class="card"><h3>Por fonte</h3><div class="bars">${agrupa('fonte').map(([k, v]) => barra(k, v.ok, v.n)).join('')}</div></div>
-    <div class="card"><h3>Por tópico <span class="mut" style="font-weight:500;font-size:14px">(do mais fraco ao mais forte)</span></h3><div class="bars">${topicos.slice(0, 12).map(([k, v]) => barra(k, v.ok, v.n)).join('')}</div>
-      ${topicos.length > 12 ? `<details style="margin-top:10px"><summary class="link">Ver todos os ${topicos.length} tópicos</summary><div class="bars" style="margin-top:10px">${topicos.slice(12).map(([k, v]) => barra(k, v.ok, v.n)).join('')}</div></details>` : ''}</div>
-    ${piores.length ? `<div class="card"><h3>As que você mais erra</h3><ul class="lista">${piores.map(q => { const p = P.get(q.id); return `<li><details><summary><i class="dot"></i><span>${txt(q.enunciado.length > 120 ? q.enunciado.slice(0, 117) + '…' : q.enunciado)}<small>${esc(q.id)} · ${p.err} erro(s) em ${p.n}</small></span></summary><div class="det"><p><b>Correta:</b> ${txt(q.alternativas[q.correta])}</p><p class="mut">${txt(q.explicacao || '')}</p>${figExp(q)}</div></details></li>`; }).join('')}</ul>
-      <button class="btn" id="treina" style="margin-top:12px">Estudar estas ${piores.length}</button></div>` : ''}
+    <div class="card"><h3>Quando você rende mais</h3><div class="bars">${TURNOS.filter(t => tur[t]).map(t => barra(t, tur[t].ok, tur[t].n)).join('')}</div></div>
+    <div class="card"><h3>Por formato da questão</h3><div class="bars">${Object.entries(formato).map(([k, v]) => barra(k, v.ok, v.n)).join('')}</div></div>
+    <div class="card"><h3>Por nível</h3><div class="bars">${Object.entries(nivel).sort().map(([k, v]) => barra(k, v.ok, v.n)).join('')}</div></div>
+    <div class="card"><h3>Por tópico <span class="mut" style="font-weight:500;font-size:14px">(do mais fraco ao mais forte)</span></h3><div class="bars">${Object.entries(agrupa(q => q.fonte + ' · ' + q.topico)).sort((a, b) => pct(a[1].ok, a[1].n) - pct(b[1].ok, b[1].n)).slice(0, 15).map(([k, v]) => barra(k, v.ok, v.n)).join('')}</div></div>
+    <div class="card"><h3>Revisão espaçada</h3><div class="caixas">${cx.map((n, i) => `<div><b>${n}</b><span>${i ? 'caixa ' + i : 'novas'}</span></div>`).join('')}</div>
+      <p class="mut" style="margin:10px 0 0;font-size:14px">Caixas 1 a 5 voltam em 1, 3, 7, 15 e 30 dias. Errou, volta para a caixa 1. Acertou no chute, não sobe.</p></div>
     ${SIMS.length ? `<div class="card"><h3>Simulados</h3><div class="bars">${SIMS.slice().reverse().map(s => (s.ptsTot ? barra(dataBR(s.t) + ' · ' + s.n + ' q', s.pts, s.ptsTot, ' pt · ' + mmss(s.tempo)) : barra(dataBR(s.t) + ' · ' + s.n + ' q', s.ok, s.n, ' · ' + mmss(s.tempo)))).join('')}</div></div>` : ''}`;
-  const t = view.querySelector('#treina'); t && t.addEventListener('click', () => iniciaSessao('estudo', embaralha(piores.map(q => q.id)), { tit: 'Mais erradas' }));
+  const t = view.querySelector('#treinapeg');
+  t && t.addEventListener('click', () => { const alvo = peg[0][0]; iniciaSessao('estudo', embaralha(at.filter(q => pegsDe(q).includes(alvo)).map(q => q.id)), { tit: 'Pegadinha: ' + alvo }); });
 }
 
 /* ---------- tela Banco (importar, exportar, ajustes) ---------- */
@@ -488,18 +774,32 @@ function telaBanco() {
   view.innerHTML = `<div class="card"><h3>Questões</h3>
       ${Object.keys(fontes).length ? `<div class="bars" style="margin-bottom:12px">${Object.entries(fontes).sort().map(([k, n]) => `<div class="bar"><span>${esc(k)}</span><span class="v">${n}</span></div>`).join('')}</div>` : '<p class="mut">Nenhuma questão ainda.</p>'}
       ${inat ? `<p class="mut" style="font-size:14px">${plural(inat, 'questão desativada', 'questões desativadas')} (fora dos estudos, histórico mantido).</p>` : ''}
-      <div class="stack"><button class="btn" id="impq">Importar questões (.json)</button><button class="btn sec" id="indice" ${Q.size ? '' : 'disabled'}>Exportar índice para o Claude</button></div></div>
+      <div class="stack">${REMOTO_OK ? '<button class="btn" id="busq">Buscar questões novas</button>' : ''}<button class="btn ${REMOTO_OK ? 'sec' : ''}" id="impq">Importar questões (.json)</button><button class="btn sec" id="indice" ${Q.size ? '' : 'disabled'}>Exportar índice para o Claude</button></div></div>
     <div class="card"><h3>Progresso entre aparelhos</h3><p class="mut" style="margin:0 0 12px;font-size:15px">Exporte para a pasta do Drive e importe no outro aparelho. Em conflito, vale o registro mais recente de cada questão.</p>
       <div class="row"><button class="btn sec" id="expp">Exportar</button><button class="btn sec" id="impp">Importar</button></div></div>
     <div class="card"><h3>Contestações</h3><p class="mut" style="margin:0 0 12px;font-size:15px">${CONT.length ? plural(CONT.length, 'contestação salva', 'contestações salvas') + '. Exporte e mande para o Claude corrigir as questões.' : 'Nenhuma contestação. Use o botão Contestar depois de responder uma questão.'}</p>
       ${CONT.length ? '<div class="row"><button class="btn sec" id="expc">Exportar</button><button class="btn sec" id="limc">Limpar</button></div>' : ''}</div>
+    <div class="card"><h3>Prova e escala</h3>
+      <label class="f"><span>Data da prova</span><input type="date" id="prova" value="${esc(CFG.prova || '')}"></label>
+      <label class="f"><span>Próximo desembarque (fim do embarque atual ou do próximo)</span><input type="date" id="desemb" value="${esc(CFG.desemb || '')}"></label>
+      <div class="grid2"><label class="f"><span>Dias a bordo</span><input type="number" id="escEmb" min="1" max="120" value="${CFG.escEmb}" inputmode="numeric"></label>
+      <label class="f"><span>Dias de folga</span><input type="number" id="escFolga" min="1" max="120" value="${CFG.escFolga}" inputmode="numeric"></label>
+      <label class="f"><span>Novas/dia a bordo</span><input type="number" id="metaBordo" min="0" max="1000" value="${CFG.metaBordo ?? ''}" placeholder="${CFG.metaNovas}" inputmode="numeric"></label>
+      <label class="f"><span>Novas/dia de folga</span><input type="number" id="metaFolga" min="0" max="1000" value="${CFG.metaFolga ?? ''}" placeholder="${CFG.metaNovas}" inputmode="numeric"></label></div>
+      <p class="mut" style="margin:0;font-size:14px">Com a escala preenchida, a tela Hoje mostra se você está a bordo ou de folga e usa a meta certa de cada fase.</p></div>
     <div class="card"><h3>Ajustes</h3>
       <label class="f"><span>Tema</span><select id="tema">${[['auto', 'Automático (segue o iPhone)'], ['light', 'Claro'], ['dark', 'Escuro'], ['red', 'Noturno vermelho (passadiço)']].map(([k, v]) => `<option value="${k}" ${CFG.tema === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
-      <label class="f" style="margin:0"><span>Meta de questões novas por dia</span><input type="number" id="meta" min="0" max="1000" value="${CFG.metaNovas}" inputmode="numeric"></label></div>
+      <label class="f"><span>Meta de questões novas por dia (sem escala)</span><input type="number" id="meta" min="0" max="1000" value="${CFG.metaNovas}" inputmode="numeric"></label>
+      <label class="f" style="margin:0"><span>Velocidade da voz (Ouvir)</span><select id="vel">${[[0.8, 'Devagar'], [1, 'Normal'], [1.2, 'Rápida'], [1.4, 'Bem rápida']].map(([k, v]) => `<option value="${k}" ${+CFG.velFala === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label></div>
     <div class="card"><h3>Zona de perigo</h3><p class="mut" style="margin:0 0 12px;font-size:15px">Apaga questões, progresso e histórico deste aparelho. Exporte o progresso antes.</p><button class="btn perigo" id="zera">Apagar tudo deste aparelho</button></div>
     <p class="mut" style="text-align:center;font-size:13px">Banco Prático ${VERSAO} · dados salvos só neste aparelho</p>`;
   const on = (s, f) => { const e = view.querySelector(s); e && e.addEventListener('click', f); };
   on('#impq', () => $('#fq').click());
+  on('#busq', () => buscaNovas(false));
+  ['prova', 'desemb'].forEach(k => view.querySelector('#' + k).addEventListener('change', e => { CFG[k] = e.target.value; salvaCfg(); toast('Salvo.'); }));
+  ['escEmb', 'escFolga'].forEach(k => view.querySelector('#' + k).addEventListener('change', e => { CFG[k] = Math.max(1, +e.target.value || 28); salvaCfg(); toast('Salvo.'); }));
+  ['metaBordo', 'metaFolga'].forEach(k => view.querySelector('#' + k).addEventListener('change', e => { CFG[k] = e.target.value === '' ? null : Math.max(0, +e.target.value || 0); salvaCfg(); toast('Salvo.'); }));
+  view.querySelector('#vel').addEventListener('change', e => { CFG.velFala = +e.target.value; salvaCfg(); if (podeFalar) fala(['Velocidade da voz ajustada.']); });
   on('#impp', () => $('#fp').click());
   on('#indice', exportaIndice);
   on('#expp', exportaProgresso);
@@ -560,6 +860,7 @@ async function importaQuestoes(files) {
         alternativas: raw.alternativas.map(String), correta: raw.correta, explicacao: raw.explicacao ? String(raw.explicacao) : '',
         motivos: Array.isArray(raw.motivos) ? raw.motivos.map(m => String(m || '')) : null, peso: raw.peso !== undefined ? +raw.peso : null,
         resumo: raw.resumo ? String(raw.resumo) : '', figura: limpaSVG(raw.figura), figura_explicacao: limpaSVG(raw.figura_explicacao), ativa: raw.ativa !== false,
+        termos: Array.isArray(raw.termos) ? raw.termos.filter(t => t && t.pt && t.en).map(t => ({ pt: String(t.pt), en: String(t.en) })) : null,
         ord: velho ? velho.ord : ++ord, arquivo: f.name, imp: Date.now()
       };
       if (velho) atual++; else novas++;
@@ -567,7 +868,7 @@ async function importaQuestoes(files) {
       Q.set(q.id, q); lote.push(q);
     }
   }
-  if (lote.length) await gravaVarios('q', lote);
+  if (lote.length) { await gravaVarios('q', lote); PEGC.clear(); }
   const msg = [`${plural(novas, 'questão nova', 'questões novas')}`, `${plural(atual, 'atualizada', 'atualizadas')}`];
   if (desat) msg.push(`${plural(desat, 'desativada', 'desativadas')}`);
   folha(`<h2>Importação concluída</h2><p style="font-size:18px">${msg.join(' · ')}</p>
@@ -593,7 +894,7 @@ function exportaIndice() {
   entregaArquivo(`indice_banco_${carimbo()}.txt`, cab + lin.join('\n') + '\n', 'text/plain');
 }
 function exportaProgresso() {
-  const dados = { tipo: 'progresso-banco-pratico', versao: 1, exportado: new Date().toISOString(), progresso: [...P.values()], log: LOG, contestacoes: CONT, simulados: SIMS };
+  const dados = { tipo: 'progresso-banco-pratico', versao: 1, exportado: new Date().toISOString(), progresso: [...P.values()], log: LOG, contestacoes: CONT, simulados: SIMS, marcadas: [...MARC] };
   entregaArquivo(`progresso_banco_${carimbo()}.json`, JSON.stringify(dados), 'application/json');
 }
 function exportaContestacoes() {
@@ -609,6 +910,7 @@ async function importaProgresso(file) {
   const chaves = new Set(LOG.map(l => l.t + '|' + l.id)), novos = (d.log || []).filter(l => l && l.id && !chaves.has(l.t + '|' + l.id));
   if (novos.length) { await gravaVarios('log', novos); LOG = LOG.concat(novos).sort((a, b) => a.t - b.t); }
   const cc = new Set(CONT.map(c => c.t + '|' + c.id)); (d.contestacoes || []).forEach(c => { if (c && !cc.has(c.t + '|' + c.id)) CONT.push(c); }); await metaGrava('cont', CONT);
+  (d.marcadas || []).forEach(id => MARC.add(id)); await salvaMarc();
   const sc = new Set(SIMS.map(s => s.t)); (d.simulados || []).forEach(s => { if (s && !sc.has(s.t)) SIMS.push(s); }); SIMS.sort((a, b) => a.t - b.t); await metaGrava('sims', SIMS);
   folha(`<h2>Progresso importado</h2><p>${plural(np, 'questão atualizada', 'questões atualizadas')} · ${plural(novos.length, 'resposta nova no histórico', 'respostas novas no histórico')}.</p><button class="btn" id="ok">OK</button>`,
     el => el.querySelector('#ok').onclick = () => { fechaFolha(); vai(VIEW === 'sessao' ? 'hoje' : VIEW); });
@@ -617,11 +919,17 @@ $('#fp').addEventListener('change', e => { const f = e.target.files[0]; e.target
 
 /* ---------- início ---------- */
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', aplicaTema);
+view.addEventListener('click', e => {
+  const f = e.target.closest('.fig'); if (!f || e.target.closest('button,summary,a')) return;
+  const svg = f.querySelector('svg'); if (!svg) return;
+  folha(`<div class="fig zoom">${svg.outerHTML}</div><p class="mut" style="text-align:center;font-size:14px;margin:6px 0 12px">Gire o iPhone para ver ainda maior.</p><button class="btn sec" id="fz">Fechar</button>`, el => el.querySelector('#fz').onclick = fechaFolha);
+});
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && VIEW === 'hoje' && !document.body.classList.contains('foco')) telaHoje(); });
 (async () => {
   try {
     await abreDB(); await carrega(); aplicaTema();
     vai(SES && !SES.fim && SES.modo === 'simulado' ? 'sessao' : 'hoje');
+    if (navigator.onLine !== false && location.protocol !== 'file:') buscaNovas(true);
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   } catch (e) {
     view.innerHTML = `<div class="card"><h3>Não foi possível abrir o banco</h3><p class="mut">${esc(e && e.message || e)}</p><p class="mut">No iPhone, abra pelo Safari (não em aba privada) e adicione à Tela de Início.</p></div>`;
