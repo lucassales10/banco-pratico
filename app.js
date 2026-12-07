@@ -2,7 +2,7 @@
    Dados ficam no aparelho (IndexedDB). Formato dos arquivos: ver FORMATO.md. */
 'use strict';
 {
-const VERSAO = '1.1.1';
+const VERSAO = '1.2.0';
 const INTERVALOS = [1, 3, 7, 15, 30];           // dias por caixa (Leitner)
 const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 const LETRAS = 'ABCDE';
@@ -179,7 +179,8 @@ function questaoHTML(q, perm, sel, revelada) {
   return h;
 }
 const explicaHTML = (q, ok, letraCerta) =>
-  `<div class="exp"><span class="vd ${ok ? 'ok' : 'no'}">${ok ? 'Certo.' : 'Errado. A correta é a ' + letraCerta + '.'}</span>${txt(q.explicacao || '')}</div>`;
+  `<div class="exp"><span class="vd ${ok ? 'ok' : 'no'}">${ok ? 'Certo.' : 'Errado. A correta é a ' + letraCerta + '.'}</span>${txt(q.explicacao || '')}${figExp(q)}</div>`;
+const figExp = q => q.figura_explicacao ? `<div class="fig figexp">${q.figura_explicacao}</div>` : '';
 
 function telaSessao() {
   if (!SES) { vai('hoje'); return; }
@@ -248,7 +249,7 @@ function itemLista(id, sel) {
   const certa = q.alternativas[q.correta];
   const ok = sel === q.correta, nr = sel === undefined || sel === null;
   return `<li><details><summary><i class="dot ${ok ? 'ok' : nr ? 'nr' : ''}"></i><span>${txt(q.enunciado.length > 140 ? q.enunciado.slice(0, 137) + '…' : q.enunciado)}<small>${esc(q.id)} · ${esc(q.topico)}${nr ? ' · não respondida' : ''}</small></span></summary>
-    <div class="det">${!nr && !ok ? `<p><b>Sua resposta:</b> ${txt(q.alternativas[sel])}${q.motivos && q.motivos[sel] ? `<br><span class="mut">${txt(q.motivos[sel])}</span>` : ''}</p>` : ''}<p><b>Correta:</b> ${txt(certa)}${q.motivos && q.motivos[q.correta] ? `<br><span class="mut">${txt(q.motivos[q.correta])}</span>` : ''}</p>${q.afirmacoes ? `<p>${q.afirmacoes.map((a, i) => `<b>${ROM[i]}</b> ${a.certa ? (q.tipo === 'vf' ? 'V' : 'certa') : (q.tipo === 'vf' ? 'F' : 'errada')}${a.porque ? ': ' + txt(a.porque) : ''}`).join('<br>')}</p>` : ''}<p class="mut">${txt(q.explicacao || '')}</p></div></details></li>`;
+    <div class="det">${!nr && !ok ? `<p><b>Sua resposta:</b> ${txt(q.alternativas[sel])}${q.motivos && q.motivos[sel] ? `<br><span class="mut">${txt(q.motivos[sel])}</span>` : ''}</p>` : ''}<p><b>Correta:</b> ${txt(certa)}${q.motivos && q.motivos[q.correta] ? `<br><span class="mut">${txt(q.motivos[q.correta])}</span>` : ''}</p>${q.afirmacoes ? `<p>${q.afirmacoes.map((a, i) => `<b>${ROM[i]}</b> ${a.certa ? (q.tipo === 'vf' ? 'V' : 'certa') : (q.tipo === 'vf' ? 'F' : 'errada')}${a.porque ? ': ' + txt(a.porque) : ''}`).join('<br>')}</p>` : ''}<p class="mut">${txt(q.explicacao || '')}</p>${figExp(q)}</div></details></li>`;
 }
 function contestar(id) {
   folha(`<h2>Contestar ${esc(id)}</h2><p class="mut">Descreva o problema: gabarito errado, enunciado ambíguo, regra desatualizada… Depois exporte as contestações em Banco e mande para o Claude.</p>
@@ -472,7 +473,7 @@ function telaStats() {
     <div class="card"><h3>Por fonte</h3><div class="bars">${agrupa('fonte').map(([k, v]) => barra(k, v.ok, v.n)).join('')}</div></div>
     <div class="card"><h3>Por tópico <span class="mut" style="font-weight:500;font-size:14px">(do mais fraco ao mais forte)</span></h3><div class="bars">${topicos.slice(0, 12).map(([k, v]) => barra(k, v.ok, v.n)).join('')}</div>
       ${topicos.length > 12 ? `<details style="margin-top:10px"><summary class="link">Ver todos os ${topicos.length} tópicos</summary><div class="bars" style="margin-top:10px">${topicos.slice(12).map(([k, v]) => barra(k, v.ok, v.n)).join('')}</div></details>` : ''}</div>
-    ${piores.length ? `<div class="card"><h3>As que você mais erra</h3><ul class="lista">${piores.map(q => { const p = P.get(q.id); return `<li><details><summary><i class="dot"></i><span>${txt(q.enunciado.length > 120 ? q.enunciado.slice(0, 117) + '…' : q.enunciado)}<small>${esc(q.id)} · ${p.err} erro(s) em ${p.n}</small></span></summary><div class="det"><p><b>Correta:</b> ${txt(q.alternativas[q.correta])}</p><p class="mut">${txt(q.explicacao || '')}</p></div></details></li>`; }).join('')}</ul>
+    ${piores.length ? `<div class="card"><h3>As que você mais erra</h3><ul class="lista">${piores.map(q => { const p = P.get(q.id); return `<li><details><summary><i class="dot"></i><span>${txt(q.enunciado.length > 120 ? q.enunciado.slice(0, 117) + '…' : q.enunciado)}<small>${esc(q.id)} · ${p.err} erro(s) em ${p.n}</small></span></summary><div class="det"><p><b>Correta:</b> ${txt(q.alternativas[q.correta])}</p><p class="mut">${txt(q.explicacao || '')}</p>${figExp(q)}</div></details></li>`; }).join('')}</ul>
       <button class="btn" id="treina" style="margin-top:12px">Estudar estas ${piores.length}</button></div>` : ''}
     ${SIMS.length ? `<div class="card"><h3>Simulados</h3><div class="bars">${SIMS.slice().reverse().map(s => (s.ptsTot ? barra(dataBR(s.t) + ' · ' + s.n + ' q', s.pts, s.ptsTot, ' pt · ' + mmss(s.tempo)) : barra(dataBR(s.t) + ' · ' + s.n + ' q', s.ok, s.n, ' · ' + mmss(s.tempo)))).join('')}</div></div>` : ''}`;
   const t = view.querySelector('#treina'); t && t.addEventListener('click', () => iniciaSessao('estudo', embaralha(piores.map(q => q.id)), { tit: 'Mais erradas' }));
@@ -558,7 +559,7 @@ async function importaQuestoes(files) {
         afirmacoes: Array.isArray(raw.afirmacoes) && raw.afirmacoes.length ? raw.afirmacoes.map(a => ({ texto: String(a.texto || ''), certa: !!a.certa, porque: a.porque ? String(a.porque) : '' })) : null,
         alternativas: raw.alternativas.map(String), correta: raw.correta, explicacao: raw.explicacao ? String(raw.explicacao) : '',
         motivos: Array.isArray(raw.motivos) ? raw.motivos.map(m => String(m || '')) : null, peso: raw.peso !== undefined ? +raw.peso : null,
-        resumo: raw.resumo ? String(raw.resumo) : '', figura: limpaSVG(raw.figura), ativa: raw.ativa !== false,
+        resumo: raw.resumo ? String(raw.resumo) : '', figura: limpaSVG(raw.figura), figura_explicacao: limpaSVG(raw.figura_explicacao), ativa: raw.ativa !== false,
         ord: velho ? velho.ord : ++ord, arquivo: f.name, imp: Date.now()
       };
       if (velho) atual++; else novas++;

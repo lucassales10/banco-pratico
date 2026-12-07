@@ -35,6 +35,7 @@ Este documento é a referência para gerar lotes de questões (cole-o nas instru
 | `explicacao` | sim | Por que a certa está certa; cite a regra/página e o termo em inglês entre parênteses. |
 | `resumo` | recomendado | Uma linha com o ponto cobrado (vai para o índice). |
 | `figura` | opcional | Desenho SVG (ver abaixo). |
+| `figura_explicacao` | opcional | Desenho SVG mostrado junto da explicação, depois de responder (pode mostrar a resposta). Mesmas regras da `figura`. |
 | `ativa` | opcional | `false` tira a questão dos estudos sem apagar o histórico. |
 
 ### Tipos
