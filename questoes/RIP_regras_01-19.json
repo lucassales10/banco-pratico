@@ -1,0 +1,374 @@
+{
+ "banco": "RIPEAM – Regras 1 a 19",
+ "versao": 1,
+ "gerado": "2026-12-07",
+ "questoes": [
+  {
+   "materia": "Regulamentos",
+   "fonte": "RIPEAM",
+   "ativa": true,
+   "id": "RIP-R13-0001",
+   "topico": "Regra 13",
+   "nivel": 1,
+   "tipo": "direta",
+   "resumo": "alcançadora: vem de mais de 22,5° para ré do través",
+   "figura": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 210\"><line class=\"tr\" x1=\"60\" y1=\"80\" x2=\"280\" y2=\"80\"/><text x=\"300\" y=\"84\" class=\"tm\" text-anchor=\"middle\">través</text><line class=\"tr\" x1=\"170\" y1=\"80\" x2=\"170\" y2=\"200\"/><line class=\"ln\" x1=\"170\" y1=\"80\" x2=\"220\" y2=\"167\"/><path class=\"seta\" d=\"M210,80 A40,40 0 0 1 192,113\"/><text x=\"222\" y=\"112\" class=\"t\" text-anchor=\"middle\">?</text><g transform=\"translate(170,80) rotate(0) scale(1)\"><path class=\"nav\" d=\"M0,-17 C5,-11 7,-5 7,3 L7,14 L-7,14 L-7,3 C-7,-5 -5,-11 0,-17Z\"/></g><text x=\"150\" y=\"74\" class=\"t\" text-anchor=\"middle\">A</text><g transform=\"translate(220,167) rotate(0) scale(1)\"><path class=\"nav2\" d=\"M0,-17 C5,-11 7,-5 7,3 L7,14 L-7,14 L-7,3 C-7,-5 -5,-11 0,-17Z\"/></g><line class=\"seta\" x1=\"220\" y1=\"146\" x2=\"220\" y2=\"130\"/><text x=\"240\" y=\"182\" class=\"t\" text-anchor=\"middle\">B</text></svg>",
+   "enunciado": "RIPEAM Regra 13: uma embarcação é considerada alcançadora quando se aproxima de outra vindo de uma direção:",
+   "alternativas": [
+    "Mais de 10° para ré do través",
+    "Exatamente pelo través",
+    "Mais de 22,5° para ré do través",
+    "Mais de 45° para ré do través"
+   ],
+   "correta": 2,
+   "explicacao": "Regra 13(b): a alcançadora (overtaking vessel) vem de mais de 22,5° para ré do través, isto é, do setor de 112,5° a 247,5° relativos. À noite ela veria só a luz de alcançado (sternlight), sem nenhuma luz de bordo."
+  },
+  {
+   "materia": "Regulamentos",
+   "fonte": "RIPEAM",
+   "ativa": true,
+   "id": "RIP-R07-0001",
+   "topico": "Regra 7",
+   "nivel": 1,
+   "tipo": "direta",
+   "resumo": "risco de abalroamento: marcação sem variação apreciável",
+   "figura": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 210\"><line class=\"tr\" x1=\"90\" y1=\"185\" x2=\"280\" y2=\"71\"/><g transform=\"translate(90,185) rotate(0) scale(0.8)\"><path class=\"fant\" d=\"M0,-17 C5,-11 7,-5 7,3 L7,14 L-7,14 L-7,3 C-7,-5 -5,-11 0,-17Z\"/></g><g transform=\"translate(280,71) rotate(-90) scale(0.8)\"><path class=\"fant\" d=\"M0,-17 C5,-11 7,-5 7,3 L7,14 L-7,14 L-7,3 C-7,-5 -5,-11 0,-17Z\"/></g><text x=\"72\" y=\"189\" class=\"tm\" text-anchor=\"middle\">1</text><text x=\"280\" y=\"53\" class=\"tm\" text-anchor=\"middle\">1</text><line class=\"tr\" x1=\"90\" y1=\"150\" x2=\"220\" y2=\"72\"/><g transform=\"translate(90,150) rotate(0) scale(0.8)\"><path class=\"fant\" d=\"M0,-17 C5,-11 7,-5 7,3 L7,14 L-7,14 L-7,3 C-7,-5 -5,-11 0,-17Z\"/></g><g transform=\"translate(220,72) rotate(-90) scale(0.8)\"><path class=\"fant\" d=\"M0,-17 C5,-11 7,-5 7,3 L7,14 L-7,14 L-7,3 C-7,-5 -5,-11 0,-17Z\"/></g><text x=\"72\" y=\"154\" class=\"tm\" text-anchor=\"middle\">2</text><text x=\"220\" y=\"54\" class=\"tm\" text-anchor=\"middle\">2</text><line class=\"tr\" x1=\"90\" y1=\"115\" x2=\"160\" y2=\"73\"/><text x=\"72\" y=\"119\" class=\"tm\" text-anchor=\"middle\">3</text><text x=\"160\" y=\"55\" class=\"tm\" text-anchor=\"middle\">3</text><g transform=\"translate(90,115) rotate(0) scale(1)\"><path class=\"nav\" d=\"M0,-17 C5,-11 7,-5 7,3 L7,14 L-7,14 L-7,3 C-7,-5 -5,-11 0,-17Z\"/></g><g transform=\"translate(160,73) rotate(-90) scale(1)\"><path class=\"nav2\" d=\"M0,-17 C5,-11 7,-5 7,3 L7,14 L-7,14 L-7,3 C-7,-5 -5,-11 0,-17Z\"/></g><text x=\"170\" y=\"202\" class=\"tm\" text-anchor=\"middle\">marcações sucessivas da outra embarcação</text></svg>",
+   "enunciado": "RIPEAM Regra 7(d): existe risco de abalroamento quando a marcação da embarcação que se aproxima:",
+   "alternativas": [
+    "Não varia apreciavelmente",
+    "Varia rapidamente para vante",
+    "Varia rapidamente para ré",
+    "Aumenta junto com a distância"
+   ],
+   "correta": 0,
+   "explicacao": "Regra 7(d)(i): marcação constante (constant bearing) com a distância diminuindo indica risco de abalroamento. Mesmo com variação apreciável, o risco pode existir com navio muito grande, reboque ou a curta distância (7(d)(ii))."
+  },
+  {
+   "materia": "Regulamentos",
+   "fonte": "RIPEAM",
+   "ativa": true,
+   "id": "RIP-R14-0001",
+   "topico": "Regra 14",
+   "nivel": 1,
+   "tipo": "direta",
+   "resumo": "roda a roda: ambas guinam para BE",
+   "figura": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 210\"><line class=\"tr\" x1=\"170\" y1=\"20\" x2=\"170\" y2=\"195\"/><g transform=\"translate(170,160) rotate(0) scale(1.2)\"><path class=\"nav\" d=\"M0,-17 C5,-11 7,-5 7,3 L7,14 L-7,14 L-7,3 C-7,-5 -5,-11 0,-17Z\"/></g><g transform=\"translate(170,50) rotate(180) scale(1.2)\"><path class=\"nav2\" d=\"M0,-17 C5,-11 7,-5 7,3 L7,14 L-7,14 L-7,3 C-7,-5 -5,-11 0,-17Z\"/></g><text x=\"196\" y=\"165\" class=\"t\" text-anchor=\"middle\">A</text><text x=\"196\" y=\"55\" class=\"t\" text-anchor=\"middle\">B</text><text x=\"170\" y=\"110\" class=\"t\" text-anchor=\"middle\">?</text></svg>",
+   "enunciado": "RIPEAM Regra 14: duas embarcações de propulsão mecânica em rumos opostos ou quase opostos (roda a roda) devem:",
+   "alternativas": [
+    "Guinar ambas para bombordo",
+    "Guinar ambas para boreste",
+    "A menor guina e a maior mantém o rumo",
+    "Ambas reduzem a máquina e mantêm o rumo"
+   ],
+   "correta": 1,
+   "explicacao": "Regra 14(a): na situação roda a roda (head-on situation), cada uma guina para BE e passa pelo BB da outra. Em dúvida, deve-se considerar que a situação existe e agir de acordo (14(c))."
+  },
+  {
+   "materia": "Regulamentos",
+   "fonte": "RIPEAM",
+   "ativa": true,
+   "id": "RIP-R15-0001",
+   "topico": "Regra 15",
+   "nivel": 1,
+   "tipo": "direta",
+   "resumo": "cruzamento: manobra quem tem a outra por BE",
+   "figura": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 210\"><line class=\"tr\" x1=\"130\" y1=\"190\" x2=\"130\" y2=\"30\"/><line class=\"tr\" x1=\"300\" y1=\"80\" x2=\"50\" y2=\"80\"/><text x=\"130\" y=\"72\" class=\"tm\" text-anchor=\"middle\">×</text><g transform=\"translate(130,150) rotate(0) scale(1.2)\"><path class=\"nav\" d=\"M0,-17 C5,-11 7,-5 7,3 L7,14 L-7,14 L-7,3 C-7,-5 -5,-11 0,-17Z\"/></g><g transform=\"translate(250,80) rotate(-90) scale(1.2)\"><path class=\"nav2\" d=\"M0,-17 C5,-11 7,-5 7,3 L7,14 L-7,14 L-7,3 C-7,-5 -5,-11 0,-17Z\"/></g><text x=\"108\" y=\"155\" class=\"t\" text-anchor=\"middle\">A</text><text x=\"250\" y=\"62\" class=\"t\" text-anchor=\"middle\">B</text><text x=\"250\" y=\"180\" class=\"tm\" text-anchor=\"middle\">quem manobra?</text></svg>",
+   "enunciado": "RIPEAM Regra 15: em situação de cruzamento entre embarcações de propulsão mecânica, deve manobrar a embarcação que:",
+   "alternativas": [
+    "Tem a outra por bombordo",
+    "Tem a outra por boreste",
+    "For a de maior velocidade",
+    "For a de menor porte"
+   ],
+   "correta": 1,
+   "explicacao": "Regra 15: quem tem a outra por BE (on her own starboard side) é a que manobra (give-way vessel) e, se as circunstâncias permitirem, deve evitar cruzar pela proa dela. Na figura, A manobra."
+  },
+  {
+   "materia": "Regulamentos",
+   "fonte": "RIPEAM",
+   "ativa": true,
+   "id": "RIP-R09-0001",
+   "topico": "Regra 9",
+   "nivel": 1,
+   "tipo": "direta",
+   "resumo": "canal estreito: <20 m e vela não devem impedir quem só navega no canal",
+   "figura": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 210\"><rect class=\"area2\" x=\"0\" y=\"0\" width=\"80\" height=\"210\"/><rect class=\"area2\" x=\"260\" y=\"0\" width=\"80\" height=\"210\"/><text x=\"40\" y=\"105\" class=\"tm\" text-anchor=\"middle\">margem</text><text x=\"300\" y=\"105\" class=\"tm\" text-anchor=\"middle\">margem</text><g transform=\"translate(200,120) rotate(0) scale(2)\"><path class=\"nav\" d=\"M0,-17 C5,-11 7,-5 7,3 L7,14 L-7,14 L-7,3 C-7,-5 -5,-11 0,-17Z\"/></g><text x=\"232\" y=\"178\" class=\"tm\" text-anchor=\"middle\">navio</text><g transform=\"translate(130,70) rotate(180) scale(0.7)\"><path class=\"nav2\" d=\"M0,-17 C5,-11 7,-5 7,3 L7,14 L-7,14 L-7,3 C-7,-5 -5,-11 0,-17Z\"/></g><text x=\"130\" y=\"44\" class=\"tm\" text-anchor=\"middle\">&lt; 20 m</text><g transform=\"translate(115,160) rotate(0) scale(1)\"><path class=\"nav2\" d=\"M0,-16 C4,-10 6,-4 6,3 L5,13 L-5,13 L-6,3 C-6,-4 -4,-10 0,-16Z\"/><path class=\"nav\" d=\"M0,-6 Q12,-4 15,10 Z\"/><line class=\"ln\" x1=\"0\" y1=\"-6\" x2=\"15\" y2=\"10\"/><circle class=\"bk\" cx=\"0\" cy=\"-6\" r=\"1.6\"/></g><text x=\"115\" y=\"194\" class=\"tm\" text-anchor=\"middle\">vela</text></svg>",
+   "enunciado": "RIPEAM Regra 9: em canal estreito, uma embarcação de menos de 20 m ou um veleiro:",
+   "alternativas": [
+    "Tem preferência sobre qualquer navio no canal",
+    "Deve navegar sempre pelo centro do canal",
+    "Não deve impedir a passagem de embarcação que só pode navegar com segurança dentro do canal",
+    "Pode fundear em qualquer ponto do canal"
+   ],
+   "correta": 2,
+   "explicacao": "Regra 9(b): embarcação com menos de 20 m ou à vela não deve impedir (shall not impede) a passagem de quem só navega com segurança dentro do canal. Regra 9(a): manter-se o mais próximo possível do limite exterior do canal a BE."
+  },
+  {
+   "materia": "Regulamentos",
+   "fonte": "RIPEAM",
+   "ativa": true,
+   "id": "RIP-R10-0001",
+   "topico": "Regra 10",
+   "nivel": 1,
+   "tipo": "direta",
+   "resumo": "cruzar via de tráfego com a proa ~90° do fluxo",
+   "figura": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 210\"><rect class=\"area\" x=\"0\" y=\"30\" width=\"340\" height=\"50\"/><rect class=\"area2\" x=\"0\" y=\"82\" width=\"340\" height=\"30\"/><rect class=\"area\" x=\"0\" y=\"114\" width=\"340\" height=\"50\"/><line class=\"seta\" x1=\"100\" y1=\"55\" x2=\"60\" y2=\"55\"/><line class=\"seta\" x1=\"60\" y1=\"140\" x2=\"100\" y2=\"140\"/><line class=\"seta\" x1=\"180\" y1=\"55\" x2=\"140\" y2=\"55\"/><line class=\"seta\" x1=\"140\" y1=\"140\" x2=\"180\" y2=\"140\"/><line class=\"seta\" x1=\"260\" y1=\"55\" x2=\"220\" y2=\"55\"/><line class=\"seta\" x1=\"220\" y1=\"140\" x2=\"260\" y2=\"140\"/><text x=\"170\" y=\"101\" class=\"tm\" text-anchor=\"middle\">zona de separação</text><text x=\"30\" y=\"46\" class=\"tm\" text-anchor=\"middle\">via</text><text x=\"30\" y=\"160\" class=\"tm\" text-anchor=\"middle\">via</text><g transform=\"translate(170,190) rotate(0) scale(1)\"><path class=\"nav\" d=\"M0,-17 C5,-11 7,-5 7,3 L7,14 L-7,14 L-7,3 C-7,-5 -5,-11 0,-17Z\"/></g><text x=\"198\" y=\"192\" class=\"t\" text-anchor=\"middle\">?</text></svg>",
+   "enunciado": "RIPEAM Regra 10: a embarcação obrigada a cruzar uma via de tráfego de um esquema de separação deve fazê-lo:",
+   "alternativas": [
+    "Com a proa o mais próximo possível da perpendicular à direção geral do tráfego",
+    "Com a proa a 45° da direção do tráfego",
+    "Somente pela zona de separação",
+    "Apenas à noite, com luzes de manobra"
+   ],
+   "correta": 0,
+   "explicacao": "Regra 10(c): cruzar com a proa (heading) o mais próximo possível de 90° em relação à direção geral do fluxo de tráfego. O que conta é a proa, não o rumo no fundo."
+  },
+  {
+   "materia": "Regulamentos",
+   "fonte": "RIPEAM",
+   "ativa": true,
+   "id": "RIP-R17-0001",
+   "topico": "Regra 17",
+   "nivel": 2,
+   "tipo": "direta",
+   "resumo": "17(b): stand-on DEVE manobrar quando a manobra da outra sozinha não evita",
+   "figura": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 210\"><circle class=\"tr\" cx=\"120\" cy=\"160\" r=\"45\"/><circle class=\"tr\" cx=\"120\" cy=\"160\" r=\"95\"/><g transform=\"translate(120,160) rotate(0) scale(1)\"><path class=\"nav\" d=\"M0,-17 C5,-11 7,-5 7,3 L7,14 L-7,14 L-7,3 C-7,-5 -5,-11 0,-17Z\"/></g><g transform=\"translate(250,80) rotate(-90) scale(1)\"><path class=\"nav2\" d=\"M0,-17 C5,-11 7,-5 7,3 L7,14 L-7,14 L-7,3 C-7,-5 -5,-11 0,-17Z\"/></g><text x=\"120\" y=\"196\" class=\"t\" text-anchor=\"middle\">A</text><text x=\"250\" y=\"62\" class=\"tm\" text-anchor=\"middle\">B (mantém rumo e vel.)</text><text x=\"62\" y=\"110\" class=\"tm\" text-anchor=\"middle\">perto</text><text x=\"40\" y=\"60\" class=\"tm\" text-anchor=\"middle\">longe</text></svg>",
+   "enunciado": "RIPEAM Regra 17(b): a embarcação que deve manter rumo e velocidade é OBRIGADA a manobrar quando:",
+   "alternativas": [
+    "Avistar a outra embarcação pela primeira vez",
+    "A outra soar cinco apitos curtos",
+    "Ficar evidente que a outra pode não estar manobrando",
+    "Estiver tão perto que o abalroamento não pode ser evitado só pela manobra da outra"
+   ],
+   "correta": 3,
+   "explicacao": "Estágios da Regra 17: longe, (a)(i) mantém rumo e velocidade; perto, (a)(ii) PODE manobrar quando fica evidente que a outra não está agindo; muito perto, (b) DEVE manobrar. Regra 17(c): em cruzamento, evitar guinar para BB se a outra estiver por BB."
+  },
+  {
+   "materia": "Regulamentos",
+   "fonte": "RIPEAM",
+   "ativa": true,
+   "id": "RIP-R18-0001",
+   "topico": "Regra 18",
+   "nivel": 2,
+   "tipo": "direta",
+   "resumo": "prop. mecânica se afasta de NUC, RAM, pesca e vela — não de outra prop. mecânica",
+   "figura": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 210\"><g transform=\"translate(170,110) rotate(0) scale(1.3)\"><path class=\"nav\" d=\"M0,-17 C5,-11 7,-5 7,3 L7,14 L-7,14 L-7,3 C-7,-5 -5,-11 0,-17Z\"/></g><text x=\"170\" y=\"150\" class=\"tm\" text-anchor=\"middle\">prop. mecânica</text><circle class=\"bk\" cx=\"60\" cy=\"30\" r=\"6\"/><circle class=\"bk\" cx=\"60\" cy=\"46\" r=\"6\"/><text x=\"60\" y=\"72\" class=\"tm\" text-anchor=\"middle\">sem governo</text><circle class=\"bk\" cx=\"280\" cy=\"22\" r=\"6\"/><path class=\"bk\" d=\"M280,30 L286,38 L280,46 L274,38Z\"/><circle class=\"bk\" cx=\"280\" cy=\"54\" r=\"6\"/><text x=\"280\" y=\"76\" class=\"tm\" text-anchor=\"middle\">manobra restrita</text><path class=\"bk\" d=\"M53,146 L67,146 L60,134Z\"/><path class=\"bk\" d=\"M53,147 L67,147 L60,159Z\"/><text x=\"60\" y=\"180\" class=\"tm\" text-anchor=\"middle\">pesca</text><g transform=\"translate(280,150) rotate(-90) scale(1)\"><path class=\"nav2\" d=\"M0,-17 C5,-11 7,-5 7,3 L7,14 L-7,14 L-7,3 C-7,-5 -5,-11 0,-17Z\"/></g><text x=\"280\" y=\"180\" class=\"tm\" text-anchor=\"middle\">prop. mecânica</text></svg>",
+   "enunciado": "RIPEAM Regra 18: uma embarcação de propulsão mecânica em movimento NÃO precisa se manter afastada de:",
+   "alternativas": [
+    "Embarcação sem governo",
+    "Embarcação com capacidade de manobra restrita",
+    "Embarcação engajada na pesca",
+    "Outra embarcação de propulsão mecânica que a tenha por bombordo"
+   ],
+   "correta": 3,
+   "explicacao": "Regra 18(a): a de propulsão mecânica se afasta de embarcação sem governo (NUC, duas esferas), com capacidade de manobra restrita (RAM, esfera-losango-esfera), engajada na pesca (dois cones unidos pelos vértices) e à vela. Entre duas de propulsão mecânica valem as Regras 13 a 15: a que está por BB da outra mantém rumo e velocidade."
+  },
+  {
+   "materia": "Regulamentos",
+   "fonte": "RIPEAM",
+   "ativa": true,
+   "id": "RIP-R19-0001",
+   "topico": "Regra 19",
+   "nivel": 2,
+   "tipo": "direta",
+   "resumo": "19(d)(i): eco só no radar por ante a vante do través → evitar guinar para BB",
+   "figura": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 210\"><path class=\"onda\" d=\"M0,20 q20,-6 40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0\"/><path class=\"onda\" d=\"M0,42 q20,-6 40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0\"/><path class=\"onda\" d=\"M0,64 q20,-6 40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0\"/><path class=\"onda\" d=\"M0,86 q20,-6 40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0\"/><path class=\"onda\" d=\"M0,108 q20,-6 40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0\"/><path class=\"onda\" d=\"M0,130 q20,-6 40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0\"/><path class=\"onda\" d=\"M0,152 q20,-6 40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0\"/><path class=\"onda\" d=\"M0,174 q20,-6 40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0\"/><path class=\"onda\" d=\"M0,196 q20,-6 40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0\"/><circle class=\"tr\" cx=\"170\" cy=\"150\" r=\"40\"/><circle class=\"tr\" cx=\"170\" cy=\"150\" r=\"80\"/><line class=\"tr\" x1=\"70\" y1=\"150\" x2=\"270\" y2=\"150\"/><text x=\"295\" y=\"154\" class=\"tm\" text-anchor=\"middle\">través</text><circle class=\"bb\" cx=\"210\" cy=\"81\" r=\"6\"/><text x=\"242\" y=\"70\" class=\"tm\" text-anchor=\"middle\">eco radar</text><g transform=\"translate(170,150) rotate(0) scale(1)\"><path class=\"nav\" d=\"M0,-17 C5,-11 7,-5 7,3 L7,14 L-7,14 L-7,3 C-7,-5 -5,-11 0,-17Z\"/></g><text x=\"140\" y=\"112\" class=\"t\" text-anchor=\"middle\">BB?</text><text x=\"200\" y=\"112\" class=\"t\" text-anchor=\"middle\">BE?</text></svg>",
+   "enunciado": "RIPEAM Regra 19(d): em visibilidade restrita, detectando apenas pelo radar uma embarcação por ante a vante do través (que não está sendo alcançada), deve-se evitar:",
+   "alternativas": [
+    "Guinar para bombordo",
+    "Guinar para boreste",
+    "Reduzir a velocidade",
+    "Parar as máquinas"
+   ],
+   "correta": 0,
+   "explicacao": "Regra 19(d)(i): para alvo por ante a vante do través, evitar guinar para BB (exceto se a outra estiver sendo alcançada). Regra 19(d)(ii): para alvo pelo través ou por ante a ré, evitar guinar na direção dele."
+  },
+  {
+   "materia": "Regulamentos",
+   "fonte": "RIPEAM",
+   "ativa": true,
+   "id": "RIP-R06-0001",
+   "topico": "Regra 6",
+   "nivel": 1,
+   "tipo": "direta",
+   "resumo": "velocidade de segurança: ETA não é fator",
+   "figura": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 210\"><path class=\"tr\" d=\"M78,170 A92,92 0 0 1 262,170\"/><line class=\"ln\" x1=\"90.0\" y1=\"170.0\" x2=\"78.0\" y2=\"170.0\"/><line class=\"ln\" x1=\"100.7\" y1=\"130.0\" x2=\"90.3\" y2=\"124.0\"/><line class=\"ln\" x1=\"130.0\" y1=\"100.7\" x2=\"124.0\" y2=\"90.3\"/><line class=\"ln\" x1=\"170.0\" y1=\"90.0\" x2=\"170.0\" y2=\"78.0\"/><line class=\"ln\" x1=\"210.0\" y1=\"100.7\" x2=\"216.0\" y2=\"90.3\"/><line class=\"ln\" x1=\"239.3\" y1=\"130.0\" x2=\"249.7\" y2=\"124.0\"/><line class=\"ln\" x1=\"250.0\" y1=\"170.0\" x2=\"262.0\" y2=\"170.0\"/><line x1=\"170\" y1=\"170\" x2=\"215\" y2=\"108\" class=\"ln\" style=\"stroke:var(--port);stroke-width:4;stroke-linecap:round\"/><circle class=\"bk\" cx=\"170\" cy=\"170\" r=\"7\"/><text x=\"170\" y=\"200\" class=\"tm\" text-anchor=\"middle\">velocidade de segurança</text></svg>",
+   "enunciado": "RIPEAM Regra 6: qual destes NÃO é fator a considerar na determinação da velocidade de segurança?",
+   "alternativas": [
+    "Estado de visibilidade",
+    "Densidade do tráfego",
+    "Horário estimado de chegada (ETA) ao porto",
+    "Calado em relação à profundidade disponível"
+   ],
+   "correta": 2,
+   "explicacao": "Regra 6(a): visibilidade, densidade de tráfego, manobrabilidade (distância de parada e capacidade de giro), luzes de fundo à noite, vento, mar e corrente, e calado em relação à profundidade. Compromissos comerciais, como o ETA, não entram."
+  },
+  {
+   "materia": "Regulamentos",
+   "fonte": "RIPEAM",
+   "ativa": true,
+   "id": "RIP-R03-0001",
+   "topico": "Regra 3",
+   "nivel": 2,
+   "tipo": "vf",
+   "resumo": "definições: pesca (corrico não), NUC, em movimento, CBD só prop. mecânica",
+   "enunciado": "Julgue as afirmações sobre as definições da Regra 3 do RIPEAM (V = verdadeira, F = falsa):",
+   "afirmacoes": [
+    {
+     "texto": "Uma embarcação pescando com linhas de corrico que não restringem sua manobrabilidade é considerada \"engajada na pesca\".",
+     "certa": false,
+     "porque": "Regra 3(d) exclui expressamente o corrico (trolling lines) e outros aparelhos que não restringem a manobrabilidade."
+    },
+    {
+     "texto": "Embarcação sem governo é aquela que, por alguma circunstância excepcional, é incapaz de manobrar conforme exigido pelas Regras.",
+     "certa": true,
+     "porque": "Regra 3(f), vessel not under command (NUC)."
+    },
+    {
+     "texto": "Uma embarcação está \"em movimento\" quando não está fundeada, amarrada à terra nem encalhada.",
+     "certa": true,
+     "porque": "Regra 3(i), underway — mesmo parada na água, sem seguimento, ela está em movimento."
+    },
+    {
+     "texto": "O termo \"embarcação restrita devido ao seu calado\" pode ser aplicado a qualquer embarcação, inclusive a um veleiro.",
+     "certa": false,
+     "porque": "Regra 3(h): aplica-se só a embarcação de propulsão mecânica (constrained by her draught)."
+    }
+   ],
+   "alternativas": [
+    "F – V – V – F",
+    "V – V – V – F",
+    "F – V – F – F",
+    "F – F – V – V"
+   ],
+   "correta": 0,
+   "explicacao": "Atenção às exclusões da Regra 3: corrico não é \"engajada na pesca\", e a restrição por calado só existe para embarcação de propulsão mecânica. Em movimento (underway) independe de ter seguimento."
+  },
+  {
+   "materia": "Regulamentos",
+   "fonte": "RIPEAM",
+   "ativa": true,
+   "id": "RIP-R12-0001",
+   "topico": "Regra 12",
+   "nivel": 2,
+   "tipo": "vf",
+   "resumo": "veleiros: vento por BB manobra; barlavento manobra; bordo do vento = oposto à retranca",
+   "figura": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 210\"><line class=\"seta\" x1=\"150\" y1=\"18\" x2=\"150\" y2=\"58\"/><line class=\"seta\" x1=\"190\" y1=\"18\" x2=\"190\" y2=\"58\"/><text x=\"170\" y=\"72\" class=\"tm\" text-anchor=\"middle\">vento</text><g transform=\"translate(95,135) rotate(90) scale(2)\"><path class=\"nav2\" d=\"M0,-16 C4,-10 6,-4 6,3 L5,13 L-5,13 L-6,3 C-6,-4 -4,-10 0,-16Z\"/><path class=\"nav\" d=\"M0,-6 Q12,-4 15,10 Z\"/><line class=\"ln\" x1=\"0\" y1=\"-6\" x2=\"15\" y2=\"10\"/><circle class=\"bk\" cx=\"0\" cy=\"-6\" r=\"1.6\"/></g><text x=\"95\" y=\"190\" class=\"t\" text-anchor=\"middle\">A</text><g transform=\"translate(245,135) rotate(-90) scale(2)\"><path class=\"nav2\" d=\"M0,-16 C4,-10 6,-4 6,3 L5,13 L-5,13 L-6,3 C-6,-4 -4,-10 0,-16Z\"/><path class=\"nav\" d=\"M0,-6 Q-12,-4 -15,10 Z\"/><line class=\"ln\" x1=\"0\" y1=\"-6\" x2=\"-15\" y2=\"10\"/><circle class=\"bk\" cx=\"0\" cy=\"-6\" r=\"1.6\"/></g><text x=\"245\" y=\"190\" class=\"t\" text-anchor=\"middle\">B</text></svg>",
+   "enunciado": "Julgue as afirmações sobre a Regra 12 do RIPEAM (embarcações à vela que se aproximam com risco de abalroamento):",
+   "afirmacoes": [
+    {
+     "texto": "Se recebem o vento por bordos diferentes, a que recebe o vento por bombordo deve se manter fora do caminho da outra.",
+     "certa": true,
+     "porque": "Regra 12(a)(i)."
+    },
+    {
+     "texto": "Se ambas recebem o vento pelo mesmo bordo, a que está a barlavento deve se manter fora do caminho da que está a sotavento.",
+     "certa": true,
+     "porque": "Regra 12(a)(ii)."
+    },
+    {
+     "texto": "Para esta Regra, o bordo de onde vem o vento é o mesmo bordo em que está caçada a vela grande.",
+     "certa": false,
+     "porque": "Regra 12(b): é o bordo OPOSTO àquele em que está caçada a vela grande (mainsail)."
+    },
+    {
+     "texto": "Uma embarcação com vento por bombordo que avista outra a barlavento e não consegue saber por qual bordo ela recebe o vento deve se manter fora do caminho dela.",
+     "certa": true,
+     "porque": "Regra 12(a)(iii): na dúvida, quem tem vento por BB manobra."
+    }
+   ],
+   "alternativas": [
+    "V – V – F – V",
+    "V – F – F – V",
+    "V – V – V – V",
+    "F – V – F – V"
+   ],
+   "correta": 0,
+   "explicacao": "Na figura, A recebe o vento por bombordo (retranca caçada a BE) e B por boreste: pela 12(a)(i), A manobra. O bordo do vento é definido pelo lado oposto à retranca da vela grande, e a dúvida sempre resolve a favor de quem tem vento por BE."
+  },
+  {
+   "materia": "Regulamentos",
+   "fonte": "RIPEAM",
+   "ativa": true,
+   "id": "RIP-R10-0002",
+   "topico": "Regra 10",
+   "nivel": 2,
+   "tipo": "quais",
+   "resumo": "EST: via na direção do fluxo; zona costeira para <20 m, vela e pesca; pesca não impede via",
+   "figura": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 210\"><rect class=\"area\" x=\"0\" y=\"30\" width=\"340\" height=\"50\"/><rect class=\"area2\" x=\"0\" y=\"82\" width=\"340\" height=\"30\"/><rect class=\"area\" x=\"0\" y=\"114\" width=\"340\" height=\"50\"/><line class=\"seta\" x1=\"100\" y1=\"55\" x2=\"60\" y2=\"55\"/><line class=\"seta\" x1=\"60\" y1=\"140\" x2=\"100\" y2=\"140\"/><line class=\"seta\" x1=\"180\" y1=\"55\" x2=\"140\" y2=\"55\"/><line class=\"seta\" x1=\"140\" y1=\"140\" x2=\"180\" y2=\"140\"/><line class=\"seta\" x1=\"260\" y1=\"55\" x2=\"220\" y2=\"55\"/><line class=\"seta\" x1=\"220\" y1=\"140\" x2=\"260\" y2=\"140\"/><text x=\"170\" y=\"101\" class=\"tm\" text-anchor=\"middle\">zona de separação</text><text x=\"30\" y=\"46\" class=\"tm\" text-anchor=\"middle\">via</text><text x=\"30\" y=\"160\" class=\"tm\" text-anchor=\"middle\">via</text><rect class=\"area2\" x=\"0\" y=\"185\" width=\"340\" height=\"25\"/><text x=\"170\" y=\"201\" class=\"tm\" text-anchor=\"middle\">costa</text><text x=\"280\" y=\"178\" class=\"tm\" text-anchor=\"middle\">zona costeira</text><g transform=\"translate(60,176) rotate(0) scale(1)\"><path class=\"nav2\" d=\"M0,-16 C4,-10 6,-4 6,3 L5,13 L-5,13 L-6,3 C-6,-4 -4,-10 0,-16Z\"/><path class=\"nav\" d=\"M0,-6 Q12,-4 15,10 Z\"/><line class=\"ln\" x1=\"0\" y1=\"-6\" x2=\"15\" y2=\"10\"/><circle class=\"bk\" cx=\"0\" cy=\"-6\" r=\"1.6\"/></g></svg>",
+   "enunciado": "Sobre a Regra 10 (esquemas de separação de tráfego), quais afirmações estão corretas?",
+   "afirmacoes": [
+    {
+     "texto": "A embarcação que usa o esquema deve seguir pela via de tráfego apropriada, na direção geral do fluxo daquela via.",
+     "certa": true,
+     "porque": "Regra 10(b)(i)."
+    },
+    {
+     "texto": "Embarcações de menos de 20 m, à vela e engajadas na pesca podem usar a zona de navegação costeira.",
+     "certa": true,
+     "porque": "Regra 10(d)(i), parte final."
+    },
+    {
+     "texto": "Um navio de propulsão mecânica de grande porte pode usar livremente a zona de navegação costeira, mesmo quando puder usar com segurança a via de tráfego adjacente.",
+     "certa": false,
+     "porque": "Regra 10(d)(i): não deve usar a zona costeira quando puder usar com segurança a via adjacente (salvo os casos de 10(d)(ii), como ir a um porto dentro da zona)."
+    },
+    {
+     "texto": "Uma embarcação engajada na pesca não deve impedir a passagem de qualquer embarcação que esteja seguindo uma via de tráfego.",
+     "certa": true,
+     "porque": "Regra 10(i)."
+    }
+   ],
+   "alternativas": [
+    "Apenas I e II",
+    "Apenas I, II e IV",
+    "Apenas II e III",
+    "I, II, III e IV"
+   ],
+   "correta": 1,
+   "explicacao": "A zona costeira (inshore traffic zone) é para pequenas, veleiros e pesca, ou para quem vai a um porto, instalação ou estação de praticagem dentro dela, ou para evitar perigo imediato. Pesca, veleiro e <20 m não devem impedir o tráfego da via (10(i) e 10(j))."
+  },
+  {
+   "materia": "Regulamentos",
+   "fonte": "RIPEAM",
+   "ativa": true,
+   "id": "RIP-R19-0002",
+   "topico": "Regra 19",
+   "nivel": 2,
+   "tipo": "quais",
+   "resumo": "Regra 19: aplicação, máquinas prontas, sinal de cerração por vante, eco pelo través",
+   "figura": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 210\"><path class=\"onda\" d=\"M0,20 q20,-6 40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0\"/><path class=\"onda\" d=\"M0,42 q20,-6 40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0\"/><path class=\"onda\" d=\"M0,64 q20,-6 40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0\"/><path class=\"onda\" d=\"M0,86 q20,-6 40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0\"/><path class=\"onda\" d=\"M0,108 q20,-6 40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0\"/><path class=\"onda\" d=\"M0,130 q20,-6 40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0\"/><path class=\"onda\" d=\"M0,152 q20,-6 40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0\"/><path class=\"onda\" d=\"M0,174 q20,-6 40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0\"/><path class=\"onda\" d=\"M0,196 q20,-6 40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0 t40,0\"/><circle class=\"tr\" cx=\"150\" cy=\"120\" r=\"45\"/><circle class=\"tr\" cx=\"150\" cy=\"120\" r=\"85\"/><line class=\"tr\" x1=\"50\" y1=\"120\" x2=\"260\" y2=\"120\"/><circle class=\"bb\" cx=\"235\" cy=\"120\" r=\"6\"/><text x=\"262\" y=\"108\" class=\"tm\" text-anchor=\"middle\">eco</text><g transform=\"translate(150,120) rotate(0) scale(1)\"><path class=\"nav\" d=\"M0,-17 C5,-11 7,-5 7,3 L7,14 L-7,14 L-7,3 C-7,-5 -5,-11 0,-17Z\"/></g><text x=\"170\" y=\"200\" class=\"tm\" text-anchor=\"middle\">visibilidade restrita</text></svg>",
+   "enunciado": "Sobre a Regra 19 (conduta em visibilidade restrita), quais afirmações estão corretas?",
+   "afirmacoes": [
+    {
+     "texto": "Aplica-se a embarcações que não estão à vista uma da outra, navegando em área de visibilidade restrita ou nas proximidades dela.",
+     "certa": true,
+     "porque": "Regra 19(a)."
+    },
+    {
+     "texto": "A embarcação de propulsão mecânica deve ter suas máquinas prontas para manobra imediata.",
+     "certa": true,
+     "porque": "Regra 19(b)."
+    },
+    {
+     "texto": "Ao ouvir, aparentemente por ante a vante do través, o sinal de cerração de outra embarcação, deve-se reduzir a velocidade ao mínimo de governo e, se necessário, parar o seguimento — salvo se já verificado que não há risco de abalroamento.",
+     "certa": true,
+     "porque": "Regra 19(e)."
+    },
+    {
+     "texto": "Detectada apenas pelo radar uma embarcação pelo través, deve-se guinar na direção dela para passar por sua popa.",
+     "certa": false,
+     "porque": "Regra 19(d)(ii): para alvo pelo través ou por ante a ré, evitar alteração de rumo na direção dele."
+    }
+   ],
+   "alternativas": [
+    "Apenas I e II",
+    "Apenas I, II e III",
+    "Apenas II e IV",
+    "Apenas III e IV"
+   ],
+   "correta": 1,
+   "explicacao": "A Regra 19 não tem embarcação \"que mantém rumo\": cada uma age para evitar a situação de muita proximidade. Eco por vante do través → não guinar para BB; eco pelo través ou por ré → não guinar na direção dele."
+  }
+ ]
+}
