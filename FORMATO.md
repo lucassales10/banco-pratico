@@ -135,3 +135,13 @@ Arquivo `FONTE_capNN_cartoes.json`, importado pelo mesmo botão das questões (u
 | `ativa` | opcional | `false` tira o cartão dos estudos sem apagar o histórico. |
 
 Avaliação no app: Errei (volta na mesma rodada e vai para a caixa 1) · Difícil (fica na caixa) · Bom (sobe uma) · Fácil (sobe duas); caixas de 1, 3, 7, 15 e 30 dias. O progresso dos cartões vai junto no arquivo de progresso exportado.
+
+## Lotes publicados no site (pasta `questoes/`)
+
+`questoes/indice.json` lista os arquivos que o app pode baixar sozinho (botões "Buscar questões novas" e "Baixar os cartões e começar"):
+
+```json
+{"arquivos": [{"nome": "CRE_cap02_cartoes.json", "versao": "863c5c30", "n": 0, "c": 120, "banco": "Cartões · Crenshaw – Cap. 2"}]}
+```
+
+`versao` muda quando o arquivo muda (o app baixa de novo); `n` = quantas questões, `c` = quantos cartões; `banco` = nome mostrado na tela.

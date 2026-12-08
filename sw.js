@@ -1,6 +1,6 @@
 // Banco Prático — service worker (funcionamento offline)
 // Para publicar uma atualização do app, aumente a versão abaixo.
-const V = 'bp-1.4.3';
+const V = 'bp-1.5.0';
 const FILES = [
   './', 'index.html', 'app.css', 'app.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'

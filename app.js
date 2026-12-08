@@ -2,7 +2,7 @@
    Dados ficam no aparelho (IndexedDB). Formato dos arquivos: ver FORMATO.md. */
 'use strict';
 {
-const VERSAO = '1.4.3';
+const VERSAO = '1.5.0';
 const INTERVALOS = [1, 3, 7, 15, 30];           // dias por caixa (Leitner)
 const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 const LETRAS = 'ABCDE';
@@ -86,7 +86,7 @@ const PEGC = new Map();  // cache: id -> tipos de pegadinha
 let VIEW = 'hoje';
 let relogio = null;
 
-const CFG_PADRAO = { metaNovas: 50, tema: 'auto', simN: 50, simMin: 120, simCorte: 60, filtros: {}, revF: 'ultima', revQtd: '20', prova: '', desemb: '', escEmb: 28, escFolga: 28, metaBordo: null, metaFolga: null, velFala: 1, baixados: {}, metaCartoes: 30, cTipo: '', statsAba: 'q', cAba: 'treino', tlB: '', tlN: '20', tlQ: 'todos' };
+const CFG_PADRAO = { metaNovas: 50, tema: 'auto', simN: 50, simMin: 120, simCorte: 60, filtros: {}, revF: 'ultima', revQtd: '20', prova: '', desemb: '', escEmb: 28, escFolga: 28, metaBordo: null, metaFolga: null, velFala: 1, baixados: {}, metaCartoes: 30, cTipo: '', statsAba: 'q', cAba: 'treino', tlModo: 'ale', tlBs: [], tlT: '', tlN: '20', tlQ: 'todos' };
 
 async function carrega() {
   (await todos('q')).forEach(q => Q.set(q.id, q));
@@ -390,8 +390,8 @@ function telaHoje() {
   const cont = SES && !SES.fim;
   const qtd = f.rev.length + f.novas.length;
   const esc_ = escala(), pv = provaInfo();
-  const nRem = NOVOS_REMOTOS.reduce((s, a) => s + (+a.n || 0), 0);
-  const topo = `${NOVOS_REMOTOS.length ? `<div class="card destaque"><h3>${plural(NOVOS_REMOTOS.length, 'lote novo', 'lotes novos')} para baixar${nRem ? ' · ' + plural(nRem, 'questão', 'questões') : ''}</h3><p class="mut" style="margin:4px 0 12px">${NOVOS_REMOTOS.map(a => esc(a.banco || a.nome)).join('<br>')}</p><button class="btn" id="baixa">Baixar agora</button></div>` : ''}
+  const nRem = NOVOS_REMOTOS.reduce((s, a) => s + (+a.n || 0), 0), cRem = NOVOS_REMOTOS.reduce((s, a) => s + (+a.c || 0), 0);
+  const topo = `${NOVOS_REMOTOS.length ? `<div class="card destaque"><h3>${plural(NOVOS_REMOTOS.length, 'lote novo', 'lotes novos')} para baixar${nRem ? ' · ' + plural(nRem, 'questão', 'questões') : ''}${cRem ? ' · ' + plural(cRem, 'cartão', 'cartões') : ''}</h3><p class="mut" style="margin:4px 0 12px">${NOVOS_REMOTOS.map(a => esc(a.banco || a.nome)).join('<br>')}</p><button class="btn" id="baixa">Baixar agora</button></div>` : ''}
     ${pv || esc_ ? `<div class="faixa">${pv ? `<div><b>${pv.faltam > 0 ? pv.faltam : pv.faltam === 0 ? 'Hoje' : '–'}</b><span>${pv.faltam > 0 ? (pv.faltam === 1 ? 'dia para a prova' : 'dias para a prova') : pv.faltam === 0 ? 'é o dia da prova' : 'prova já passou'}</span></div>` : ''}
       ${esc_ ? `<div><b>${esc_.bordo ? 'A bordo' : 'De folga'}</b><span>dia ${esc_.dia} de ${esc_.total} · ${esc_.bordo ? 'desembarque' : 'embarque'} em ${esc_.resta + 1} ${esc_.resta ? 'dias' : 'dia'}</span></div>` : ''}
       ${pv && pv.faltam > 0 && pv.naoVistas ? `<div><b>${pv.porDia}/dia</b><span>novas para ver o banco todo até a prova</span></div>` : ''}</div>` : ''}`;
@@ -625,7 +625,7 @@ function abreQuestao(id) {
 }
 
 /* ---------- buscar lotes publicados (pasta questoes/ do app) ---------- */
-async function buscaNovas(silencioso) {
+async function buscaNovas(silencioso, soCartoes) {
   let ind;
   try { const r = await fetch('questoes/indice.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); ind = await r.json(); }
   catch (e) { if (!silencioso) toast('Sem internet agora. Tente de novo mais tarde.'); return; }
@@ -633,11 +633,12 @@ async function buscaNovas(silencioso) {
   const baix = CFG.baixados || {};
   const novos = (ind.arquivos || []).filter(a => a && a.nome && baix[a.nome] !== a.versao);
   NOVOS_REMOTOS = novos;
-  if (silencioso) { if (novos.length && VIEW === 'hoje' && !document.body.classList.contains('foco')) telaHoje(); return; }
-  if (!novos.length) { toast('Nenhum lote novo. Você já tem tudo.'); return; }
-  toast('Baixando ' + plural(novos.length, 'lote', 'lotes') + '…');
+  if (silencioso) { if (novos.length && (VIEW === 'hoje' || (VIEW === 'cartoes' && !C.size)) && !document.body.classList.contains('foco')) (VIEW === 'hoje' ? telaHoje : telaCartoes)(); return; }
+  const alvo = soCartoes ? (ind.arquivos || []).filter(a => a && a.nome && +a.c > 0 && (!C.size || baix[a.nome] !== a.versao)) : novos;
+  if (!alvo.length) { toast(soCartoes ? 'Nenhum baralho novo para baixar.' : 'Nenhum lote novo. Você já tem tudo.'); return; }
+  toast('Baixando ' + (soCartoes ? plural(alvo.length, 'baralho', 'baralhos') : plural(alvo.length, 'lote', 'lotes')) + '…');
   const files = [], ok = [];
-  for (const a of novos) {
+  for (const a of alvo) {
     try {
       const r = await fetch('questoes/' + encodeURIComponent(a.nome) + '?v=' + encodeURIComponent(a.versao), { cache: 'no-store' });
       if (!r.ok) continue;
@@ -1013,7 +1014,12 @@ const salvaCSes = () => metaGrava('csessao', CSES);
 const cAtivos = () => [...C.values()].filter(c => c.ativa !== false);
 const cVisto = id => { const p = CP.get(id); return p && p.n > 0; };
 const cNovosHoje = () => { const n = CFG.cNovosDia; return n && n.d === hoje() ? n.n : 0; };
-const cFiltro = () => c => !CFG.cTipo || c.tipo === CFG.cTipo;
+const TL_SEL = new Set();   // cartões marcados um a um para o treino
+const ICO = {
+  play: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/></svg>',
+  dado: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>',
+  lista: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17"/></svg>'
+};
 function cFila(filtro) {
   const d = hoje(), at = cAtivos().filter(filtro || (() => true));
   const rev = at.filter(c => cVisto(c.id) && CP.get(c.id).due <= d).sort((a, b) => CP.get(a.id).due - CP.get(b.id).due);
@@ -1116,11 +1122,14 @@ function baralhos() {
 function telaCartoes() {
   cabecalho('Cartões');
   if (!C.size) {
-    view.innerHTML = `<div class="hero"><h2>Cartões de memória</h2><p>Termos em português e inglês, números e regras do livro e situações com desenho, com revisão espaçada própria. Importe um arquivo de cartões (.json) gerado pelo Claude.</p>
-      <div style="margin-top:16px"><button class="btn" id="imp">Importar cartões (.json)</button></div></div>`;
-    view.querySelector('#imp').onclick = () => $('#fq').click(); return;
+    const rem = NOVOS_REMOTOS.filter(a => +a.c > 0), nc = rem.reduce((t, a) => t + (+a.c || 0), 0);
+    view.innerHTML = `<div class="hero"><h2>Cartões de memória</h2><p>${rem.length ? `Há ${plural(rem.length, 'baralho pronto', 'baralhos prontos')} para você (${plural(nc, 'cartão', 'cartões')}). Baixe com um toque e comece a estudar.` : 'Termos em português e inglês, números e regras do livro e situações com desenho, com revisão espaçada própria.'}</p>
+      ${rem.length ? `<ul class="hero-li">${rem.map(a => `<li>${esc(a.banco || a.nome)}</li>`).join('')}</ul>` : ''}
+      <div class="stack" style="margin-top:16px"><button class="btn" id="baixac">${ICO.play}Baixar os cartões e começar</button><button class="btn sec" id="imp">Importar um arquivo (.json)</button></div></div>`;
+    view.querySelector('#imp').onclick = () => $('#fq').click();
+    view.querySelector('#baixac').onclick = () => buscaNovas(false, true); return;
   }
-  const f = cFila(cFiltro()), qtd = f.rev.length + f.novos.length, d = hoje();
+  const d = hoje();
   const hojeN = CLOG.filter(l => diaDe(new Date(l.t)) === d).length, bs = baralhos();
   const tipos = [...new Set(cAtivos().map(c => c.tipo))];
   const on = (s, fn) => { const e = view.querySelector(s); e && e.addEventListener('click', fn); };
@@ -1148,32 +1157,65 @@ function telaCartoes() {
     }));
     return;
   }
-  const tlBase = () => cAtivos().filter(cFiltro()).filter(c => !CFG.tlB || c.baralho === CFG.tlB).filter(c => CFG.tlQ === 'err' ? (CP.get(c.id) || {}).err > 0 : CFG.tlQ === 'img' ? temImg(c) : CFG.tlQ === 'novos' ? !cVisto(c.id) : true);
-  if (CFG.tlB && !bs.some(b => b.nome === CFG.tlB)) CFG.tlB = '';
-  const tlTot = tlBase().length, tlQt = CFG.tlN === 'todos' ? tlTot : Math.min(+CFG.tlN || 20, tlTot);
-  const op = (v, r, at) => `<option value="${esc(v)}" ${v === at ? 'selected' : ''}>${esc(r)}</option>`;
+  const fh = cFila(), qh = fh.rev.length + fh.novos.length;
+  CFG.tlBs = (CFG.tlBs || []).filter(n => bs.some(b => b.nome === n));
+  if (CFG.tlT && !tipos.includes(CFG.tlT)) CFG.tlT = '';
+  const esc_ = CFG.tlModo === 'esc';
+  const daQual = c => CFG.tlQ === 'err' ? (CP.get(c.id) || {}).err > 0 : CFG.tlQ === 'novos' ? !cVisto(c.id) : CFG.tlQ === 'img' ? temImg(c) : true;
+  const tlFiltro = () => cAtivos().filter(c => (!CFG.tlBs.length || CFG.tlBs.includes(c.baralho)) && (!CFG.tlT || c.tipo === CFG.tlT));
+  const marc = [...TL_SEL].filter(id => C.has(id));
+  const pool = !esc_ ? cAtivos() : marc.length ? marc.map(id => C.get(id)) : tlFiltro().filter(daQual);
+  const tlQt = CFG.tlN === 'todos' || (esc_ && marc.length) ? pool.length : Math.min(+CFG.tlN || 20, pool.length);
+  const chip = (g, v, r, on_) => `<button class="chip ${on_ ? 'on' : ''}" data-g="${g}" data-v="${esc(v)}">${r}</button>`;
   view.innerHTML = `${seg}${CSES && !CSES.fim ? `<div class="card" style="border:2px solid var(--sea)"><h3>Rodada em andamento</h3><p class="mut" style="margin:4px 0 12px">${esc(CSES.tit)} · cartão ${Math.min(CSES.i + 1, CSES.ids.length)} de ${CSES.ids.length}</p>
       <div class="row"><button class="btn" id="cont">Continuar</button><button class="btn sec" id="desc">Descartar</button></div></div>` : ''}
-    <div class="hero"><div class="big">${qtd}</div><p>${qtd ? 'cartões para hoje' : 'Cartões em dia por hoje.'}</p>
-      <div class="duo"><div><b>${f.rev.length}</b><span>revisões vencidas</span></div><div><b>${f.novos.length}</b><span>novos (meta ${+CFG.metaCartoes || 0}/dia)</span></div></div>
-      ${qtd ? '<button class="btn" id="vai">Treinar os de hoje</button>' : (f.novosTotal ? '<button class="btn sec" id="mais">Treinar mais 10 novos</button>' : '')}</div>
-    ${tipos.length > 1 ? `<div class="chips" style="margin-bottom:14px"><button class="chip ${!CFG.cTipo ? 'on' : ''}" data-t="">Todos</button>${tipos.map(t => `<button class="chip ${CFG.cTipo === t ? 'on' : ''}" data-t="${esc(t)}">${esc(TIPOS_C[t] || t)}</button>`).join('')}</div>` : ''}
-    <div class="card"><h3>Treino livre</h3><p class="mut" style="margin:4px 0 12px;font-size:14px">Escolha o que quer treinar agora, sem esperar o dia da revisão.</p>
-      <label class="f"><span>Baralho</span><select id="tlb">${op('', 'Todos os baralhos', CFG.tlB)}${bs.map(b => op(b.nome, b.nome, CFG.tlB)).join('')}</select></label>
-      <label class="f"><span>Quais cartões</span><select id="tlq">${[['todos', 'Todos'], ['err', 'Só os que já errei'], ['novos', 'Só os que nunca vi'], ['img', 'Só os com imagem']].map(([v, r]) => op(v, r, CFG.tlQ)).join('')}</select></label>
-      <label class="f"><span>Quantidade</span><select id="tln">${[['10', '10'], ['20', '20'], ['30', '30'], ['50', '50'], ['todos', 'Todos']].map(([v, r]) => op(v, r, CFG.tlN)).join('')}</select></label>
-      <button class="btn" id="tlvai" ${tlQt ? '' : 'disabled'} style="margin-top:6px">${tlQt ? `Treinar agora (${tlQt})` : 'Nenhum cartão com esse filtro'}</button>
-      <p class="mut" style="font-size:13px;margin:10px 0 0">Ordem sorteada. O treino livre também conta na revisão espaçada.</p></div>
-    <div class="kpis"><div class="kpi"><b>${hojeN}</b><span>revistos hoje</span></div><div class="kpi"><b>${f.total}</b><span>cartões${CFG.cTipo ? ' deste tipo' : ' no total'}</span></div></div>
+    <div class="hero"><div class="big">${qh}</div><p>${qh ? 'cartões para hoje' : 'Cartões em dia por hoje.'}</p>
+      <div class="duo"><div><b>${fh.rev.length}</b><span>revisões vencidas</span></div><div><b>${fh.novos.length}</b><span>novos (meta ${+CFG.metaCartoes || 0}/dia)</span></div></div>
+      ${qh ? `<button class="btn" id="vai">${ICO.play}Começar a estudar</button>` : (fh.novosTotal ? `<button class="btn" id="mais">${ICO.play}Estudar mais 10 novos</button>` : '')}</div>
+    <div class="card"><h3>Montar um treino</h3>
+      <div class="modo"><button class="${esc_ ? '' : 'on'}" data-m="ale">${ICO.dado}<b>Aleatório</b><span>O app sorteia entre todos os seus cartões</span></button>
+        <button class="${esc_ ? 'on' : ''}" data-m="esc">${ICO.lista}<b>Eu escolho</b><span>Por baralho, tipo ou cartão por cartão</span></button></div>
+      ${esc_ ? `${bs.length > 1 ? `<p class="rot">Baralho</p><div class="chips">${chip('b', '', 'Todos', !CFG.tlBs.length)}${bs.map(b => chip('b', b.nome, esc(b.nome) + ' <i>' + b.total + '</i>', CFG.tlBs.includes(b.nome))).join('')}</div>` : ''}
+        ${tipos.length > 1 ? `<p class="rot">Tipo de cartão</p><div class="chips">${chip('t', '', 'Todos', !CFG.tlT)}${tipos.map(t => chip('t', t, esc(TIPOS_C[t] || t), CFG.tlT === t)).join('')}</div>` : ''}
+        <p class="rot">Quais</p><div class="chips">${[['todos', 'Todos'], ['err', 'Que já errei'], ['novos', 'Que nunca vi'], ['img', 'Com imagem']].map(([v, r]) => chip('q', v, r, !marc.length && CFG.tlQ === v)).join('')}</div>
+        <button class="pick ${marc.length ? 'on' : ''}" id="pick">${ICO.lista}<span><b>${marc.length ? plural(marc.length, 'cartão marcado', 'cartões marcados') : 'Escolher cartão por cartão'}</b><small>${marc.length ? 'Toque para mudar a seleção' : 'Marque na lista só os que quer treinar'}</small></span>${marc.length ? '<i id="limpa" role="button" aria-label="Limpar seleção">×</i>' : ''}</button>` : ''}
+      ${esc_ && marc.length ? '' : `<p class="rot">Quantos cartões</p><div class="chips">${[['10', '10'], ['20', '20'], ['30', '30'], ['50', '50'], ['todos', 'Todos']].map(([v, r]) => chip('n', v, r, CFG.tlN === v)).join('')}</div>`}
+      <button class="btn" id="tlvai" ${tlQt ? '' : 'disabled'} style="margin-top:16px">${tlQt ? `${ICO.play}${esc_ ? 'Treinar' : 'Sortear e treinar'} (${tlQt})` : 'Nenhum cartão com esse filtro'}</button>
+      <p class="mut" style="font-size:13px;margin:10px 0 0">A ordem é sorteada. Este treino também conta na revisão espaçada.</p></div>
+    <div class="kpis"><div class="kpi"><b>${hojeN}</b><span>revistos hoje</span></div><div class="kpi"><b>${cAtivos().length}</b><span>cartões no total</span></div></div>
     <div class="stack"><button class="btn lite" id="est">Ver estatísticas dos cartões</button></div>`;
   ligaSeg(); on('#est', () => { CFG.statsAba = 'c'; salvaCfg(); vai('stats'); });
-  on('#vai', () => iniciaCartoes([...f.rev.map(c => c.id), ...f.novos.map(c => c.id)], 'Cartões de hoje'));
-  on('#mais', () => iniciaCartoes(cAtivos().filter(cFiltro()).filter(c => !cVisto(c.id)).sort((a, b) => (a.ord || 0) - (b.ord || 0)).slice(0, 10).map(c => c.id), 'Novos extras'));
+  const redes = () => { const y = window.scrollY; salvaCfg(); telaCartoes(); window.scrollTo(0, y); };
+  on('#vai', () => iniciaCartoes([...fh.rev.map(c => c.id), ...fh.novos.map(c => c.id)], 'Cartões de hoje'));
+  on('#mais', () => iniciaCartoes(cAtivos().filter(c => !cVisto(c.id)).sort((a, b) => (a.ord || 0) - (b.ord || 0)).slice(0, 10).map(c => c.id), 'Novos extras'));
   on('#cont', () => vai('csessao'));
   on('#desc', () => { CSES = null; salvaCSes(); telaCartoes(); });
-  on('#tlvai', () => iniciaCartoes(embaralha(tlBase().map(c => c.id)).slice(0, tlQt), 'Treino livre'));
-  [['#tlb', 'tlB'], ['#tlq', 'tlQ'], ['#tln', 'tlN']].forEach(([sel, k]) => view.querySelector(sel).addEventListener('change', e => { const y = window.scrollY; CFG[k] = e.target.value; salvaCfg(); telaCartoes(); window.scrollTo(0, y); }));
-  view.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => { CFG.cTipo = c.dataset.t; salvaCfg(); telaCartoes(); }));
+  on('#tlvai', () => iniciaCartoes(embaralha(pool.map(c => c.id)).slice(0, tlQt), esc_ ? 'Meu treino' : 'Treino aleatório'));
+  view.querySelectorAll('.modo button').forEach(b => b.addEventListener('click', () => { CFG.tlModo = b.dataset.m; redes(); }));
+  view.querySelectorAll('.chip[data-g]').forEach(c => c.addEventListener('click', () => {
+    const g = c.dataset.g, v = c.dataset.v;
+    if (g === 'b') { if (!v) CFG.tlBs = []; else CFG.tlBs = CFG.tlBs.includes(v) ? CFG.tlBs.filter(x => x !== v) : [...CFG.tlBs, v]; }
+    else if (g === 't') CFG.tlT = v; else if (g === 'q') { CFG.tlQ = v; TL_SEL.clear(); } else CFG.tlN = v;
+    redes();
+  }));
+  on('#pick', e => {
+    if (e.target.id === 'limpa') { TL_SEL.clear(); redes(); return; }
+    const base = tlFiltro(), sel = new Set(marc);
+    folha(`<h2>Escolher cartões</h2><input type="search" id="pbusca" placeholder="Buscar na frente ou no verso" autocomplete="off" style="width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px;font-size:16px">
+      <div class="row" style="margin:10px 0"><button class="btn sec mini" id="ptodos">Marcar todos</button><button class="btn sec mini" id="pnada">Limpar</button></div>
+      <ul class="lista clista plista">${base.map(c => `<li data-id="${esc(c.id)}" class="${sel.has(c.id) ? 'on' : ''}" data-s="${esc((c.frente + ' ' + c.verso).toLowerCase())}"><i class="cx"></i>${c.imagem ? `<img class="cmini ${ehFoto(c.imagem) ? 'foto' : ''}" alt="" loading="lazy" src="${c.imagem}">` : c.figura ? `<span class="cmini">${c.figura}</span>` : ''}<span><b>${txt(c.frente)}</b><small>${txt(c.verso)}</small></span></li>`).join('')}</ul>
+      <div class="pfim"><button class="btn" id="pok"></button></div>`, el => {
+      const lis = [...el.querySelectorAll('.plista li')], ok = el.querySelector('#pok');
+      const pinta = () => { lis.forEach(li => li.classList.toggle('on', sel.has(li.dataset.id))); ok.textContent = sel.size ? 'Usar ' + plural(sel.size, 'cartão', 'cartões') : 'Fechar sem marcar'; };
+      const visiveis = () => lis.filter(li => !li.hidden);
+      lis.forEach(li => li.addEventListener('click', () => { sel.has(li.dataset.id) ? sel.delete(li.dataset.id) : sel.add(li.dataset.id); pinta(); }));
+      el.querySelector('#pbusca').addEventListener('input', ev => { const t = ev.target.value.trim().toLowerCase(); lis.forEach(li => { li.hidden = !!t && !li.dataset.s.includes(t); }); });
+      el.querySelector('#ptodos').onclick = () => { visiveis().forEach(li => sel.add(li.dataset.id)); pinta(); };
+      el.querySelector('#pnada').onclick = () => { visiveis().forEach(li => sel.delete(li.dataset.id)); pinta(); };
+      ok.onclick = () => { TL_SEL.clear(); sel.forEach(id => TL_SEL.add(id)); fechaFolha(); redes(); };
+      pinta();
+    });
+  });
 }
 function telaStatsCartoes() {
   const L = CLOG.filter(l => C.has(l.id)), at = cAtivos(), d = hoje();
