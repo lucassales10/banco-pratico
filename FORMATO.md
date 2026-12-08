@@ -125,6 +125,7 @@ Arquivo `FONTE_capNN_cartoes.json`, importado pelo mesmo botão das questões (u
 | `id` | sim | Único e estável (reimportar atualiza o texto e mantém o histórico). |
 | `tipo` | sim | `ingles` (tradução PT ↔ EN) ou `conteudo` (o que diz a regra, definição, situação; com ou sem imagem). Os antigos `termo` contam como Inglês; `fato` e `situacao`, como Conteúdo. |
 | `frente`, `verso` | sim | Uma ideia por cartão; frente respondível de cabeça. |
+| `porque` | opcional | Explicação direta do porquê da resposta (1 a 4 frases, tirada da fonte). Aparece no verso, no quadro "Por quê", junto de `figura_verso`/`imagem_verso`. |
 | `extra` | opcional | Definição ou complemento mostrado depois do verso. |
 | `ref` | opcional | Fonte (regra, capítulo, página). |
 | `dica` | opcional | Pista pequena sob a frente ("em inglês?"). |
@@ -145,3 +146,7 @@ Avaliação no app: Errei (volta na mesma rodada e vai para a caixa 1) · Difíc
 ```
 
 `versao` muda quando o arquivo muda (o app baixa de novo); `n` = quantas questões, `c` = quantos cartões; `banco` = nome mostrado na tela.
+
+## Fórmulas (a partir da versão 1.6)
+
+Em qualquer texto de questão ou cartão, escreva a fórmula em LaTeX entre cifrões: `$V^2$` na linha, `$$P = \dfrac{\rho V^2}{2g}$$` em destaque. No JSON a barra é dobrada (`"\\dfrac"`). Vírgula decimal: `1{,}83`. Não deixe espaço logo depois do primeiro `$` nem antes do último. O botão Ouvir lê a fórmula por extenso.

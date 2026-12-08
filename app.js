@@ -2,7 +2,7 @@
    Dados ficam no aparelho (IndexedDB). Formato dos arquivos: ver FORMATO.md. */
 'use strict';
 {
-const VERSAO = '1.5.1';
+const VERSAO = '1.6.0';
 const INTERVALOS = [1, 3, 7, 15, 30];           // dias por caixa (Leitner)
 const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 const LETRAS = 'ABCDE';
@@ -32,7 +32,18 @@ const PEG = [
 /* ---------- utilidades ---------- */
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const txt = s => esc(s).replace(/\n/g, '<br>');
+// fórmulas: $...$ (na linha) e $$...$$ (em destaque), em LaTeX, desenhadas pelo KaTeX
+const RE_TEX = /(\$\$[^$]+\$\$|\$(?=\S)[^$\n]*?(?<=\S)\$)/;
+const tex = p => {
+  const bloco = p.startsWith('$$'), corpo = bloco ? p.slice(2, -2) : p.slice(1, -1);
+  try { return window.katex ? katex.renderToString(corpo, { displayMode: bloco, throwOnError: false, output: 'html', strict: false }) : esc(corpo); } catch (e) { return esc(corpo); }
+};
+const txt = s => { s = String(s ?? ''); return s.indexOf('$') < 0 ? esc(s).replace(/\n/g, '<br>') : s.split(RE_TEX).map((p, i) => i % 2 ? tex(p) : esc(p).replace(/\n/g, '<br>')).join(''); };
+// para a voz: troca a fórmula por uma leitura simples
+const texFala = t => t.replace(/\\d?frac\{([^{}]*)\}\{([^{}]*)\}/g, ' $1 sobre $2 ').replace(/\\sqrt\{([^{}]*)\}/g, ' raiz de $1 ').replace(/\^\{?2\}?/g, ' ao quadrado ').replace(/\^\{?3\}?/g, ' ao cubo ')
+  .replace(/\^\{([^{}]*)\}/g, ' elevado a $1 ').replace(/_\{?([^{}\s]*)\}?/g, ' $1 ').replace(/\\propto/g, ' é proporcional a ').replace(/\\approx/g, ' aproximadamente ').replace(/\\times|\\cdot/g, ' vezes ')
+  .replace(/\\rho/g, ' rô ').replace(/\\alpha/g, ' alfa ').replace(/\\beta/g, ' beta ').replace(/\\delta/g, ' delta ').replace(/\\lambda/g, ' lambda ').replace(/\\pi/g, ' pi ').replace(/\\(text|mathrm)\{([^{}]*)\}/g, ' $2 ')
+  .replace(/\{,\}/g, ',').replace(/\\[a-zA-Z]+/g, ' ').replace(/[{}\\]/g, ' ').replace(/=/g, ' igual a ').replace(/\//g, ' sobre ');
 const diaDe = d => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
 const hoje = () => diaDe(new Date());
 const embaralha = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -527,7 +538,7 @@ function provaInfo() {
 /* ---------- ouvir (voz do iPhone, funciona offline) ---------- */
 const podeFalar = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
 function limpaFala(s) {
-  return String(s || '').replace(/×/g, ' versus ').replace(/\bart\.\s*/gi, 'artigo ').replace(/\barts\.\s*/gi, 'artigos ')
+  return String(s || '').split(RE_TEX).map((p, i) => i % 2 ? texFala(p.replace(/^\$+|\$+$/g, '')) : p).join('').replace(/×/g, ' versus ').replace(/\bart\.\s*/gi, 'artigo ').replace(/\barts\.\s*/gi, 'artigos ')
     .replace(/\bp\.\s*(\d)/g, 'página $1').replace(/\bFigs?\.\s*/g, 'figura ').replace(/\bAAV\b/g, 'por ante a vante').replace(/\bAAR\b/g, 'por ante a ré')
     .replace(/\bBB\b/g, 'bombordo').replace(/\bBE\b/g, 'boreste').replace(/\bAV\b/g, 'a vante').replace(/\bAR\b/g, 'a ré')
     .replace(/\(V\)/g, ' verdadeiro, ').replace(/\(F\)/g, ' falso, ').replace(/_{2,}/g, ' lacuna ').replace(/[—–]/g, ', ').replace(/\s+/g, ' ');
@@ -633,7 +644,7 @@ async function buscaNovas(silencioso, soCartoes) {
   const baix = CFG.baixados || {};
   const novos = (ind.arquivos || []).filter(a => a && a.nome && baix[a.nome] !== a.versao);
   NOVOS_REMOTOS = novos;
-  if (silencioso) { if (novos.length && (VIEW === 'hoje' || (VIEW === 'cartoes' && !C.size)) && !document.body.classList.contains('foco')) (VIEW === 'hoje' ? telaHoje : telaCartoes)(); return; }
+  if (silencioso) { if (novos.length && (VIEW === 'hoje' || VIEW === 'cartoes') && !document.body.classList.contains('foco')) (VIEW === 'hoje' ? telaHoje : telaCartoes)(); return; }
   const alvo = soCartoes ? (ind.arquivos || []).filter(a => a && a.nome && +a.c > 0 && (!C.size || baix[a.nome] !== a.versao)) : novos;
   if (!alvo.length) { toast(soCartoes ? 'Nenhum baralho novo para baixar.' : 'Nenhum lote novo. Você já tem tudo.'); return; }
   toast('Baixando ' + (soCartoes ? plural(alvo.length, 'baralho', 'baralhos') : plural(alvo.length, 'lote', 'lotes')) + '…');
@@ -1062,7 +1073,7 @@ function falaCartao(c, virado) {
     u.rate = +CFG.velFala || 1; speechSynthesis.speak(u);
   };
   diz(c.frente, c.lf === 'en');
-  if (virado) { diz(c.verso, c.lv === 'en'); if (c.extra) diz(c.extra, false); }
+  if (virado) { diz(c.verso, c.lv === 'en'); if (c.porque) diz('Por quê? ' + c.porque, false); if (c.extra) diz(c.extra, false); }
 }
 const ehFoto = u => /^data:image\/(jpeg|webp)/.test(u);
 const figLado = (svg, img) => svg ? `<div class="fig">${svg}</div>` : img ? `<div class="fig figimg ${ehFoto(img) ? 'foto' : ''}"><img alt="" src="${img}"></div>` : '';
@@ -1084,7 +1095,7 @@ function telaCSessao() {
         ${figCartao(c)}
         <b class="fc-frente ${c.lf === 'en' ? 'en' : ''}">${txt(c.frente)}</b>
         ${!virado && c.dica ? `<small class="fc-dica">${esc(c.dica)}</small>` : ''}
-        ${virado ? `<hr>${figVerso(c)}<span class="fc-verso ${c.lv === 'en' ? 'en' : ''}">${txt(c.verso)}</span>${c.extra ? `<span class="fc-extra">${txt(c.extra)}</span>` : ''}${c.ref ? `<small class="fc-ref">${esc(c.ref)}</small>` : ''}` : '<small class="fc-toque">toque para ver a resposta</small>'}
+        ${virado ? `<hr><span class="fc-verso ${c.lv === 'en' ? 'en' : ''}">${txt(c.verso)}</span>${c.porque || figVerso(c) ? `<div class="fc-pq">${c.porque ? `<b>Por quê</b><p>${txt(c.porque)}</p>` : ''}${figVerso(c)}</div>` : ''}${c.extra ? `<span class="fc-extra">${txt(c.extra)}</span>` : ''}${c.ref ? `<small class="fc-ref">${esc(c.ref)}</small>` : ''}` : '<small class="fc-toque">toque para ver a resposta</small>'}
       </div>
       ${virado ? `<p class="mut" style="text-align:center;margin:12px 0 8px;font-size:14px">Como foi lembrar?</p><div class="notas">${NOTAS.map(([rot, cl], n) => { const px = cProxima(p, n); return `<button class="nota ${cl}" data-n="${n}"><b>${rot}</b><span>${n === 0 ? 'volta hoje' : px.dias === 1 ? 'amanhã' : px.dias + ' dias'}</span></button>`; }).join('')}</div>` : '<button class="btn" id="vira" style="margin-top:14px">Mostrar resposta</button>'}
       <div class="row" style="margin-top:10px"><button class="link" id="ouve">Ouvir</button><button class="link" id="pula">Pular</button></div>`;
@@ -1141,8 +1152,8 @@ function telaCartoes() {
     view.innerHTML = `${seg}<div class="kpis"><div class="kpi"><b>${cAtivos().length}</b><span>cartões no total</span></div><div class="kpi"><b>${cAtivos().filter(temImg).length}</b><span>com imagem</span></div></div>
       <h3 style="margin:6px 0 10px">Baralhos</h3>
       <ul class="lista">${bs.map((b, i) => `<li class="bar-li"><span><b>${esc(b.nome)}</b><small>${b.venc} para rever · ${b.novos} novos · ${b.total} no total</small></span><button class="btn sec mini" data-b="${i}">Abrir</button></li>`).join('')}</ul>
-      <div class="stack" style="margin-top:14px"><button class="btn sec" id="imp">Importar cartões (.json)</button><button class="btn lite" id="est">Ver estatísticas dos cartões</button></div>`;
-    ligaSeg(); on('#imp', () => $('#fq').click());
+      <div class="stack" style="margin-top:14px"><button class="btn sec" id="novosb">Buscar baralhos novos ou atualizados</button><button class="btn sec" id="imp">Importar cartões (.json)</button><button class="btn lite" id="est">Ver estatísticas dos cartões</button></div>`;
+    ligaSeg(); on('#imp', () => $('#fq').click()); on('#novosb', () => buscaNovas(false, true));
     on('#est', () => { CFG.statsAba = 'c'; salvaCfg(); vai('stats'); });
     view.querySelectorAll('[data-b]').forEach(bt => bt.addEventListener('click', () => {
       const b = bs[+bt.dataset.b], ft = cFila(c => c.baralho === b.nome), hj = [...ft.rev, ...ft.novos].map(c => c.id);
@@ -1169,7 +1180,8 @@ function telaCartoes() {
   const pool = !esc_ ? cAtivos() : marc.length ? marc.map(id => C.get(id)) : tlFiltro().filter(daQual);
   const tlQt = CFG.tlN === 'todos' || (esc_ && marc.length) ? pool.length : Math.min(+CFG.tlN || 20, pool.length);
   const chip = (g, v, r, on_) => `<button class="chip ${on_ ? 'on' : ''}" data-g="${g}" data-v="${esc(v)}">${r}</button>`;
-  view.innerHTML = `${seg}${CSES && !CSES.fim ? `<div class="card" style="border:2px solid var(--sea)"><h3>Rodada em andamento</h3><p class="mut" style="margin:4px 0 12px">${esc(CSES.tit)} · cartão ${Math.min(CSES.i + 1, CSES.ids.length)} de ${CSES.ids.length}</p>
+  const remC = NOVOS_REMOTOS.filter(a => +a.c > 0);
+  view.innerHTML = `${seg}${remC.length ? `<div class="card destaque"><h3>${remC.length === 1 ? 'Baralho novo ou atualizado' : 'Baralhos novos ou atualizados'}</h3><p class="mut" style="margin:4px 0 12px">${remC.map(a => esc(a.banco || a.nome)).join('<br>')}</p><button class="btn" id="novosb">Baixar agora</button></div>` : ''}${CSES && !CSES.fim ? `<div class="card" style="border:2px solid var(--sea)"><h3>Rodada em andamento</h3><p class="mut" style="margin:4px 0 12px">${esc(CSES.tit)} · cartão ${Math.min(CSES.i + 1, CSES.ids.length)} de ${CSES.ids.length}</p>
       <div class="row"><button class="btn" id="cont">Continuar</button><button class="btn sec" id="desc">Descartar</button></div></div>` : ''}
     <div class="hero"><div class="big">${qh}</div><p>${qh ? 'cartões para hoje' : 'Cartões em dia por hoje.'}</p>
       <div class="duo"><div><b>${fh.rev.length}</b><span>revisões vencidas</span></div><div><b>${fh.novos.length}</b><span>novos (meta ${+CFG.metaCartoes || 0}/dia)</span></div></div>
@@ -1186,7 +1198,7 @@ function telaCartoes() {
       <p class="mut" style="font-size:13px;margin:10px 0 0">A ordem é sorteada. Este treino também conta na revisão espaçada.</p></div>
     <div class="kpis"><div class="kpi"><b>${hojeN}</b><span>revistos hoje</span></div><div class="kpi"><b>${cAtivos().length}</b><span>cartões no total</span></div></div>
     <div class="stack"><button class="btn lite" id="est">Ver estatísticas dos cartões</button></div>`;
-  ligaSeg(); on('#est', () => { CFG.statsAba = 'c'; salvaCfg(); vai('stats'); });
+  ligaSeg(); on('#est', () => { CFG.statsAba = 'c'; salvaCfg(); vai('stats'); }); on('#novosb', () => buscaNovas(false, true));
   const redes = () => { const y = window.scrollY; salvaCfg(); telaCartoes(); window.scrollTo(0, y); };
   on('#vai', () => iniciaCartoes([...fh.rev.map(c => c.id), ...fh.novos.map(c => c.id)], 'Cartões de hoje'));
   on('#mais', () => iniciaCartoes(cAtivos().filter(c => !cVisto(c.id)).sort((a, b) => (a.ord || 0) - (b.ord || 0)).slice(0, 10).map(c => c.id), 'Novos extras'));
@@ -1258,7 +1270,7 @@ function importaCartoes(lista, dados, nome, erros, lote) {
     const c = {
       id: raw.id.trim(), baralho: String(raw.baralho || dados.baralho || nome.replace(/\.json$/i, '')), materia: String(raw.materia || dados.materia || ''),
       fonte: String(raw.fonte || dados.fonte || ''), topico: raw.topico ? String(raw.topico) : '', tipo: String(raw.tipo || 'fato'),
-      frente: String(raw.frente), verso: String(raw.verso), extra: raw.extra ? String(raw.extra) : '', ref: raw.ref ? String(raw.ref) : '', dica: raw.dica ? String(raw.dica) : '',
+      frente: String(raw.frente), verso: String(raw.verso), extra: raw.extra ? String(raw.extra) : '', porque: raw.porque ? String(raw.porque) : '', ref: raw.ref ? String(raw.ref) : '', dica: raw.dica ? String(raw.dica) : '',
       lf: raw.lf === 'en' ? 'en' : 'pt', lv: raw.lv === 'en' ? 'en' : 'pt', figura: limpaSVG(raw.figura), figura_verso: limpaSVG(raw.figura_verso),
       imagem: typeof raw.imagem === 'string' && IMG.test(raw.imagem) ? raw.imagem : '',
       imagem_verso: typeof raw.imagem_verso === 'string' && IMG.test(raw.imagem_verso) ? raw.imagem_verso : '', ativa: raw.ativa !== false,
