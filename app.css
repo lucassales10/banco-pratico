@@ -329,3 +329,5 @@ li.on>.cx{border-color:var(--sea);background:var(--sea) url("data:image/svg+xml,
 .fc-pq>b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--sea);margin-bottom:4px}
 .fc-pq p{margin:0;font-size:16px;line-height:1.5}
 .fc-pq .fig{margin-top:10px}
+#pbusca{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px;font-size:16px}
+.btn.perigo.mini{background:var(--port);color:#fff}

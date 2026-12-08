@@ -2,7 +2,7 @@
    Dados ficam no aparelho (IndexedDB). Formato dos arquivos: ver FORMATO.md. */
 'use strict';
 {
-const VERSAO = '1.6.0';
+const VERSAO = '1.7.0';
 const INTERVALOS = [1, 3, 7, 15, 30];           // dias por caixa (Leitner)
 const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 const LETRAS = 'ABCDE';
@@ -97,7 +97,7 @@ const PEGC = new Map();  // cache: id -> tipos de pegadinha
 let VIEW = 'hoje';
 let relogio = null;
 
-const CFG_PADRAO = { metaNovas: 50, tema: 'auto', simN: 50, simMin: 120, simCorte: 60, filtros: {}, revF: 'ultima', revQtd: '20', prova: '', desemb: '', escEmb: 28, escFolga: 28, metaBordo: null, metaFolga: null, velFala: 1, baixados: {}, metaCartoes: 30, cTipo: '', statsAba: 'q', cAba: 'treino', tlModo: 'ale', tlBs: [], tlT: '', tlN: '20', tlQ: 'todos' };
+const CFG_PADRAO = { metaNovas: 50, tema: 'auto', simN: 50, simMin: 120, simCorte: 60, filtros: {}, revF: 'ultima', revQtd: '20', prova: '', desemb: '', escEmb: 28, escFolga: 28, metaBordo: null, metaFolga: null, velFala: 1, baixados: {}, metaCartoes: 30, cTipo: '', statsAba: 'q', cAba: 'treino', tlModo: 'ale', tlBs: [], tlT: '', tlN: '20', tlQ: 'todos', cExcl: [] };
 
 async function carrega() {
   (await todos('q')).forEach(q => Q.set(q.id, q));
@@ -645,7 +645,7 @@ async function buscaNovas(silencioso, soCartoes) {
   const novos = (ind.arquivos || []).filter(a => a && a.nome && baix[a.nome] !== a.versao);
   NOVOS_REMOTOS = novos;
   if (silencioso) { if (novos.length && (VIEW === 'hoje' || VIEW === 'cartoes') && !document.body.classList.contains('foco')) (VIEW === 'hoje' ? telaHoje : telaCartoes)(); return; }
-  const alvo = soCartoes ? (ind.arquivos || []).filter(a => a && a.nome && +a.c > 0 && (!C.size || baix[a.nome] !== a.versao)) : novos;
+  const alvo = soCartoes ? (ind.arquivos || []).filter(a => a && a.nome && +a.c > 0 && (baix[a.nome] !== a.versao || ![...C.values()].some(c => c.arquivo === a.nome))) : novos;
   if (!alvo.length) { toast(soCartoes ? 'Nenhum baralho novo para baixar.' : 'Nenhum lote novo. Você já tem tudo.'); return; }
   toast('Baixando ' + (soCartoes ? plural(alvo.length, 'baralho', 'baralhos') : plural(alvo.length, 'lote', 'lotes')) + '…');
   const files = [], ok = [];
@@ -927,7 +927,7 @@ function valida(q) {
   return '';
 }
 async function importaQuestoes(files) {
-  let novas = 0, atual = 0, desat = 0, cNov = 0, cAt = 0; const erros = [], loteC = [];
+  let novas = 0, atual = 0, desat = 0, cNov = 0, cAt = 0, cPul = 0; const erros = [], loteC = [];
   let ord = Math.max(0, ...[...Q.values()].map(q => q.ord || 0));
   const lote = [];
   for (const f of files) {
@@ -937,7 +937,7 @@ async function importaQuestoes(files) {
     const lista = Array.isArray(dados) ? dados : (dados && Array.isArray(dados.questoes) ? dados.questoes : null);
     const cart = dados && !Array.isArray(dados) && Array.isArray(dados.cartoes) ? dados.cartoes : null;
     if (!lista && !cart) { erros.push(`${f.name}: não encontrei a lista "questoes" nem "cartoes"`); continue; }
-    if (cart) { const r = importaCartoes(cart, dados, f.name, erros, loteC); cNov += r.novos; cAt += r.atual; }
+    if (cart) { const r = importaCartoes(cart, dados, f.name, erros, loteC); cNov += r.novos; cAt += r.atual; cPul += r.pul; }
     for (const raw of lista || []) {
       const e = valida(raw); if (e) { erros.push(`${raw && raw.id ? raw.id : f.name}: ${e}`); continue; }
       const velho = Q.get(raw.id);
@@ -960,6 +960,7 @@ async function importaQuestoes(files) {
   if (loteC.length) await gravaVarios('c', loteC);
   const msg = lote.length || !loteC.length ? [`${plural(novas, 'questão nova', 'questões novas')}`, `${plural(atual, 'atualizada', 'atualizadas')}`] : [];
   if (loteC.length) msg.push(plural(cNov, 'cartão novo', 'cartões novos'), plural(cAt, 'cartão atualizado', 'cartões atualizados'));
+  if (cPul) msg.push(cPul === 1 ? '1 cartão que você excluiu não voltou' : cPul + ' cartões que você excluiu não voltaram');
   if (desat) msg.push(`${plural(desat, 'desativada', 'desativadas')}`);
   folha(`<h2>Importação concluída</h2><p style="font-size:18px">${msg.join(' · ')}</p>
     ${erros.length ? `<div class="card"><h3>${plural(erros.length, 'problema', 'problemas')}</h3><p class="mut" style="font-size:14px;margin:0">${erros.slice(0, 30).map(esc).join('<br>')}${erros.length > 30 ? '<br>…' : ''}</p></div>` : ''}
@@ -1122,6 +1123,42 @@ function resumoCartoes() {
     <div class="stack" style="margin-top:16px"><button class="btn" id="fim">Concluir</button></div>`;
   view.querySelector('#fim').addEventListener('click', () => { CSES = null; salvaCSes(); vai('cartoes'); });
 }
+// exclui cartões com o progresso e o histórico deles; lembrar = não deixar voltar numa reimportação
+async function excluiCartoes(ids, lembrar) {
+  ids = ids.filter(id => C.has(id)); if (!ids.length) return 0;
+  const S = new Set(ids);
+  await new Promise((ok, erro) => { const t = db.transaction(['c', 'cp'], 'readwrite'); ids.forEach(id => { t.objectStore('c').delete(id); t.objectStore('cp').delete(id); }); t.oncomplete = ok; t.onerror = () => erro(t.error); });
+  ids.forEach(id => { C.delete(id); CP.delete(id); TL_SEL.delete(id); });
+  if (CLOG.some(l => S.has(l.id))) { CLOG = CLOG.filter(l => !S.has(l.id)); await limpa('clog'); if (CLOG.length) await gravaVarios('clog', CLOG); }
+  const ex = new Set(CFG.cExcl || []); ids.forEach(id => lembrar ? ex.add(id) : ex.delete(id)); CFG.cExcl = [...ex];
+  if (CSES) { CSES.ids = CSES.ids.filter(id => !S.has(id)); if (!CSES.ids.length || CSES.i >= CSES.ids.length) CSES = null; await salvaCSes(); }
+  await salvaCfg();
+  return ids.length;
+}
+async function excluiTodosCartoes() {
+  for (const st of ['c', 'cp', 'clog']) await limpa(st);
+  C.clear(); CP.clear(); CLOG = []; CSES = null; TL_SEL.clear(); CFG.cExcl = [];
+  await salvaCSes(); await salvaCfg();
+}
+const miniC = c => c.imagem ? `<img class="cmini ${ehFoto(c.imagem) ? 'foto' : ''}" alt="" loading="lazy" src="${c.imagem}">` : c.figura ? `<span class="cmini">${c.figura}</span>` : '';
+// lista de cartões com busca e caixinhas de marcar; o.fim(ids) recebe os marcados
+function marcaCartoes(o) {
+  const sel = new Set(o.sel || []);
+  folha(`<h2>${esc(o.tit)}</h2>${o.sub ? `<p class="mut" style="margin-top:-4px">${esc(o.sub)}</p>` : ''}<input type="search" id="pbusca" placeholder="Buscar na frente, no verso ou no baralho" autocomplete="off">
+    <div class="row" style="margin:10px 0"><button class="btn sec mini" id="ptodos">Marcar todos</button><button class="btn sec mini" id="pnada">Limpar</button></div>
+    <ul class="lista clista plista">${o.base.map(c => `<li data-id="${esc(c.id)}" data-s="${esc((c.frente + ' ' + c.verso + ' ' + c.baralho).toLowerCase())}"><i class="cx"></i>${miniC(c)}<span><b>${txt(c.frente)}</b><small>${txt(c.verso)}</small>${o.baralho ? `<small class="mut">${esc(c.baralho)}</small>` : ''}</span></li>`).join('')}</ul>
+    <div class="pfim"><button class="btn ${o.perigo ? 'perigo' : ''}" id="pok"></button></div>`, el => {
+    const lis = [...el.querySelectorAll('.plista li')], ok = el.querySelector('#pok');
+    const pinta = () => { lis.forEach(li => li.classList.toggle('on', sel.has(li.dataset.id))); ok.textContent = sel.size ? o.rot(sel.size) : o.vazio; ok.classList.toggle('perigo', !!o.perigo && sel.size > 0); };
+    const visiveis = () => lis.filter(li => !li.hidden);
+    lis.forEach(li => li.addEventListener('click', () => { sel.has(li.dataset.id) ? sel.delete(li.dataset.id) : sel.add(li.dataset.id); pinta(); }));
+    el.querySelector('#pbusca').addEventListener('input', ev => { const t = ev.target.value.trim().toLowerCase(); lis.forEach(li => { li.hidden = !!t && !li.dataset.s.includes(t); }); });
+    el.querySelector('#ptodos').onclick = () => { visiveis().forEach(li => sel.add(li.dataset.id)); pinta(); };
+    el.querySelector('#pnada').onclick = () => { visiveis().forEach(li => sel.delete(li.dataset.id)); pinta(); };
+    ok.onclick = () => { fechaFolha(); o.fim([...sel]); };
+    pinta();
+  });
+}
 function baralhos() {
   const g = new Map(), d = hoje();
   cAtivos().forEach(c => {
@@ -1152,14 +1189,27 @@ function telaCartoes() {
     view.innerHTML = `${seg}<div class="kpis"><div class="kpi"><b>${cAtivos().length}</b><span>cartões no total</span></div><div class="kpi"><b>${cAtivos().filter(temImg).length}</b><span>com imagem</span></div></div>
       <h3 style="margin:6px 0 10px">Baralhos</h3>
       <ul class="lista">${bs.map((b, i) => `<li class="bar-li"><span><b>${esc(b.nome)}</b><small>${b.venc} para rever · ${b.novos} novos · ${b.total} no total</small></span><button class="btn sec mini" data-b="${i}">Abrir</button></li>`).join('')}</ul>
-      <div class="stack" style="margin-top:14px"><button class="btn sec" id="novosb">Buscar baralhos novos ou atualizados</button><button class="btn sec" id="imp">Importar cartões (.json)</button><button class="btn lite" id="est">Ver estatísticas dos cartões</button></div>`;
+      <div class="stack" style="margin:14px 0"><button class="btn sec" id="novosb">Buscar baralhos novos ou atualizados</button><button class="btn sec" id="imp">Importar cartões (.json)</button><button class="btn lite" id="est">Ver estatísticas dos cartões</button></div>
+      <div class="card"><h3>Gerenciar cartões</h3><p class="mut" style="margin:4px 0 12px;font-size:14px">Excluir apaga o cartão e o progresso dele neste aparelho. Não dá para desfazer.</p>
+        <div class="stack"><button class="btn sec" id="gx1">Excluir cartões (um ou vários)</button><button class="btn sec" id="gxb">Excluir um baralho inteiro</button><button class="btn perigo" id="gxt">Excluir todos os cartões</button></div>
+        ${(CFG.cExcl || []).length ? `<p class="mut" style="margin:12px 0 8px;font-size:14px">${plural(CFG.cExcl.length, 'cartão excluído', 'cartões excluídos')} um a um não ${CFG.cExcl.length === 1 ? 'volta' : 'voltam'} quando o baralho é baixado de novo.</p><button class="btn lite" id="gxr">Deixar voltar na próxima importação</button>` : ''}</div>`;
     ligaSeg(); on('#imp', () => $('#fq').click()); on('#novosb', () => buscaNovas(false, true));
+    const todosB = () => { const g = new Map(); [...C.values()].forEach(c => { (g.get(c.baralho) || g.set(c.baralho, []).get(c.baralho)).push(c.id); }); return [...g.entries()].sort((a, b) => a[0].localeCompare(b[0], 'pt-BR', { numeric: true })); };
+    const excluiBaralho = (nome, ids) => confirma('Excluir o baralho?', `"${nome}": ${plural(ids.length, 'cartão', 'cartões')} e o progresso ${ids.length === 1 ? 'dele' : 'deles'} serão apagados deste aparelho. Não dá para desfazer.`, 'Excluir baralho', async () => { const n = await excluiCartoes(ids, false); toast(plural(n, 'cartão excluído', 'cartões excluídos') + '.'); telaCartoes(); }, true);
+    on('#gx1', () => marcaCartoes({ tit: 'Excluir cartões', sub: 'Marque um ou vários. Use a busca para achar o cartão.', base: [...C.values()].sort((a, b) => (a.ord || 0) - (b.ord || 0)), rot: n => 'Excluir ' + plural(n, 'cartão', 'cartões'), vazio: 'Fechar sem excluir', perigo: true, baralho: todosB().length > 1,
+      fim: ids => { if (!ids.length) return; confirma(ids.length === 1 ? 'Excluir este cartão?' : `Excluir ${ids.length} cartões?`, 'O cartão e o progresso dele serão apagados deste aparelho. Não dá para desfazer.', 'Excluir', async () => { const n = await excluiCartoes(ids, true); toast(plural(n, 'cartão excluído', 'cartões excluídos') + '.'); telaCartoes(); }, true); } }));
+    on('#gxb', () => { const lb = todosB(); folha(`<h2>Excluir um baralho</h2><ul class="lista">${lb.map(([n, ids], i) => `<li class="bar-li"><span><b>${esc(n)}</b><small>${plural(ids.length, 'cartão', 'cartões')}</small></span><button class="btn perigo mini" data-x="${i}">Excluir</button></li>`).join('')}</ul><div class="stack" style="margin-top:12px"><button class="btn sec" id="gf">Fechar</button></div>`, el => {
+      el.querySelector('#gf').onclick = fechaFolha;
+      el.querySelectorAll('[data-x]').forEach(b => b.onclick = () => excluiBaralho(...lb[+b.dataset.x])); }); });
+    on('#gxt', () => confirma('Excluir todos os cartões?', `${plural(C.size, 'cartão', 'cartões')}, com todo o progresso e o histórico de revisões, serão apagados deste aparelho. As questões não são afetadas. Não dá para desfazer.`, 'Excluir tudo', async () => { await excluiTodosCartoes(); toast('Todos os cartões foram excluídos.'); telaCartoes(); }, true));
+    on('#gxr', () => { CFG.cExcl = []; salvaCfg(); toast('Pronto. Eles voltam quando você baixar ou importar o baralho de novo.'); telaCartoes(); });
     on('#est', () => { CFG.statsAba = 'c'; salvaCfg(); vai('stats'); });
     view.querySelectorAll('[data-b]').forEach(bt => bt.addEventListener('click', () => {
       const b = bs[+bt.dataset.b], ft = cFila(c => c.baralho === b.nome), hj = [...ft.rev, ...ft.novos].map(c => c.id);
       const menu = () => folha(`<h2>${esc(b.nome)}</h2><p class="mut">${b.venc} para rever · ${b.novos} novos · ${b.total} no total</p>
         <div class="stack"><button class="btn" id="b1" ${hj.length ? '' : 'disabled'}>Treinar os de hoje (${hj.length})</button>
-        <button class="btn sec" id="b2">Treino livre com todos (${b.total})</button><button class="btn sec" id="b4">Ver os cartões (${b.total})</button><button class="btn lite" id="b3">Fechar</button></div>`, el => {
+        <button class="btn sec" id="b2">Treino livre com todos (${b.total})</button><button class="btn sec" id="b4">Ver os cartões (${b.total})</button><button class="btn lite" id="b5" style="border-color:var(--port);color:var(--port)">Excluir este baralho</button><button class="btn sec" id="b3">Fechar</button></div>`, el => {
+        el.querySelector('#b5').onclick = () => excluiBaralho(b.nome, [...C.values()].filter(c => c.baralho === b.nome).map(c => c.id));
         el.querySelector('#b1').onclick = () => { fechaFolha(); iniciaCartoes(hj, b.nome); };
         el.querySelector('#b2').onclick = () => { fechaFolha(); iniciaCartoes(embaralha(b.ids), b.nome + ' · treino livre'); };
         el.querySelector('#b3').onclick = fechaFolha;
@@ -1214,21 +1264,8 @@ function telaCartoes() {
   }));
   on('#pick', e => {
     if (e.target.id === 'limpa') { TL_SEL.clear(); redes(); return; }
-    const base = tlFiltro(), sel = new Set(marc);
-    folha(`<h2>Escolher cartões</h2><input type="search" id="pbusca" placeholder="Buscar na frente ou no verso" autocomplete="off" style="width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px;font-size:16px">
-      <div class="row" style="margin:10px 0"><button class="btn sec mini" id="ptodos">Marcar todos</button><button class="btn sec mini" id="pnada">Limpar</button></div>
-      <ul class="lista clista plista">${base.map(c => `<li data-id="${esc(c.id)}" class="${sel.has(c.id) ? 'on' : ''}" data-s="${esc((c.frente + ' ' + c.verso).toLowerCase())}"><i class="cx"></i>${c.imagem ? `<img class="cmini ${ehFoto(c.imagem) ? 'foto' : ''}" alt="" loading="lazy" src="${c.imagem}">` : c.figura ? `<span class="cmini">${c.figura}</span>` : ''}<span><b>${txt(c.frente)}</b><small>${txt(c.verso)}</small></span></li>`).join('')}</ul>
-      <div class="pfim"><button class="btn" id="pok"></button></div>`, el => {
-      const lis = [...el.querySelectorAll('.plista li')], ok = el.querySelector('#pok');
-      const pinta = () => { lis.forEach(li => li.classList.toggle('on', sel.has(li.dataset.id))); ok.textContent = sel.size ? 'Usar ' + plural(sel.size, 'cartão', 'cartões') : 'Fechar sem marcar'; };
-      const visiveis = () => lis.filter(li => !li.hidden);
-      lis.forEach(li => li.addEventListener('click', () => { sel.has(li.dataset.id) ? sel.delete(li.dataset.id) : sel.add(li.dataset.id); pinta(); }));
-      el.querySelector('#pbusca').addEventListener('input', ev => { const t = ev.target.value.trim().toLowerCase(); lis.forEach(li => { li.hidden = !!t && !li.dataset.s.includes(t); }); });
-      el.querySelector('#ptodos').onclick = () => { visiveis().forEach(li => sel.add(li.dataset.id)); pinta(); };
-      el.querySelector('#pnada').onclick = () => { visiveis().forEach(li => sel.delete(li.dataset.id)); pinta(); };
-      ok.onclick = () => { TL_SEL.clear(); sel.forEach(id => TL_SEL.add(id)); fechaFolha(); redes(); };
-      pinta();
-    });
+    marcaCartoes({ tit: 'Escolher cartões', base: tlFiltro(), sel: marc, rot: n => 'Usar ' + plural(n, 'cartão', 'cartões'), vazio: 'Fechar sem marcar', baralho: bs.length > 1,
+      fim: ids => { TL_SEL.clear(); ids.forEach(id => TL_SEL.add(id)); redes(); } });
   });
 }
 function telaStatsCartoes() {
@@ -1262,10 +1299,12 @@ function telaStatsCartoes() {
   const t = view.querySelector('#treina'); t && t.addEventListener('click', () => iniciaCartoes(embaralha(piores.map(c => c.id)), 'Mais errados'));
 }
 function importaCartoes(lista, dados, nome, erros, lote) {
-  let novos = 0, atual = 0, ord = Math.max(0, ...[...C.values()].map(c => c.ord || 0));
+  let novos = 0, atual = 0, pul = 0, ord = Math.max(0, ...[...C.values()].map(c => c.ord || 0));
+  const excl = new Set(CFG.cExcl || []);
   const IMG = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
   for (const raw of lista) {
     if (!raw || typeof raw.id !== 'string' || !raw.frente || !raw.verso) { erros.push(`${raw && raw.id ? raw.id : nome}: cartão sem id, frente ou verso`); continue; }
+    if (excl.has(raw.id.trim())) { pul++; continue; }
     const velho = C.get(raw.id);
     const c = {
       id: raw.id.trim(), baralho: String(raw.baralho || dados.baralho || nome.replace(/\.json$/i, '')), materia: String(raw.materia || dados.materia || ''),
@@ -1279,7 +1318,7 @@ function importaCartoes(lista, dados, nome, erros, lote) {
     if (velho) atual++; else novos++;
     C.set(c.id, c); lote.push(c);
   }
-  return { novos, atual };
+  return { novos, atual, pul };
 }
 
 /* ---------- início ---------- */
