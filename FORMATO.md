@@ -130,6 +130,7 @@ Arquivo `FONTE_capNN_cartoes.json`, importado pelo mesmo botão das questões (u
 | `dica` | opcional | Pista pequena sob a frente ("em inglês?"). |
 | `lf`, `lv` | opcional | Idioma da frente e do verso (`pt` padrão, `en`) — usado pelo botão Ouvir. |
 | `figura` / `imagem` | opcional | SVG com as classes do app, ou PNG/JPEG em `data:image/…;base64,…`. O desenho mostra os dados, nunca a resposta. |
+| `figura_verso` / `imagem_verso` | opcional | Mesma regra, mostrado junto da resposta (a partir da 1.4.2). PNG é tratado como desenho (inverte no tema escuro); JPEG/WebP como foto (não inverte). |
 | `baralho`, `materia`, `fonte`, `topico` | opcional | Por cartão; se faltar, vale o do arquivo. |
 | `ativa` | opcional | `false` tira o cartão dos estudos sem apagar o histórico. |
 

@@ -2,7 +2,7 @@
    Dados ficam no aparelho (IndexedDB). Formato dos arquivos: ver FORMATO.md. */
 'use strict';
 {
-const VERSAO = '1.4.1';
+const VERSAO = '1.4.2';
 const INTERVALOS = [1, 3, 7, 15, 30];           // dias por caixa (Leitner)
 const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 const LETRAS = 'ABCDE';
@@ -86,7 +86,7 @@ const PEGC = new Map();  // cache: id -> tipos de pegadinha
 let VIEW = 'hoje';
 let relogio = null;
 
-const CFG_PADRAO = { metaNovas: 50, tema: 'auto', simN: 50, simMin: 120, simCorte: 60, filtros: {}, revF: 'ultima', revQtd: '20', prova: '', desemb: '', escEmb: 28, escFolga: 28, metaBordo: null, metaFolga: null, velFala: 1, baixados: {}, metaCartoes: 30, cTipo: '', statsAba: 'q' };
+const CFG_PADRAO = { metaNovas: 50, tema: 'auto', simN: 50, simMin: 120, simCorte: 60, filtros: {}, revF: 'ultima', revQtd: '20', prova: '', desemb: '', escEmb: 28, escFolga: 28, metaBordo: null, metaFolga: null, velFala: 1, baixados: {}, metaCartoes: 30, cTipo: '', statsAba: 'q', cAba: 'treino', tlB: '', tlN: '20', tlQ: 'todos' };
 
 async function carrega() {
   (await todos('q')).forEach(q => Q.set(q.id, q));
@@ -1056,7 +1056,10 @@ function falaCartao(c, virado) {
   diz(c.frente, c.lf === 'en');
   if (virado) { diz(c.verso, c.lv === 'en'); if (c.extra) diz(c.extra, false); }
 }
-const figCartao = c => c.figura ? `<div class="fig">${c.figura}</div>` : c.imagem ? `<div class="fig figimg"><img alt="" src="${c.imagem}"></div>` : '';
+const ehFoto = u => /^data:image\/(jpeg|webp)/.test(u);
+const figLado = (svg, img) => svg ? `<div class="fig">${svg}</div>` : img ? `<div class="fig figimg ${ehFoto(img) ? 'foto' : ''}"><img alt="" src="${img}"></div>` : '';
+const figCartao = c => figLado(c.figura, c.imagem), figVerso = c => figLado(c.figura_verso, c.imagem_verso);
+const temImg = c => !!(c.figura || c.imagem || c.figura_verso || c.imagem_verso);
 function telaCSessao() {
   if (!CSES) { vai('cartoes'); return; }
   if (CSES.fim) { resumoCartoes(); return; }
@@ -1073,7 +1076,7 @@ function telaCSessao() {
         ${figCartao(c)}
         <b class="fc-frente ${c.lf === 'en' ? 'en' : ''}">${txt(c.frente)}</b>
         ${!virado && c.dica ? `<small class="fc-dica">${esc(c.dica)}</small>` : ''}
-        ${virado ? `<hr><span class="fc-verso ${c.lv === 'en' ? 'en' : ''}">${txt(c.verso)}</span>${c.extra ? `<span class="fc-extra">${txt(c.extra)}</span>` : ''}${c.ref ? `<small class="fc-ref">${esc(c.ref)}</small>` : ''}` : '<small class="fc-toque">toque para ver a resposta</small>'}
+        ${virado ? `<hr>${figVerso(c)}<span class="fc-verso ${c.lv === 'en' ? 'en' : ''}">${txt(c.verso)}</span>${c.extra ? `<span class="fc-extra">${txt(c.extra)}</span>` : ''}${c.ref ? `<small class="fc-ref">${esc(c.ref)}</small>` : ''}` : '<small class="fc-toque">toque para ver a resposta</small>'}
       </div>
       ${virado ? `<p class="mut" style="text-align:center;margin:12px 0 8px;font-size:14px">Como foi lembrar?</p><div class="notas">${NOTAS.map(([rot, cl], n) => { const px = cProxima(p, n); return `<button class="nota ${cl}" data-n="${n}"><b>${rot}</b><span>${n === 0 ? 'volta hoje' : px.dias === 1 ? 'amanhã' : px.dias + ' dias'}</span></button>`; }).join('')}</div>` : '<button class="btn" id="vira" style="margin-top:14px">Mostrar resposta</button>'}
       <div class="row" style="margin-top:10px"><button class="link" id="ouve">Ouvir</button><button class="link" id="pula">Pular</button></div>`;
@@ -1120,34 +1123,56 @@ function telaCartoes() {
   const f = cFila(cFiltro()), qtd = f.rev.length + f.novos.length, d = hoje();
   const hojeN = CLOG.filter(l => diaDe(new Date(l.t)) === d).length, bs = baralhos();
   const tipos = [...new Set(cAtivos().map(c => c.tipo))];
-  view.innerHTML = `${CSES && !CSES.fim ? `<div class="card" style="border:2px solid var(--sea)"><h3>Rodada em andamento</h3><p class="mut" style="margin:4px 0 12px">${esc(CSES.tit)} · cartão ${Math.min(CSES.i + 1, CSES.ids.length)} de ${CSES.ids.length}</p>
+  const on = (s, fn) => { const e = view.querySelector(s); e && e.addEventListener('click', fn); };
+  const seg = `<div class="seg"><button class="${CFG.cAba !== 'lista' ? 'on' : ''}" data-a="treino">Treinar com cartões</button><button class="${CFG.cAba === 'lista' ? 'on' : ''}" data-a="lista">Meus cartões</button></div>`;
+  const ligaSeg = () => view.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { CFG.cAba = b.dataset.a; salvaCfg(); telaCartoes(); window.scrollTo(0, 0); }));
+  if (CFG.cAba === 'lista') {
+    view.innerHTML = `${seg}<div class="kpis"><div class="kpi"><b>${cAtivos().length}</b><span>cartões no total</span></div><div class="kpi"><b>${cAtivos().filter(temImg).length}</b><span>com imagem</span></div></div>
+      <h3 style="margin:6px 0 10px">Baralhos</h3>
+      <ul class="lista">${bs.map((b, i) => `<li class="bar-li"><span><b>${esc(b.nome)}</b><small>${b.venc} para rever · ${b.novos} novos · ${b.total} no total</small></span><button class="btn sec mini" data-b="${i}">Abrir</button></li>`).join('')}</ul>
+      <div class="stack" style="margin-top:14px"><button class="btn sec" id="imp">Importar cartões (.json)</button><button class="btn lite" id="est">Ver estatísticas dos cartões</button></div>`;
+    ligaSeg(); on('#imp', () => $('#fq').click());
+    on('#est', () => { CFG.statsAba = 'c'; salvaCfg(); vai('stats'); });
+    view.querySelectorAll('[data-b]').forEach(bt => bt.addEventListener('click', () => {
+      const b = bs[+bt.dataset.b], ft = cFila(c => c.baralho === b.nome), hj = [...ft.rev, ...ft.novos].map(c => c.id);
+      const menu = () => folha(`<h2>${esc(b.nome)}</h2><p class="mut">${b.venc} para rever · ${b.novos} novos · ${b.total} no total</p>
+        <div class="stack"><button class="btn" id="b1" ${hj.length ? '' : 'disabled'}>Treinar os de hoje (${hj.length})</button>
+        <button class="btn sec" id="b2">Treino livre com todos (${b.total})</button><button class="btn sec" id="b4">Ver os cartões (${b.total})</button><button class="btn lite" id="b3">Fechar</button></div>`, el => {
+        el.querySelector('#b1').onclick = () => { fechaFolha(); iniciaCartoes(hj, b.nome); };
+        el.querySelector('#b2').onclick = () => { fechaFolha(); iniciaCartoes(embaralha(b.ids), b.nome + ' · treino livre'); };
+        el.querySelector('#b3').onclick = fechaFolha;
+        el.querySelector('#b4').onclick = () => folha(`<h2>${esc(b.nome)}</h2><ul class="lista clista">${b.ids.map(id => { const c = C.get(id), p = CP.get(id); return `<li>${c.imagem ? `<img class="cmini ${ehFoto(c.imagem) ? 'foto' : ''}" alt="" loading="lazy" src="${c.imagem}">` : c.figura ? `<span class="cmini">${c.figura}</span>` : ''}<span><b>${txt(c.frente)}</b><small>${txt(c.verso)}</small><small class="mut">${esc(TIPOS_C[c.tipo] || c.tipo)} · ${p && p.n ? 'caixa ' + p.box : 'novo'}</small></span></li>`; }).join('')}</ul>
+          <div class="stack" style="margin-top:12px"><button class="btn sec" id="bv">Voltar</button></div>`, e2 => e2.querySelector('#bv').onclick = menu);
+      });
+      menu();
+    }));
+    return;
+  }
+  const tlBase = () => cAtivos().filter(cFiltro()).filter(c => !CFG.tlB || c.baralho === CFG.tlB).filter(c => CFG.tlQ === 'err' ? (CP.get(c.id) || {}).err > 0 : CFG.tlQ === 'img' ? temImg(c) : CFG.tlQ === 'novos' ? !cVisto(c.id) : true);
+  if (CFG.tlB && !bs.some(b => b.nome === CFG.tlB)) CFG.tlB = '';
+  const tlTot = tlBase().length, tlQt = CFG.tlN === 'todos' ? tlTot : Math.min(+CFG.tlN || 20, tlTot);
+  const op = (v, r, at) => `<option value="${esc(v)}" ${v === at ? 'selected' : ''}>${esc(r)}</option>`;
+  view.innerHTML = `${seg}${CSES && !CSES.fim ? `<div class="card" style="border:2px solid var(--sea)"><h3>Rodada em andamento</h3><p class="mut" style="margin:4px 0 12px">${esc(CSES.tit)} · cartão ${Math.min(CSES.i + 1, CSES.ids.length)} de ${CSES.ids.length}</p>
       <div class="row"><button class="btn" id="cont">Continuar</button><button class="btn sec" id="desc">Descartar</button></div></div>` : ''}
     <div class="hero"><div class="big">${qtd}</div><p>${qtd ? 'cartões para hoje' : 'Cartões em dia por hoje.'}</p>
       <div class="duo"><div><b>${f.rev.length}</b><span>revisões vencidas</span></div><div><b>${f.novos.length}</b><span>novos (meta ${+CFG.metaCartoes || 0}/dia)</span></div></div>
-      ${qtd ? '<button class="btn" id="vai">Começar a estudar</button>' : (f.novosTotal ? '<button class="btn sec" id="mais">Estudar mais 10 novos</button>' : '')}</div>
+      ${qtd ? '<button class="btn" id="vai">Treinar os de hoje</button>' : (f.novosTotal ? '<button class="btn sec" id="mais">Treinar mais 10 novos</button>' : '')}</div>
     ${tipos.length > 1 ? `<div class="chips" style="margin-bottom:14px"><button class="chip ${!CFG.cTipo ? 'on' : ''}" data-t="">Todos</button>${tipos.map(t => `<button class="chip ${CFG.cTipo === t ? 'on' : ''}" data-t="${esc(t)}">${esc(TIPOS_C[t] || t)}</button>`).join('')}</div>` : ''}
-    <div class="kpis"><div class="kpi"><b>${hojeN}</b><span>revistos hoje</span></div><div class="kpi"><b>${f.total}</b><span>cartões${CFG.cTipo ? ' deste tipo' : ' no total'}</span></div></div>
-    <h3 style="margin:6px 0 10px">Baralhos</h3>
-    <ul class="lista">${bs.map((b, i) => `<li class="bar-li"><span><b>${esc(b.nome)}</b><small>${b.venc} para rever · ${b.novos} novos · ${b.total} no total</small></span><button class="btn sec mini" data-b="${i}">Estudar</button></li>`).join('')}</ul>
-    <div class="stack" style="margin-top:14px"><button class="btn lite" id="est">Ver estatísticas dos cartões</button></div>`;
-  const on = (s, fn) => { const e = view.querySelector(s); e && e.addEventListener('click', fn); };
+    <div class="card"><h3>Treino livre</h3><p class="mut" style="margin:4px 0 12px;font-size:14px">Escolha o que quer treinar agora, sem esperar o dia da revisão.</p>
+      <label class="f"><span>Baralho</span><select id="tlb">${op('', 'Todos os baralhos', CFG.tlB)}${bs.map(b => op(b.nome, b.nome, CFG.tlB)).join('')}</select></label>
+      <label class="f"><span>Quais cartões</span><select id="tlq">${[['todos', 'Todos'], ['err', 'Só os que já errei'], ['novos', 'Só os que nunca vi'], ['img', 'Só os com imagem']].map(([v, r]) => op(v, r, CFG.tlQ)).join('')}</select></label>
+      <label class="f"><span>Quantidade</span><select id="tln">${[['10', '10'], ['20', '20'], ['30', '30'], ['50', '50'], ['todos', 'Todos']].map(([v, r]) => op(v, r, CFG.tlN)).join('')}</select></label>
+      <button class="btn" id="tlvai" ${tlQt ? '' : 'disabled'} style="margin-top:6px">${tlQt ? `Treinar agora (${tlQt})` : 'Nenhum cartão com esse filtro'}</button>
+      <p class="mut" style="font-size:13px;margin:10px 0 0">Ordem sorteada. O treino livre também conta na revisão espaçada.</p></div>
+    <div class="kpis"><div class="kpi"><b>${hojeN}</b><span>revistos hoje</span></div><div class="kpi"><b>${f.total}</b><span>cartões${CFG.cTipo ? ' deste tipo' : ' no total'}</span></div></div>`;
+  ligaSeg();
   on('#vai', () => iniciaCartoes([...f.rev.map(c => c.id), ...f.novos.map(c => c.id)], 'Cartões de hoje'));
   on('#mais', () => iniciaCartoes(cAtivos().filter(cFiltro()).filter(c => !cVisto(c.id)).sort((a, b) => (a.ord || 0) - (b.ord || 0)).slice(0, 10).map(c => c.id), 'Novos extras'));
   on('#cont', () => vai('csessao'));
   on('#desc', () => { CSES = null; salvaCSes(); telaCartoes(); });
-  on('#est', () => { CFG.statsAba = 'c'; salvaCfg(); vai('stats'); });
+  on('#tlvai', () => iniciaCartoes(embaralha(tlBase().map(c => c.id)).slice(0, tlQt), 'Treino livre'));
+  [['#tlb', 'tlB'], ['#tlq', 'tlQ'], ['#tln', 'tlN']].forEach(([sel, k]) => view.querySelector(sel).addEventListener('change', e => { const y = window.scrollY; CFG[k] = e.target.value; salvaCfg(); telaCartoes(); window.scrollTo(0, y); }));
   view.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => { CFG.cTipo = c.dataset.t; salvaCfg(); telaCartoes(); }));
-  view.querySelectorAll('[data-b]').forEach(bt => bt.addEventListener('click', () => {
-    const b = bs[+bt.dataset.b], ft = cFila(c => c.baralho === b.nome), hj = [...ft.rev, ...ft.novos].map(c => c.id);
-    folha(`<h2>${esc(b.nome)}</h2><p class="mut">${b.venc} para rever · ${b.novos} novos · ${b.total} no total</p>
-      <div class="stack"><button class="btn" id="b1" ${hj.length ? '' : 'disabled'}>Os de hoje deste baralho (${hj.length})</button>
-      <button class="btn sec" id="b2">Treino livre com todos (${b.total})</button><button class="btn sec" id="b3">Fechar</button></div>
-      <p class="mut" style="font-size:14px;margin:12px 0 0">O treino livre também conta na revisão espaçada.</p>`, el => {
-      el.querySelector('#b1').onclick = () => { fechaFolha(); iniciaCartoes(hj, b.nome); };
-      el.querySelector('#b2').onclick = () => { fechaFolha(); iniciaCartoes(embaralha(b.ids), b.nome + ' · treino livre'); };
-      el.querySelector('#b3').onclick = fechaFolha;
-    });
-  }));
 }
 function telaStatsCartoes() {
   const L = CLOG.filter(l => C.has(l.id)), at = cAtivos(), d = hoje();
@@ -1189,8 +1214,9 @@ function importaCartoes(lista, dados, nome, erros, lote) {
       id: raw.id.trim(), baralho: String(raw.baralho || dados.baralho || nome.replace(/\.json$/i, '')), materia: String(raw.materia || dados.materia || ''),
       fonte: String(raw.fonte || dados.fonte || ''), topico: raw.topico ? String(raw.topico) : '', tipo: String(raw.tipo || 'fato'),
       frente: String(raw.frente), verso: String(raw.verso), extra: raw.extra ? String(raw.extra) : '', ref: raw.ref ? String(raw.ref) : '', dica: raw.dica ? String(raw.dica) : '',
-      lf: raw.lf === 'en' ? 'en' : 'pt', lv: raw.lv === 'en' ? 'en' : 'pt', figura: limpaSVG(raw.figura),
-      imagem: typeof raw.imagem === 'string' && IMG.test(raw.imagem) ? raw.imagem : '', ativa: raw.ativa !== false,
+      lf: raw.lf === 'en' ? 'en' : 'pt', lv: raw.lv === 'en' ? 'en' : 'pt', figura: limpaSVG(raw.figura), figura_verso: limpaSVG(raw.figura_verso),
+      imagem: typeof raw.imagem === 'string' && IMG.test(raw.imagem) ? raw.imagem : '',
+      imagem_verso: typeof raw.imagem_verso === 'string' && IMG.test(raw.imagem_verso) ? raw.imagem_verso : '', ativa: raw.ativa !== false,
       ord: velho ? velho.ord : ++ord, arquivo: nome, imp: Date.now()
     };
     if (velho) atual++; else novos++;
@@ -1203,8 +1229,8 @@ function importaCartoes(lista, dados, nome, erros, lote) {
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', aplicaTema);
 view.addEventListener('click', e => {
   const f = e.target.closest('.fig'); if (!f || e.target.closest('button,summary,a')) return;
-  const svg = f.querySelector('svg'); if (!svg) return;
-  folha(`<div class="fig zoom">${svg.outerHTML}</div><p class="mut" style="text-align:center;font-size:14px;margin:6px 0 12px">Gire o iPhone para ver ainda maior.</p><button class="btn sec" id="fz">Fechar</button>`, el => el.querySelector('#fz').onclick = fechaFolha);
+  const svg = f.querySelector('svg') || f.querySelector('img'); if (!svg) return;
+  folha(`<div class="${f.className} zoom">${svg.outerHTML}</div><p class="mut" style="text-align:center;font-size:14px;margin:6px 0 12px">Gire o iPhone para ver ainda maior.</p><button class="btn sec" id="fz">Fechar</button>`, el => el.querySelector('#fz').onclick = fechaFolha);
 });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && VIEW === 'hoje' && !document.body.classList.contains('foco')) telaHoje(); });
 (async () => {
