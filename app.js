@@ -2,7 +2,7 @@
    Dados ficam no aparelho (IndexedDB). Formato dos arquivos: ver FORMATO.md. */
 'use strict';
 {
-const VERSAO = '1.4.0';
+const VERSAO = '1.4.1';
 const INTERVALOS = [1, 3, 7, 15, 30];           // dias por caixa (Leitner)
 const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 const LETRAS = 'ABCDE';
@@ -374,11 +374,13 @@ function barra(rot, ok, n, extra) {
 function telaHoje() {
   cabecalho('Hoje');
   const total = ativas().length;
+  const blocoC = `${C.size ? (() => { const fc = cFila(); const n = fc.rev.length + fc.novos.length; return `<div class="card"><h3>Cartões: ${n ? plural(n, 'para hoje', 'para hoje') : 'em dia'}</h3><p class="mut" style="margin:4px 0 12px">${fc.rev.length} para rever · ${fc.novos.length} novos</p><button class="btn sec" id="irc">${n ? 'Estudar cartões' : 'Abrir a aba Cartões'}</button></div>`; })() : ''}`;
+  const ligaC = () => { const e = view.querySelector('#irc'); e && e.addEventListener('click', () => { const fc = cFila(), ids = [...fc.rev, ...fc.novos].map(c => c.id); ids.length ? iniciaCartoes(ids, 'Cartões de hoje') : vai('cartoes'); }); };
   if (!total) {
     view.innerHTML = `<div class="hero"><h2>Bem-vindo ao Banco Prático</h2><p>Seu banco ainda está vazio. Importe um arquivo .json de questões gerado pelo Claude para começar.</p>
       <div class="stack" style="margin-top:16px">${REMOTO_OK ? `<button class="btn" id="busq0">Buscar questões novas${NOVOS_REMOTOS.length ? ' (' + plural(NOVOS_REMOTOS.length, 'lote', 'lotes') + ')' : ''}</button>` : ''}<button class="btn ${REMOTO_OK ? 'sec' : ''}" id="imp">Importar questões ou cartões (.json)</button></div></div>
-      <div class="card"><h3>Como funciona</h3><p class="mut" style="margin:0">1. Peça um lote de questões ao Claude.<br>2. Salve o arquivo .json no app Arquivos (Drive ou iCloud).<br>3. Toque em Importar e escolha o arquivo.<br>Tudo funciona offline depois disso.</p></div>`;
-    view.querySelector('#imp').onclick = () => $('#fq').click();
+      <div class="card"><h3>Como funciona</h3><p class="mut" style="margin:0">1. Peça um lote de questões ao Claude.<br>2. Salve o arquivo .json no app Arquivos (Drive ou iCloud).<br>3. Toque em Importar e escolha o arquivo.<br>Tudo funciona offline depois disso.</p></div>${blocoC}`;
+    view.querySelector('#imp').onclick = () => $('#fq').click(); ligaC();
     const b0 = view.querySelector('#busq0'); if (b0) b0.onclick = () => buscaNovas(false);
     return;
   }
@@ -399,7 +401,7 @@ function telaHoje() {
     <div class="hero"><div class="big">${qtd}</div><p>${qtd ? 'questões para hoje' : 'Tudo em dia por hoje.'}</p>
       <div class="duo"><div><b>${f.rev.length}</b><span>revisões vencidas</span></div><div><b>${f.novas.length}</b><span>novas (meta ${metaHoje()}/dia${esc_ ? (esc_.bordo ? ' a bordo' : ' de folga') : ''})</span></div></div>
       ${qtd ? '<button class="btn" id="vai">Começar</button>' : (f.novasTotal ? '<button class="btn sec" id="mais">Fazer mais 20 novas</button>' : '')}</div>
-    ${C.size ? (() => { const fc = cFila(); const n = fc.rev.length + fc.novos.length; return `<div class="card"><h3>Cartões: ${n ? plural(n, 'para hoje', 'para hoje') : 'em dia'}</h3><p class="mut" style="margin:4px 0 ${n ? 12 : 0}px">${fc.rev.length} para rever · ${fc.novos.length} novos</p>${n ? '<button class="btn sec" id="irc">Revisar cartões</button>' : ''}</div>`; })() : ''}
+    ${blocoC}
     <div class="kpis"><div class="kpi"><b>${feitasHoje}</b><span>respondidas hoje</span></div><div class="kpi"><b>${semana.length ? pct(okSem, semana.length) + '%' : '–'}</b><span>acerto em 7 dias</span></div>
       <div class="kpi"><b>${total}</b><span>questões no banco</span></div><div class="kpi"><b>${f.novasTotal}</b><span>ainda não vistas</span></div></div>
     ${CONT.length ? `<div class="card"><h3>${plural(CONT.length, 'contestação pendente', 'contestações pendentes')}</h3><p class="mut" style="margin:0 0 8px">Exporte em Banco e mande para o Claude corrigir.</p><button class="link" id="irb">Ir para Banco</button></div>` : ''}`;
@@ -409,7 +411,7 @@ function telaHoje() {
   on('#cont', () => vai('sessao'));
   on('#desc', () => confirma('Descartar a sessão?', 'As respostas já dadas continuam registradas no seu desempenho.', 'Descartar', () => { SES = null; salvaSes(); vai('hoje'); }, true));
   on('#irb', () => vai('banco'));
-  on('#irc', () => vai('cartoes'));
+  ligaC();
   on('#baixa', () => buscaNovas(false));
 }
 
@@ -949,7 +951,10 @@ async function importaQuestoes(files) {
   if (desat) msg.push(`${plural(desat, 'desativada', 'desativadas')}`);
   folha(`<h2>Importação concluída</h2><p style="font-size:18px">${msg.join(' · ')}</p>
     ${erros.length ? `<div class="card"><h3>${plural(erros.length, 'problema', 'problemas')}</h3><p class="mut" style="font-size:14px;margin:0">${erros.slice(0, 30).map(esc).join('<br>')}${erros.length > 30 ? '<br>…' : ''}</p></div>` : ''}
-    <button class="btn" id="ok">OK</button>`, el => el.querySelector('#ok').onclick = () => { fechaFolha(); vai(VIEW === 'sessao' ? 'hoje' : VIEW); });
+    <div class="stack">${loteC.length ? '<button class="btn" id="jogar">Estudar os cartões agora</button>' : ''}<button class="btn ${loteC.length ? 'sec' : ''}" id="ok">OK</button></div>`, el => {
+    el.querySelector('#ok').onclick = () => { fechaFolha(); vai(loteC.length && !lote.length ? 'cartoes' : VIEW === 'sessao' || VIEW === 'csessao' ? 'hoje' : VIEW); };
+    const j = el.querySelector('#jogar'); if (j) j.onclick = () => { fechaFolha(); const f = cFila(c => loteC.some(x => x.id === c.id)); const ids = [...f.rev, ...f.novos].map(c => c.id); ids.length ? iniciaCartoes(ids, 'Cartões novos') : vai('cartoes'); };
+  });
 }
 $('#fq').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) importaQuestoes(f); });
 
@@ -1119,7 +1124,7 @@ function telaCartoes() {
       <div class="row"><button class="btn" id="cont">Continuar</button><button class="btn sec" id="desc">Descartar</button></div></div>` : ''}
     <div class="hero"><div class="big">${qtd}</div><p>${qtd ? 'cartões para hoje' : 'Cartões em dia por hoje.'}</p>
       <div class="duo"><div><b>${f.rev.length}</b><span>revisões vencidas</span></div><div><b>${f.novos.length}</b><span>novos (meta ${+CFG.metaCartoes || 0}/dia)</span></div></div>
-      ${qtd ? '<button class="btn" id="vai">Começar</button>' : (f.novosTotal ? '<button class="btn sec" id="mais">Ver mais 10 novos</button>' : '')}</div>
+      ${qtd ? '<button class="btn" id="vai">Começar a estudar</button>' : (f.novosTotal ? '<button class="btn sec" id="mais">Estudar mais 10 novos</button>' : '')}</div>
     ${tipos.length > 1 ? `<div class="chips" style="margin-bottom:14px"><button class="chip ${!CFG.cTipo ? 'on' : ''}" data-t="">Todos</button>${tipos.map(t => `<button class="chip ${CFG.cTipo === t ? 'on' : ''}" data-t="${esc(t)}">${esc(TIPOS_C[t] || t)}</button>`).join('')}</div>` : ''}
     <div class="kpis"><div class="kpi"><b>${hojeN}</b><span>revistos hoje</span></div><div class="kpi"><b>${f.total}</b><span>cartões${CFG.cTipo ? ' deste tipo' : ' no total'}</span></div></div>
     <h3 style="margin:6px 0 10px">Baralhos</h3>
