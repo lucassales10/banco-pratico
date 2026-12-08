@@ -2,7 +2,7 @@
    Dados ficam no aparelho (IndexedDB). Formato dos arquivos: ver FORMATO.md. */
 'use strict';
 {
-const VERSAO = '1.5.0';
+const VERSAO = '1.5.1';
 const INTERVALOS = [1, 3, 7, 15, 30];           // dias por caixa (Leitner)
 const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 const LETRAS = 'ABCDE';
@@ -1008,7 +1008,9 @@ const C = new Map();     // id -> cartão
 const CP = new Map();    // id -> progresso do cartão
 let CLOG = [];           // [{t,id,n,ms}]  n: 0 errei · 1 difícil · 2 bom · 3 fácil
 let CSES = null;         // sessão de cartões em andamento
-const TIPOS_C = { termo: 'Termos PT ↔ EN', fato: 'Números e regras', situacao: 'Situações com desenho' };
+// dois tipos de cartão: Inglês (tradução PT ↔ EN) e Conteúdo (regras, definições, situações — com ou sem imagem)
+const TIPOS_C = { ingles: 'Inglês (tradução)', conteudo: 'Conteúdo' };
+const cTipoDe = c => /^(termo|ingles|traducao)$/.test(c.tipo) ? 'ingles' : 'conteudo';
 const NOTAS = [['Errei', 'no'], ['Difícil', 'dif'], ['Bom', 'bom'], ['Fácil', 'fac']];
 const salvaCSes = () => metaGrava('csessao', CSES);
 const cAtivos = () => [...C.values()].filter(c => c.ativa !== false);
@@ -1078,7 +1080,7 @@ function telaCSessao() {
   const desenha = () => {
     view.innerHTML = `<div class="prog"><b style="width:${pct(CSES.i, CSES.ids.length)}%"></b></div>
       <div class="fc ${virado ? 'virado' : ''}" id="fc" role="button" tabindex="0">
-        <span class="fc-meta">${esc(TIPOS_C[c.tipo] || c.tipo)}${c.topico ? ' · ' + esc(c.topico) : ''}${p && p.n ? ' · caixa ' + p.box : ' · novo'}</span>
+        <span class="fc-meta">${TIPOS_C[cTipoDe(c)]}${c.topico ? ' · ' + esc(c.topico) : ''}${p && p.n ? ' · caixa ' + p.box : ' · novo'}</span>
         ${figCartao(c)}
         <b class="fc-frente ${c.lf === 'en' ? 'en' : ''}">${txt(c.frente)}</b>
         ${!virado && c.dica ? `<small class="fc-dica">${esc(c.dica)}</small>` : ''}
@@ -1131,7 +1133,7 @@ function telaCartoes() {
   }
   const d = hoje();
   const hojeN = CLOG.filter(l => diaDe(new Date(l.t)) === d).length, bs = baralhos();
-  const tipos = [...new Set(cAtivos().map(c => c.tipo))];
+  const tipos = ['ingles', 'conteudo'].filter(t => cAtivos().some(c => cTipoDe(c) === t));
   const on = (s, fn) => { const e = view.querySelector(s); e && e.addEventListener('click', fn); };
   const seg = `<div class="seg"><button class="${CFG.cAba !== 'lista' ? 'on' : ''}" data-a="treino">Treinar com cartões</button><button class="${CFG.cAba === 'lista' ? 'on' : ''}" data-a="lista">Meus cartões</button></div>`;
   const ligaSeg = () => view.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { CFG.cAba = b.dataset.a; salvaCfg(); telaCartoes(); window.scrollTo(0, 0); }));
@@ -1150,7 +1152,7 @@ function telaCartoes() {
         el.querySelector('#b1').onclick = () => { fechaFolha(); iniciaCartoes(hj, b.nome); };
         el.querySelector('#b2').onclick = () => { fechaFolha(); iniciaCartoes(embaralha(b.ids), b.nome + ' · treino livre'); };
         el.querySelector('#b3').onclick = fechaFolha;
-        el.querySelector('#b4').onclick = () => folha(`<h2>${esc(b.nome)}</h2><ul class="lista clista">${b.ids.map(id => { const c = C.get(id), p = CP.get(id); return `<li>${c.imagem ? `<img class="cmini ${ehFoto(c.imagem) ? 'foto' : ''}" alt="" loading="lazy" src="${c.imagem}">` : c.figura ? `<span class="cmini">${c.figura}</span>` : ''}<span><b>${txt(c.frente)}</b><small>${txt(c.verso)}</small><small class="mut">${esc(TIPOS_C[c.tipo] || c.tipo)} · ${p && p.n ? 'caixa ' + p.box : 'novo'}</small></span></li>`; }).join('')}</ul>
+        el.querySelector('#b4').onclick = () => folha(`<h2>${esc(b.nome)}</h2><ul class="lista clista">${b.ids.map(id => { const c = C.get(id), p = CP.get(id); return `<li>${c.imagem ? `<img class="cmini ${ehFoto(c.imagem) ? 'foto' : ''}" alt="" loading="lazy" src="${c.imagem}">` : c.figura ? `<span class="cmini">${c.figura}</span>` : ''}<span><b>${txt(c.frente)}</b><small>${txt(c.verso)}</small><small class="mut">${TIPOS_C[cTipoDe(c)]} · ${p && p.n ? 'caixa ' + p.box : 'novo'}</small></span></li>`; }).join('')}</ul>
           <div class="stack" style="margin-top:12px"><button class="btn sec" id="bv">Voltar</button></div>`, e2 => e2.querySelector('#bv').onclick = menu);
       });
       menu();
@@ -1162,7 +1164,7 @@ function telaCartoes() {
   if (CFG.tlT && !tipos.includes(CFG.tlT)) CFG.tlT = '';
   const esc_ = CFG.tlModo === 'esc';
   const daQual = c => CFG.tlQ === 'err' ? (CP.get(c.id) || {}).err > 0 : CFG.tlQ === 'novos' ? !cVisto(c.id) : CFG.tlQ === 'img' ? temImg(c) : true;
-  const tlFiltro = () => cAtivos().filter(c => (!CFG.tlBs.length || CFG.tlBs.includes(c.baralho)) && (!CFG.tlT || c.tipo === CFG.tlT));
+  const tlFiltro = () => cAtivos().filter(c => (!CFG.tlBs.length || CFG.tlBs.includes(c.baralho)) && (!CFG.tlT || cTipoDe(c) === CFG.tlT));
   const marc = [...TL_SEL].filter(id => C.has(id));
   const pool = !esc_ ? cAtivos() : marc.length ? marc.map(id => C.get(id)) : tlFiltro().filter(daQual);
   const tlQt = CFG.tlN === 'todos' || (esc_ && marc.length) ? pool.length : Math.min(+CFG.tlN || 20, pool.length);
@@ -1242,7 +1244,7 @@ function telaStatsCartoes() {
     <div class="card"><h3>Evolução semanal</h3><p class="mut" style="margin:0;font-size:14px">% lembrados (altura = quantidade revista)</p>
       <div class="cols">${sem.map(s => `<div><b>${s.n ? pct(s.ok, s.n) + '%' : ''}</b><i class="${s.n ? '' : 'vz'}" style="height:${Math.max(2, s.n / mxS * 100)}px"></i><span>${s.rot}</span></div>`).join('')}</div></div>
     <div class="card"><h3>Por baralho</h3><div class="bars">${agr(c => c.baralho).map(([k, v]) => barra(k, v.ok, v.n)).join('')}</div></div>
-    <div class="card"><h3>Por tipo de cartão</h3><div class="bars">${agr(c => TIPOS_C[c.tipo] || c.tipo).map(([k, v]) => barra(k, v.ok, v.n)).join('')}</div></div>
+    <div class="card"><h3>Por tipo de cartão</h3><div class="bars">${agr(c => TIPOS_C[cTipoDe(c)]).map(([k, v]) => barra(k, v.ok, v.n)).join('')}</div></div>
     ${piores.length ? `<div class="card"><h3>Os que você mais erra</h3><ul class="lista">${piores.map(c => { const p = CP.get(c.id); return `<li><b>${txt(c.frente)}</b><small>${txt(c.verso)} · ${p.err} erro(s) em ${p.n}</small></li>`; }).join('')}</ul>
       <button class="btn" id="treina" style="margin-top:12px">Treinar estes ${piores.length}</button></div>` : ''}`;
   const t = view.querySelector('#treina'); t && t.addEventListener('click', () => iniciaCartoes(embaralha(piores.map(c => c.id)), 'Mais errados'));

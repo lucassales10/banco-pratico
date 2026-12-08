@@ -123,7 +123,7 @@ Arquivo `FONTE_capNN_cartoes.json`, importado pelo mesmo botão das questões (u
 | Campo | Obrig. | Regra |
 |---|---|---|
 | `id` | sim | Único e estável (reimportar atualiza o texto e mantém o histórico). |
-| `tipo` | sim | `termo`, `fato` ou `situacao` (vira filtro e estatística por tipo). |
+| `tipo` | sim | `ingles` (tradução PT ↔ EN) ou `conteudo` (o que diz a regra, definição, situação; com ou sem imagem). Os antigos `termo` contam como Inglês; `fato` e `situacao`, como Conteúdo. |
 | `frente`, `verso` | sim | Uma ideia por cartão; frente respondível de cabeça. |
 | `extra` | opcional | Definição ou complemento mostrado depois do verso. |
 | `ref` | opcional | Fonte (regra, capítulo, página). |
