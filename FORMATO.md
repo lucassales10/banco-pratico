@@ -99,3 +99,38 @@ Os lotes ficam em `questoes/` e são listados em `questoes/indice.json`:
 ```
 
 O app baixa os arquivos cuja `versao` ainda não baixou. Para mandar uma correção de um lote, troque o arquivo e aumente a `versao` (as questões com o mesmo `id` são atualizadas, o histórico fica).
+
+## Cartões (aba Cartões do app, a partir da versão 1.4)
+
+Arquivo `FONTE_capNN_cartoes.json`, importado pelo mesmo botão das questões (um arquivo pode trazer `questoes` e `cartoes`):
+
+```json
+{
+  "tipo": "cartoes-banco-pratico",
+  "baralho": "Crenshaw – Cap. 2 – Forças que agem sobre o navio",
+  "materia": "Manobra", "fonte": "Crenshaw", "gerado": "2026-12-08",
+  "cartoes": [
+    {"id": "CRE-C02-K4f0561-pe", "tipo": "termo", "frente": "ângulo de ataque", "verso": "angle of attack",
+     "extra": "definição curta do livro", "dica": "em inglês?", "lf": "pt", "lv": "en", "topico": "Cap. 2 – Forças"},
+    {"id": "CRE-C02-K91ab03", "tipo": "fato", "frente": "Razão vento × corrente para a mesma pressão?", "verso": "30 : 1",
+     "ref": "Crenshaw, Cap. 2 — Wind"},
+    {"id": "CRE-C02-K7c7f58", "tipo": "situacao", "frente": "Para onde vai a popa?", "verso": "Para BE — …",
+     "ref": "…", "imagem": "data:image/png;base64,…"}
+  ]
+}
+```
+
+| Campo | Obrig. | Regra |
+|---|---|---|
+| `id` | sim | Único e estável (reimportar atualiza o texto e mantém o histórico). |
+| `tipo` | sim | `termo`, `fato` ou `situacao` (vira filtro e estatística por tipo). |
+| `frente`, `verso` | sim | Uma ideia por cartão; frente respondível de cabeça. |
+| `extra` | opcional | Definição ou complemento mostrado depois do verso. |
+| `ref` | opcional | Fonte (regra, capítulo, página). |
+| `dica` | opcional | Pista pequena sob a frente ("em inglês?"). |
+| `lf`, `lv` | opcional | Idioma da frente e do verso (`pt` padrão, `en`) — usado pelo botão Ouvir. |
+| `figura` / `imagem` | opcional | SVG com as classes do app, ou PNG/JPEG em `data:image/…;base64,…`. O desenho mostra os dados, nunca a resposta. |
+| `baralho`, `materia`, `fonte`, `topico` | opcional | Por cartão; se faltar, vale o do arquivo. |
+| `ativa` | opcional | `false` tira o cartão dos estudos sem apagar o histórico. |
+
+Avaliação no app: Errei (volta na mesma rodada e vai para a caixa 1) · Difícil (fica na caixa) · Bom (sobe uma) · Fácil (sobe duas); caixas de 1, 3, 7, 15 e 30 dias. O progresso dos cartões vai junto no arquivo de progresso exportado.

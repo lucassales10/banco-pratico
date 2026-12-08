@@ -2,7 +2,7 @@
    Dados ficam no aparelho (IndexedDB). Formato dos arquivos: ver FORMATO.md. */
 'use strict';
 {
-const VERSAO = '1.3.4';
+const VERSAO = '1.4.0';
 const INTERVALOS = [1, 3, 7, 15, 30];           // dias por caixa (Leitner)
 const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 const LETRAS = 'ABCDE';
@@ -45,14 +45,18 @@ const plural = (n, s, p) => n + ' ' + (n === 1 ? s : p);
 /* ---------- banco local (IndexedDB) ---------- */
 let db;
 const abreDB = () => new Promise((ok, erro) => {
-  const r = indexedDB.open('banco-pratico', 1);
+  const r = indexedDB.open('banco-pratico', 2);
   r.onupgradeneeded = () => {
-    const d = r.result;
-    d.createObjectStore('q', { keyPath: 'id' });       // questões
-    d.createObjectStore('p', { keyPath: 'id' });       // progresso por questão
-    d.createObjectStore('log', { autoIncrement: true });// cada resposta
-    d.createObjectStore('meta');                       // configurações, sessão, etc.
+    const d = r.result, tem = n => d.objectStoreNames.contains(n);
+    if (!tem('q')) d.createObjectStore('q', { keyPath: 'id' });        // questões
+    if (!tem('p')) d.createObjectStore('p', { keyPath: 'id' });        // progresso por questão
+    if (!tem('log')) d.createObjectStore('log', { autoIncrement: true });// cada resposta
+    if (!tem('meta')) d.createObjectStore('meta');                     // configurações, sessão, etc.
+    if (!tem('c')) d.createObjectStore('c', { keyPath: 'id' });        // cartões (v2)
+    if (!tem('cp')) d.createObjectStore('cp', { keyPath: 'id' });      // progresso por cartão
+    if (!tem('clog')) d.createObjectStore('clog', { autoIncrement: true }); // cada revisão de cartão
   };
+  r.onblocked = () => erro(new Error('Feche as outras abas do Banco Prático e abra de novo.'));
   r.onsuccess = () => { db = r.result; ok(); };
   r.onerror = () => erro(r.error);
 });
@@ -82,7 +86,7 @@ const PEGC = new Map();  // cache: id -> tipos de pegadinha
 let VIEW = 'hoje';
 let relogio = null;
 
-const CFG_PADRAO = { metaNovas: 50, tema: 'auto', simN: 50, simMin: 120, simCorte: 60, filtros: {}, revF: 'ultima', revQtd: '20', prova: '', desemb: '', escEmb: 28, escFolga: 28, metaBordo: null, metaFolga: null, velFala: 1, baixados: {} };
+const CFG_PADRAO = { metaNovas: 50, tema: 'auto', simN: 50, simMin: 120, simCorte: 60, filtros: {}, revF: 'ultima', revQtd: '20', prova: '', desemb: '', escEmb: 28, escFolga: 28, metaBordo: null, metaFolga: null, velFala: 1, baixados: {}, metaCartoes: 30, cTipo: '', statsAba: 'q' };
 
 async function carrega() {
   (await todos('q')).forEach(q => Q.set(q.id, q));
@@ -93,6 +97,10 @@ async function carrega() {
   SIMS = await metaLe('sims', []);
   SES = await metaLe('sessao', null);
   MARC = new Set(await metaLe('marc', []));
+  (await todos('c')).forEach(c => C.set(c.id, c));
+  (await todos('cp')).forEach(p => CP.set(p.id, p));
+  CLOG = await todos('clog');
+  CSES = await metaLe('csessao', null);
 }
 const salvaCfg = () => metaGrava('cfg', CFG);
 const salvaSes = () => metaGrava('sessao', SES);
@@ -127,10 +135,11 @@ function cabecalho(titulo, foco) {
 }
 function vai(v) {
   VIEW = v; clearInterval(relogio); relogio = null; window.scrollTo(0, 0); calaFala();
-  ({ hoje: telaHoje, estudar: telaEstudar, revisao: telaRevisao, simulado: telaSimulado, stats: telaStats, banco: telaBanco, sessao: telaSessao })[v]();
+  ({ hoje: telaHoje, estudar: telaEstudar, revisao: telaRevisao, simulado: telaSimulado, stats: telaStats, banco: telaBanco, sessao: telaSessao, cartoes: telaCartoes, csessao: telaCSessao })[v]();
 }
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) vai(b.dataset.v); });
 $('#voltar').addEventListener('click', () => {
+  if (VIEW === 'csessao') { if (CSES && CSES.fim) { CSES = null; salvaCSes(); } else toast('Rodada salva. Continue pela aba Cartões.'); vai('cartoes'); return; }
   if (SES && SES.fim) { SES = null; salvaSes(); vai('hoje'); return; }
   if (SES && SES.modo === 'simulado') {
     confirma('Sair do simulado?', 'O simulado fica salvo e o tempo continua correndo. Você pode continuar pela tela Hoje.', 'Sair', () => vai('hoje'));
@@ -367,7 +376,7 @@ function telaHoje() {
   const total = ativas().length;
   if (!total) {
     view.innerHTML = `<div class="hero"><h2>Bem-vindo ao Banco Prático</h2><p>Seu banco ainda está vazio. Importe um arquivo .json de questões gerado pelo Claude para começar.</p>
-      <div class="stack" style="margin-top:16px">${REMOTO_OK ? `<button class="btn" id="busq0">Buscar questões novas${NOVOS_REMOTOS.length ? ' (' + plural(NOVOS_REMOTOS.length, 'lote', 'lotes') + ')' : ''}</button>` : ''}<button class="btn ${REMOTO_OK ? 'sec' : ''}" id="imp">Importar questões (.json)</button></div></div>
+      <div class="stack" style="margin-top:16px">${REMOTO_OK ? `<button class="btn" id="busq0">Buscar questões novas${NOVOS_REMOTOS.length ? ' (' + plural(NOVOS_REMOTOS.length, 'lote', 'lotes') + ')' : ''}</button>` : ''}<button class="btn ${REMOTO_OK ? 'sec' : ''}" id="imp">Importar questões ou cartões (.json)</button></div></div>
       <div class="card"><h3>Como funciona</h3><p class="mut" style="margin:0">1. Peça um lote de questões ao Claude.<br>2. Salve o arquivo .json no app Arquivos (Drive ou iCloud).<br>3. Toque em Importar e escolha o arquivo.<br>Tudo funciona offline depois disso.</p></div>`;
     view.querySelector('#imp').onclick = () => $('#fq').click();
     const b0 = view.querySelector('#busq0'); if (b0) b0.onclick = () => buscaNovas(false);
@@ -390,6 +399,7 @@ function telaHoje() {
     <div class="hero"><div class="big">${qtd}</div><p>${qtd ? 'questões para hoje' : 'Tudo em dia por hoje.'}</p>
       <div class="duo"><div><b>${f.rev.length}</b><span>revisões vencidas</span></div><div><b>${f.novas.length}</b><span>novas (meta ${metaHoje()}/dia${esc_ ? (esc_.bordo ? ' a bordo' : ' de folga') : ''})</span></div></div>
       ${qtd ? '<button class="btn" id="vai">Começar</button>' : (f.novasTotal ? '<button class="btn sec" id="mais">Fazer mais 20 novas</button>' : '')}</div>
+    ${C.size ? (() => { const fc = cFila(); const n = fc.rev.length + fc.novos.length; return `<div class="card"><h3>Cartões: ${n ? plural(n, 'para hoje', 'para hoje') : 'em dia'}</h3><p class="mut" style="margin:4px 0 ${n ? 12 : 0}px">${fc.rev.length} para rever · ${fc.novos.length} novos</p>${n ? '<button class="btn sec" id="irc">Revisar cartões</button>' : ''}</div>`; })() : ''}
     <div class="kpis"><div class="kpi"><b>${feitasHoje}</b><span>respondidas hoje</span></div><div class="kpi"><b>${semana.length ? pct(okSem, semana.length) + '%' : '–'}</b><span>acerto em 7 dias</span></div>
       <div class="kpi"><b>${total}</b><span>questões no banco</span></div><div class="kpi"><b>${f.novasTotal}</b><span>ainda não vistas</span></div></div>
     ${CONT.length ? `<div class="card"><h3>${plural(CONT.length, 'contestação pendente', 'contestações pendentes')}</h3><p class="mut" style="margin:0 0 8px">Exporte em Banco e mande para o Claude corrigir.</p><button class="link" id="irb">Ir para Banco</button></div>` : ''}`;
@@ -399,6 +409,7 @@ function telaHoje() {
   on('#cont', () => vai('sessao'));
   on('#desc', () => confirma('Descartar a sessão?', 'As respostas já dadas continuam registradas no seu desempenho.', 'Descartar', () => { SES = null; salvaSes(); vai('hoje'); }, true));
   on('#irb', () => vai('banco'));
+  on('#irc', () => vai('cartoes'));
   on('#baixa', () => buscaNovas(false));
 }
 
@@ -707,6 +718,13 @@ function telaRevisao() {
 /* ---------- tela Estatísticas ---------- */
 function telaStats() {
   cabecalho('Estatísticas');
+  const aba = CFG.statsAba === 'c' ? 'c' : 'q';
+  if (aba === 'c') telaStatsCartoes(); else telaStatsQ();
+  view.insertAdjacentHTML('afterbegin', `<div class="seg"><button data-a="q" class="${aba === 'q' ? 'on' : ''}">Questões</button><button data-a="c" class="${aba === 'c' ? 'on' : ''}">Cartões</button></div>`);
+  view.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { CFG.statsAba = b.dataset.a; salvaCfg(); telaStats(); }));
+}
+function telaStatsQ() {
+  cabecalho('Estatísticas');
   const at = ativas();
   const L = LOG.filter(l => Q.has(l.id));
   if (!L.length) { view.innerHTML = '<p class="vazio">Responda algumas questões para ver suas estatísticas aqui.</p>'; return; }
@@ -821,7 +839,8 @@ function telaBanco() {
   view.innerHTML = `<div class="card"><h3>Questões</h3>
       ${Object.keys(fontes).length ? `<div class="bars" style="margin-bottom:12px">${Object.entries(fontes).sort().map(([k, n]) => `<div class="bar"><span>${esc(k)}</span><span class="v">${n}</span></div>`).join('')}</div>` : '<p class="mut">Nenhuma questão ainda.</p>'}
       ${inat ? `<p class="mut" style="font-size:14px">${plural(inat, 'questão desativada', 'questões desativadas')} (fora dos estudos, histórico mantido).</p>` : ''}
-      <div class="stack">${REMOTO_OK ? '<button class="btn" id="busq">Buscar questões novas</button>' : ''}<button class="btn ${REMOTO_OK ? 'sec' : ''}" id="impq">Importar questões (.json)</button><button class="btn sec" id="indice" ${Q.size ? '' : 'disabled'}>Exportar índice para o Claude</button></div></div>
+      <div class="stack">${REMOTO_OK ? '<button class="btn" id="busq">Buscar questões novas</button>' : ''}<button class="btn ${REMOTO_OK ? 'sec' : ''}" id="impq">Importar questões ou cartões (.json)</button><button class="btn sec" id="indice" ${Q.size ? '' : 'disabled'}>Exportar índice para o Claude</button></div></div>
+    ${C.size ? `<div class="card"><h3>Cartões</h3><div class="bars">${baralhos().map(b => `<div class="bar"><span>${esc(b.nome)}</span><span class="v">${b.total}</span></div>`).join('')}</div></div>` : ''}
     <div class="card"><h3>Progresso entre aparelhos</h3><p class="mut" style="margin:0 0 12px;font-size:15px">Exporte para a pasta do Drive e importe no outro aparelho. Em conflito, vale o registro mais recente de cada questão.</p>
       <div class="row"><button class="btn sec" id="expp">Exportar</button><button class="btn sec" id="impp">Importar</button></div></div>
     <div class="card"><h3>Contestações</h3><p class="mut" style="margin:0 0 12px;font-size:15px">${CONT.length ? plural(CONT.length, 'contestação salva', 'contestações salvas') + '. Exporte e mande para o Claude corrigir as questões.' : 'Nenhuma contestação. Use o botão Contestar depois de responder uma questão.'}</p>
@@ -839,8 +858,9 @@ function telaBanco() {
     <div class="card"><h3>Ajustes</h3>
       <label class="f"><span>Tema</span><select id="tema">${[['auto', 'Automático (segue o iPhone)'], ['light', 'Claro'], ['dark', 'Escuro'], ['red', 'Noturno vermelho (passadiço)']].map(([k, v]) => `<option value="${k}" ${CFG.tema === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
       <label class="f"><span>Meta de questões novas por dia (sem escala)</span><input type="number" id="meta" min="0" max="1000" value="${CFG.metaNovas}" inputmode="numeric"></label>
+      <label class="f"><span>Meta de cartões novos por dia</span><input type="number" id="metac" min="0" max="1000" value="${+CFG.metaCartoes || 0}" inputmode="numeric"></label>
       <label class="f" style="margin:0"><span>Velocidade da voz (Ouvir)</span><select id="vel">${[[0.8, 'Devagar'], [1, 'Normal'], [1.2, 'Rápida'], [1.4, 'Bem rápida']].map(([k, v]) => `<option value="${k}" ${+CFG.velFala === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label></div>
-    <div class="card"><h3>Zona de perigo</h3><p class="mut" style="margin:0 0 12px;font-size:15px">Apaga questões, progresso e histórico deste aparelho. Exporte o progresso antes.</p><button class="btn perigo" id="zera">Apagar tudo deste aparelho</button></div>
+    <div class="card"><h3>Zona de perigo</h3><p class="mut" style="margin:0 0 12px;font-size:15px">Apaga questões, cartões, progresso e histórico deste aparelho. Exporte o progresso antes.</p><button class="btn perigo" id="zera">Apagar tudo deste aparelho</button></div>
     <p class="mut" style="text-align:center;font-size:13px">Banco Prático ${VERSAO} · dados salvos só neste aparelho</p>`;
   const on = (s, f) => { const e = view.querySelector(s); e && e.addEventListener('click', f); };
   on('#impq', () => $('#fq').click());
@@ -855,12 +875,14 @@ function telaBanco() {
   on('#expp', exportaProgresso);
   on('#expc', exportaContestacoes);
   on('#limc', () => confirma('Limpar contestações?', 'Faça isso depois de mandar o arquivo para o Claude.', 'Limpar', async () => { CONT = []; await metaGrava('cont', CONT); telaBanco(); }, true));
-  on('#zera', () => confirma('Apagar tudo?', 'Questões, progresso, simulados e contestações deste aparelho serão apagados. Não dá para desfazer.', 'Apagar tudo', async () => {
-    for (const s of ['q', 'p', 'log', 'meta']) await limpa(s);
+  on('#zera', () => confirma('Apagar tudo?', 'Questões, cartões, progresso, simulados e contestações deste aparelho serão apagados. Não dá para desfazer.', 'Apagar tudo', async () => {
+    for (const s of ['q', 'p', 'log', 'meta', 'c', 'cp', 'clog']) await limpa(s);
+    C.clear(); CP.clear(); CLOG = []; CSES = null;
     Q.clear(); P.clear(); LOG = []; CONT = []; SIMS = []; SES = null; CFG = Object.assign({}, CFG_PADRAO); aplicaTema(); toast('Tudo apagado.'); vai('hoje');
   }, true));
   view.querySelector('#tema').addEventListener('change', e => { CFG.tema = e.target.value; salvaCfg(); aplicaTema(); });
   view.querySelector('#meta').addEventListener('change', e => { CFG.metaNovas = Math.max(0, +e.target.value || 0); salvaCfg(); toast('Meta atualizada.'); });
+  view.querySelector('#metac').addEventListener('change', e => { CFG.metaCartoes = Math.max(0, +e.target.value || 0); salvaCfg(); toast('Meta atualizada.'); });
 }
 
 /* ---------- importação de questões ---------- */
@@ -891,7 +913,7 @@ function valida(q) {
   return '';
 }
 async function importaQuestoes(files) {
-  let novas = 0, atual = 0, desat = 0; const erros = [];
+  let novas = 0, atual = 0, desat = 0, cNov = 0, cAt = 0; const erros = [], loteC = [];
   let ord = Math.max(0, ...[...Q.values()].map(q => q.ord || 0));
   const lote = [];
   for (const f of files) {
@@ -899,8 +921,10 @@ async function importaQuestoes(files) {
     try { dados = JSON.parse(await f.text()); } catch (e) { erros.push(`${f.name}: não é um JSON válido`); continue; }
     if (dados && dados.tipo === 'progresso-banco-pratico') { erros.push(`${f.name}: é um arquivo de progresso; use Importar em "Progresso entre aparelhos"`); continue; }
     const lista = Array.isArray(dados) ? dados : (dados && Array.isArray(dados.questoes) ? dados.questoes : null);
-    if (!lista) { erros.push(`${f.name}: não encontrei a lista "questoes"`); continue; }
-    for (const raw of lista) {
+    const cart = dados && !Array.isArray(dados) && Array.isArray(dados.cartoes) ? dados.cartoes : null;
+    if (!lista && !cart) { erros.push(`${f.name}: não encontrei a lista "questoes" nem "cartoes"`); continue; }
+    if (cart) { const r = importaCartoes(cart, dados, f.name, erros, loteC); cNov += r.novos; cAt += r.atual; }
+    for (const raw of lista || []) {
       const e = valida(raw); if (e) { erros.push(`${raw && raw.id ? raw.id : f.name}: ${e}`); continue; }
       const velho = Q.get(raw.id);
       const q = {
@@ -919,7 +943,9 @@ async function importaQuestoes(files) {
     }
   }
   if (lote.length) { await gravaVarios('q', lote); PEGC.clear(); }
-  const msg = [`${plural(novas, 'questão nova', 'questões novas')}`, `${plural(atual, 'atualizada', 'atualizadas')}`];
+  if (loteC.length) await gravaVarios('c', loteC);
+  const msg = lote.length || !loteC.length ? [`${plural(novas, 'questão nova', 'questões novas')}`, `${plural(atual, 'atualizada', 'atualizadas')}`] : [];
+  if (loteC.length) msg.push(plural(cNov, 'cartão novo', 'cartões novos'), plural(cAt, 'cartão atualizado', 'cartões atualizados'));
   if (desat) msg.push(`${plural(desat, 'desativada', 'desativadas')}`);
   folha(`<h2>Importação concluída</h2><p style="font-size:18px">${msg.join(' · ')}</p>
     ${erros.length ? `<div class="card"><h3>${plural(erros.length, 'problema', 'problemas')}</h3><p class="mut" style="font-size:14px;margin:0">${erros.slice(0, 30).map(esc).join('<br>')}${erros.length > 30 ? '<br>…' : ''}</p></div>` : ''}
@@ -944,7 +970,7 @@ function exportaIndice() {
   entregaArquivo(`indice_banco_${carimbo()}.txt`, cab + lin.join('\n') + '\n', 'text/plain');
 }
 function exportaProgresso() {
-  const dados = { tipo: 'progresso-banco-pratico', versao: 1, exportado: new Date().toISOString(), progresso: [...P.values()], log: LOG, contestacoes: CONT, simulados: SIMS, marcadas: [...MARC] };
+  const dados = { tipo: 'progresso-banco-pratico', versao: 1, exportado: new Date().toISOString(), progresso: [...P.values()], log: LOG, contestacoes: CONT, simulados: SIMS, marcadas: [...MARC], cartoes: [...CP.values()], cartoesLog: CLOG };
   entregaArquivo(`progresso_banco_${carimbo()}.json`, JSON.stringify(dados), 'application/json');
 }
 function exportaContestacoes() {
@@ -961,11 +987,212 @@ async function importaProgresso(file) {
   if (novos.length) { await gravaVarios('log', novos); LOG = LOG.concat(novos).sort((a, b) => a.t - b.t); }
   const cc = new Set(CONT.map(c => c.t + '|' + c.id)); (d.contestacoes || []).forEach(c => { if (c && !cc.has(c.t + '|' + c.id)) CONT.push(c); }); await metaGrava('cont', CONT);
   (d.marcadas || []).forEach(id => MARC.add(id)); await salvaMarc();
+  const lc = []; (d.cartoes || []).forEach(p => { if (!p || !p.id) return; const l = CP.get(p.id); if (!l || (p.upd || 0) > (l.upd || 0)) { CP.set(p.id, p); lc.push(p); } });
+  if (lc.length) await gravaVarios('cp', lc);
+  const ck = new Set(CLOG.map(l => l.t + '|' + l.id)), cn = (d.cartoesLog || []).filter(l => l && l.id && !ck.has(l.t + '|' + l.id));
+  if (cn.length) { await gravaVarios('clog', cn); CLOG = CLOG.concat(cn).sort((a, b) => a.t - b.t); }
   const sc = new Set(SIMS.map(s => s.t)); (d.simulados || []).forEach(s => { if (s && !sc.has(s.t)) SIMS.push(s); }); SIMS.sort((a, b) => a.t - b.t); await metaGrava('sims', SIMS);
-  folha(`<h2>Progresso importado</h2><p>${plural(np, 'questão atualizada', 'questões atualizadas')} · ${plural(novos.length, 'resposta nova no histórico', 'respostas novas no histórico')}.</p><button class="btn" id="ok">OK</button>`,
+  folha(`<h2>Progresso importado</h2><p>${plural(np, 'questão atualizada', 'questões atualizadas')} · ${plural(novos.length, 'resposta nova no histórico', 'respostas novas no histórico')}${lc.length ? ' · ' + plural(lc.length, 'cartão atualizado', 'cartões atualizados') : ''}.</p><button class="btn" id="ok">OK</button>`,
     el => el.querySelector('#ok').onclick = () => { fechaFolha(); vai(VIEW === 'sessao' ? 'hoje' : VIEW); });
 }
 $('#fp').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) importaProgresso(f); });
+
+/* ---------- cartões (flashcards com revisão espaçada própria) ---------- */
+const C = new Map();     // id -> cartão
+const CP = new Map();    // id -> progresso do cartão
+let CLOG = [];           // [{t,id,n,ms}]  n: 0 errei · 1 difícil · 2 bom · 3 fácil
+let CSES = null;         // sessão de cartões em andamento
+const TIPOS_C = { termo: 'Termos PT ↔ EN', fato: 'Números e regras', situacao: 'Situações com desenho' };
+const NOTAS = [['Errei', 'no'], ['Difícil', 'dif'], ['Bom', 'bom'], ['Fácil', 'fac']];
+const salvaCSes = () => metaGrava('csessao', CSES);
+const cAtivos = () => [...C.values()].filter(c => c.ativa !== false);
+const cVisto = id => { const p = CP.get(id); return p && p.n > 0; };
+const cNovosHoje = () => { const n = CFG.cNovosDia; return n && n.d === hoje() ? n.n : 0; };
+const cFiltro = () => c => !CFG.cTipo || c.tipo === CFG.cTipo;
+function cFila(filtro) {
+  const d = hoje(), at = cAtivos().filter(filtro || (() => true));
+  const rev = at.filter(c => cVisto(c.id) && CP.get(c.id).due <= d).sort((a, b) => CP.get(a.id).due - CP.get(b.id).due);
+  const resta = Math.max(0, (+CFG.metaCartoes || 0) - cNovosHoje());
+  const novosDisp = at.filter(c => !cVisto(c.id)).sort((a, b) => (a.ord || 0) - (b.ord || 0));
+  return { rev, novos: novosDisp.slice(0, resta), novosTotal: novosDisp.length, total: at.length };
+}
+function cProxima(p, nota) {
+  const b = p ? p.box || 0 : 0;
+  const box = nota === 0 ? 1 : nota === 1 ? Math.max(1, b) : nota === 2 ? Math.min(5, b + 1) : Math.min(5, b + 2);
+  return { box, dias: nota === 0 ? 1 : INTERVALOS[box - 1] };
+}
+async function cRegistra(id, nota, ms) {
+  const d = hoje(), p = CP.get(id) || { id, box: 0, due: 0, n: 0, err: 0, ms: 0, upd: 0 };
+  const primeira = p.n === 0, px = cProxima(p, nota);
+  p.box = px.box; p.due = d + px.dias; p.n++; if (nota === 0) p.err++;
+  p.ms += Math.min(ms, 120000); p.upd = Date.now(); p.ult = nota;
+  CP.set(id, p);
+  const reg = { t: Date.now(), id, n: nota, ms: Math.min(ms, 120000) };
+  CLOG.push(reg);
+  const t = db.transaction(['cp', 'clog'], 'readwrite');
+  t.objectStore('cp').put(p); t.objectStore('clog').add(reg);
+  if (primeira) { const n = cNovosHoje(); CFG.cNovosDia = { d, n: n + 1 }; salvaCfg(); }
+  return new Promise(r => { t.oncomplete = r; t.onerror = r; });
+}
+async function iniciaCartoes(ids, tit) {
+  if (!ids.length) { toast('Nenhum cartão para estudar aqui.'); return; }
+  CSES = { ids, i: 0, ini: Date.now(), vistos: 0, lemb: 0, n0: ids.length, tit: tit || 'Cartões' };
+  await salvaCSes(); vai('csessao');
+}
+function falaCartao(c, virado) {
+  if (!podeFalar) { toast('Este aparelho não tem voz disponível.'); return; }
+  speechSynthesis.cancel();
+  const vozes = speechSynthesis.getVoices();
+  const diz = (texto, en) => {
+    const u = new SpeechSynthesisUtterance(en ? String(texto) : limpaFala(texto)); u.lang = en ? 'en-US' : 'pt-BR';
+    const v = vozes.find(x => (en ? /en[-_]US/i : /pt[-_]BR/i).test(x.lang)); if (v) u.voice = v;
+    u.rate = +CFG.velFala || 1; speechSynthesis.speak(u);
+  };
+  diz(c.frente, c.lf === 'en');
+  if (virado) { diz(c.verso, c.lv === 'en'); if (c.extra) diz(c.extra, false); }
+}
+const figCartao = c => c.figura ? `<div class="fig">${c.figura}</div>` : c.imagem ? `<div class="fig figimg"><img alt="" src="${c.imagem}"></div>` : '';
+function telaCSessao() {
+  if (!CSES) { vai('cartoes'); return; }
+  if (CSES.fim) { resumoCartoes(); return; }
+  while (CSES.i < CSES.ids.length && !C.get(CSES.ids[CSES.i])) CSES.i++;
+  if (CSES.i >= CSES.ids.length) { CSES.fim = Date.now(); salvaCSes(); resumoCartoes(); return; }
+  cabecalho(CSES.tit, true);
+  const c = C.get(CSES.ids[CSES.i]), p = CP.get(c.id);
+  $('#hdr').textContent = (CSES.i + 1) + ' / ' + CSES.ids.length;
+  let virado = false; const t0 = Date.now();
+  const desenha = () => {
+    view.innerHTML = `<div class="prog"><b style="width:${pct(CSES.i, CSES.ids.length)}%"></b></div>
+      <div class="fc ${virado ? 'virado' : ''}" id="fc" role="button" tabindex="0">
+        <span class="fc-meta">${esc(TIPOS_C[c.tipo] || c.tipo)}${c.topico ? ' · ' + esc(c.topico) : ''}${p && p.n ? ' · caixa ' + p.box : ' · novo'}</span>
+        ${figCartao(c)}
+        <b class="fc-frente ${c.lf === 'en' ? 'en' : ''}">${txt(c.frente)}</b>
+        ${!virado && c.dica ? `<small class="fc-dica">${esc(c.dica)}</small>` : ''}
+        ${virado ? `<hr><span class="fc-verso ${c.lv === 'en' ? 'en' : ''}">${txt(c.verso)}</span>${c.extra ? `<span class="fc-extra">${txt(c.extra)}</span>` : ''}${c.ref ? `<small class="fc-ref">${esc(c.ref)}</small>` : ''}` : '<small class="fc-toque">toque para ver a resposta</small>'}
+      </div>
+      ${virado ? `<p class="mut" style="text-align:center;margin:12px 0 8px;font-size:14px">Como foi lembrar?</p><div class="notas">${NOTAS.map(([rot, cl], n) => { const px = cProxima(p, n); return `<button class="nota ${cl}" data-n="${n}"><b>${rot}</b><span>${n === 0 ? 'volta hoje' : px.dias === 1 ? 'amanhã' : px.dias + ' dias'}</span></button>`; }).join('')}</div>` : '<button class="btn" id="vira" style="margin-top:14px">Mostrar resposta</button>'}
+      <div class="row" style="margin-top:10px"><button class="link" id="ouve">Ouvir</button><button class="link" id="pula">Pular</button></div>`;
+    const vira = () => { if (!virado) { virado = true; desenha(); } };
+    view.querySelector('#fc').addEventListener('click', e => { if (!e.target.closest('.fig')) vira(); });
+    const bv = view.querySelector('#vira'); bv && bv.addEventListener('click', vira);
+    view.querySelector('#ouve').addEventListener('click', () => falaCartao(c, virado));
+    view.querySelector('#pula').addEventListener('click', () => { CSES.ids.push(CSES.ids.splice(CSES.i, 1)[0]); salvaCSes(); telaCSessao(); });
+    view.querySelectorAll('.nota').forEach(b => b.addEventListener('click', async () => {
+      const n = +b.dataset.n; calaFala();
+      await cRegistra(c.id, n, Date.now() - t0);
+      CSES.vistos++; if (n > 0) CSES.lemb++;
+      if (n === 0 && CSES.ids.filter(x => x === c.id).length < 4) CSES.ids.push(c.id);   // errou: volta no fim da rodada
+      CSES.i++; await salvaCSes(); window.scrollTo(0, 0); telaCSessao();
+    }));
+  };
+  desenha();
+}
+function resumoCartoes() {
+  cabecalho('Resumo', true);
+  const erradas = [...new Set(CLOG.filter(l => l.t >= CSES.ini && l.n === 0).map(l => l.id))].filter(id => C.has(id));
+  view.innerHTML = `<div class="card res"><div class="big">${CSES.n0}</div><p class="mut">${CSES.n0 === 1 ? 'cartão revisto' : 'cartões revistos'} · ${pct(CSES.lemb, CSES.vistos)}% lembrados · ${mmss(CSES.fim - CSES.ini)}</p></div>
+    ${erradas.length ? `<h3 style="margin:6px 0 10px">Os que você errou nesta rodada</h3><ul class="lista">${erradas.map(id => { const c = C.get(id); return `<li><b>${txt(c.frente)}</b><small>${txt(c.verso)}</small></li>`; }).join('')}</ul>` : '<p class="vazio">Nenhum erro nesta rodada.</p>'}
+    <div class="stack" style="margin-top:16px"><button class="btn" id="fim">Concluir</button></div>`;
+  view.querySelector('#fim').addEventListener('click', () => { CSES = null; salvaCSes(); vai('cartoes'); });
+}
+function baralhos() {
+  const g = new Map(), d = hoje();
+  cAtivos().forEach(c => {
+    const o = g.get(c.baralho) || { nome: c.baralho, total: 0, novos: 0, venc: 0, ids: [] };
+    o.total++; o.ids.push(c.id);
+    const p = CP.get(c.id); if (!p || !p.n) o.novos++; else if (p.due <= d) o.venc++;
+    g.set(c.baralho, o);
+  });
+  return [...g.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { numeric: true }));
+}
+function telaCartoes() {
+  cabecalho('Cartões');
+  if (!C.size) {
+    view.innerHTML = `<div class="hero"><h2>Cartões de memória</h2><p>Termos em português e inglês, números e regras do livro e situações com desenho, com revisão espaçada própria. Importe um arquivo de cartões (.json) gerado pelo Claude.</p>
+      <div style="margin-top:16px"><button class="btn" id="imp">Importar cartões (.json)</button></div></div>`;
+    view.querySelector('#imp').onclick = () => $('#fq').click(); return;
+  }
+  const f = cFila(cFiltro()), qtd = f.rev.length + f.novos.length, d = hoje();
+  const hojeN = CLOG.filter(l => diaDe(new Date(l.t)) === d).length, bs = baralhos();
+  const tipos = [...new Set(cAtivos().map(c => c.tipo))];
+  view.innerHTML = `${CSES && !CSES.fim ? `<div class="card" style="border:2px solid var(--sea)"><h3>Rodada em andamento</h3><p class="mut" style="margin:4px 0 12px">${esc(CSES.tit)} · cartão ${Math.min(CSES.i + 1, CSES.ids.length)} de ${CSES.ids.length}</p>
+      <div class="row"><button class="btn" id="cont">Continuar</button><button class="btn sec" id="desc">Descartar</button></div></div>` : ''}
+    <div class="hero"><div class="big">${qtd}</div><p>${qtd ? 'cartões para hoje' : 'Cartões em dia por hoje.'}</p>
+      <div class="duo"><div><b>${f.rev.length}</b><span>revisões vencidas</span></div><div><b>${f.novos.length}</b><span>novos (meta ${+CFG.metaCartoes || 0}/dia)</span></div></div>
+      ${qtd ? '<button class="btn" id="vai">Começar</button>' : (f.novosTotal ? '<button class="btn sec" id="mais">Ver mais 10 novos</button>' : '')}</div>
+    ${tipos.length > 1 ? `<div class="chips" style="margin-bottom:14px"><button class="chip ${!CFG.cTipo ? 'on' : ''}" data-t="">Todos</button>${tipos.map(t => `<button class="chip ${CFG.cTipo === t ? 'on' : ''}" data-t="${esc(t)}">${esc(TIPOS_C[t] || t)}</button>`).join('')}</div>` : ''}
+    <div class="kpis"><div class="kpi"><b>${hojeN}</b><span>revistos hoje</span></div><div class="kpi"><b>${f.total}</b><span>cartões${CFG.cTipo ? ' deste tipo' : ' no total'}</span></div></div>
+    <h3 style="margin:6px 0 10px">Baralhos</h3>
+    <ul class="lista">${bs.map((b, i) => `<li class="bar-li"><span><b>${esc(b.nome)}</b><small>${b.venc} para rever · ${b.novos} novos · ${b.total} no total</small></span><button class="btn sec mini" data-b="${i}">Estudar</button></li>`).join('')}</ul>
+    <div class="stack" style="margin-top:14px"><button class="btn lite" id="est">Ver estatísticas dos cartões</button></div>`;
+  const on = (s, fn) => { const e = view.querySelector(s); e && e.addEventListener('click', fn); };
+  on('#vai', () => iniciaCartoes([...f.rev.map(c => c.id), ...f.novos.map(c => c.id)], 'Cartões de hoje'));
+  on('#mais', () => iniciaCartoes(cAtivos().filter(cFiltro()).filter(c => !cVisto(c.id)).sort((a, b) => (a.ord || 0) - (b.ord || 0)).slice(0, 10).map(c => c.id), 'Novos extras'));
+  on('#cont', () => vai('csessao'));
+  on('#desc', () => { CSES = null; salvaCSes(); telaCartoes(); });
+  on('#est', () => { CFG.statsAba = 'c'; salvaCfg(); vai('stats'); });
+  view.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => { CFG.cTipo = c.dataset.t; salvaCfg(); telaCartoes(); }));
+  view.querySelectorAll('[data-b]').forEach(bt => bt.addEventListener('click', () => {
+    const b = bs[+bt.dataset.b], ft = cFila(c => c.baralho === b.nome), hj = [...ft.rev, ...ft.novos].map(c => c.id);
+    folha(`<h2>${esc(b.nome)}</h2><p class="mut">${b.venc} para rever · ${b.novos} novos · ${b.total} no total</p>
+      <div class="stack"><button class="btn" id="b1" ${hj.length ? '' : 'disabled'}>Os de hoje deste baralho (${hj.length})</button>
+      <button class="btn sec" id="b2">Treino livre com todos (${b.total})</button><button class="btn sec" id="b3">Fechar</button></div>
+      <p class="mut" style="font-size:14px;margin:12px 0 0">O treino livre também conta na revisão espaçada.</p>`, el => {
+      el.querySelector('#b1').onclick = () => { fechaFolha(); iniciaCartoes(hj, b.nome); };
+      el.querySelector('#b2').onclick = () => { fechaFolha(); iniciaCartoes(embaralha(b.ids), b.nome + ' · treino livre'); };
+      el.querySelector('#b3').onclick = fechaFolha;
+    });
+  }));
+}
+function telaStatsCartoes() {
+  const L = CLOG.filter(l => C.has(l.id)), at = cAtivos(), d = hoje();
+  if (!L.length) { view.innerHTML = `<p class="vazio">${C.size ? 'Revise alguns cartões para ver as estatísticas aqui.' : 'Importe um baralho de cartões na aba Cartões.'}</p>`; return; }
+  const lemb = L.filter(l => l.n > 0).length, ms = L.reduce((s, l) => s + (l.ms || 0), 0);
+  const vistos = at.filter(c => cVisto(c.id)).length, maduros = at.filter(c => (CP.get(c.id) || {}).box === 5).length;
+  const dias = new Set(L.map(l => diaDe(new Date(l.t)))); let seq = 0; for (let k = dias.has(d) ? d : d - 1; dias.has(k); k--) seq++;
+  const cx = [0, 0, 0, 0, 0, 0]; at.forEach(c => { const p = CP.get(c.id); cx[p && p.n ? p.box : 0]++; });
+  const prev = []; for (let k = 0; k < 7; k++) prev.push(at.filter(c => { const p = CP.get(c.id); return p && p.n && (k === 0 ? p.due <= d : p.due === d + k); }).length);
+  const mxP = Math.max(1, ...prev), nomeDia = k => k === 0 ? 'hoje' : k === 1 ? 'amanhã' : new Date(Date.now() + k * 864e5).toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
+  const sem = []; for (let k = 7; k >= 0; k--) { const l = L.filter(x => { const dd = diaDe(new Date(x.t)); return dd >= d - 7 * k - 6 && dd <= d - 7 * k; }); sem.push({ n: l.length, ok: l.filter(x => x.n > 0).length, rot: k === 0 ? 'esta' : '-' + k }); }
+  const mxS = Math.max(1, ...sem.map(s => s.n));
+  const agr = fn => { const g = {}; L.forEach(l => { const k = fn(C.get(l.id)); const o = g[k] || (g[k] = { n: 0, ok: 0 }); o.n++; if (l.n > 0) o.ok++; }); return Object.entries(g).sort((a, b) => pct(a[1].ok, a[1].n) - pct(b[1].ok, b[1].n)); };
+  const notas = [0, 1, 2, 3].map(n => L.filter(l => l.n === n).length), mxN = Math.max(1, ...notas);
+  const piores = at.filter(c => (CP.get(c.id) || {}).err > 0).sort((a, b) => CP.get(b.id).err - CP.get(a.id).err).slice(0, 15);
+  view.innerHTML = `<div class="kpis"><div class="kpi"><b>${pct(lemb, L.length)}%</b><span>lembrados (retenção)</span></div><div class="kpi"><b>${L.length}</b><span>revisões feitas</span></div>
+      <div class="kpi"><b>${vistos}/${at.length}</b><span>cartões já vistos</span></div><div class="kpi"><b>${(ms / L.length / 1000).toFixed(1).replace('.', ',')} s</b><span>tempo médio por cartão</span></div>
+      <div class="kpi"><b>${seq}</b><span>${seq === 1 ? 'dia seguido' : 'dias seguidos'} com cartões</span></div><div class="kpi"><b>${maduros}</b><span>dominados (caixa 5)</span></div></div>
+    <div class="card"><h3>Revisões dos próximos 7 dias</h3><div class="cols c7">${prev.map((n, k) => `<div><b>${n || ''}</b><i class="${n ? '' : 'vz'}" style="height:${Math.max(2, n / mxP * 100)}px"></i><span>${nomeDia(k)}</span></div>`).join('')}</div>
+      <p class="mut" style="margin:10px 0 0;font-size:14px">"Hoje" inclui os atrasados. Cartões novos entram além disso (meta ${+CFG.metaCartoes || 0}/dia).</p></div>
+    <div class="card"><h3>Caixas</h3><div class="caixas">${cx.map((n, i) => `<div><b>${n}</b><span>${i ? 'caixa ' + i : 'novos'}</span></div>`).join('')}</div>
+      <p class="mut" style="margin:10px 0 0;font-size:14px">Errei volta para a caixa 1. Difícil fica na mesma caixa. Bom sobe uma. Fácil sobe duas.</p></div>
+    <div class="card"><h3>Como você se avaliou</h3><div class="bars">${NOTAS.map(([rot], n) => `<div class="bar"><span>${rot}</span><span class="v">${pct(notas[n], L.length)}% · ${notas[n]}</span><div class="tr"><i class="${n === 0 ? 'lo' : n === 1 ? 'mid' : 'hi'}" style="width:${notas[n] / mxN * 100}%"></i></div></div>`).join('')}</div></div>
+    <div class="card"><h3>Evolução semanal</h3><p class="mut" style="margin:0;font-size:14px">% lembrados (altura = quantidade revista)</p>
+      <div class="cols">${sem.map(s => `<div><b>${s.n ? pct(s.ok, s.n) + '%' : ''}</b><i class="${s.n ? '' : 'vz'}" style="height:${Math.max(2, s.n / mxS * 100)}px"></i><span>${s.rot}</span></div>`).join('')}</div></div>
+    <div class="card"><h3>Por baralho</h3><div class="bars">${agr(c => c.baralho).map(([k, v]) => barra(k, v.ok, v.n)).join('')}</div></div>
+    <div class="card"><h3>Por tipo de cartão</h3><div class="bars">${agr(c => TIPOS_C[c.tipo] || c.tipo).map(([k, v]) => barra(k, v.ok, v.n)).join('')}</div></div>
+    ${piores.length ? `<div class="card"><h3>Os que você mais erra</h3><ul class="lista">${piores.map(c => { const p = CP.get(c.id); return `<li><b>${txt(c.frente)}</b><small>${txt(c.verso)} · ${p.err} erro(s) em ${p.n}</small></li>`; }).join('')}</ul>
+      <button class="btn" id="treina" style="margin-top:12px">Treinar estes ${piores.length}</button></div>` : ''}`;
+  const t = view.querySelector('#treina'); t && t.addEventListener('click', () => iniciaCartoes(embaralha(piores.map(c => c.id)), 'Mais errados'));
+}
+function importaCartoes(lista, dados, nome, erros, lote) {
+  let novos = 0, atual = 0, ord = Math.max(0, ...[...C.values()].map(c => c.ord || 0));
+  const IMG = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+  for (const raw of lista) {
+    if (!raw || typeof raw.id !== 'string' || !raw.frente || !raw.verso) { erros.push(`${raw && raw.id ? raw.id : nome}: cartão sem id, frente ou verso`); continue; }
+    const velho = C.get(raw.id);
+    const c = {
+      id: raw.id.trim(), baralho: String(raw.baralho || dados.baralho || nome.replace(/\.json$/i, '')), materia: String(raw.materia || dados.materia || ''),
+      fonte: String(raw.fonte || dados.fonte || ''), topico: raw.topico ? String(raw.topico) : '', tipo: String(raw.tipo || 'fato'),
+      frente: String(raw.frente), verso: String(raw.verso), extra: raw.extra ? String(raw.extra) : '', ref: raw.ref ? String(raw.ref) : '', dica: raw.dica ? String(raw.dica) : '',
+      lf: raw.lf === 'en' ? 'en' : 'pt', lv: raw.lv === 'en' ? 'en' : 'pt', figura: limpaSVG(raw.figura),
+      imagem: typeof raw.imagem === 'string' && IMG.test(raw.imagem) ? raw.imagem : '', ativa: raw.ativa !== false,
+      ord: velho ? velho.ord : ++ord, arquivo: nome, imp: Date.now()
+    };
+    if (velho) atual++; else novos++;
+    C.set(c.id, c); lote.push(c);
+  }
+  return { novos, atual };
+}
 
 /* ---------- início ---------- */
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', aplicaTema);
