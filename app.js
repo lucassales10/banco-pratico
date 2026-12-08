@@ -2,7 +2,7 @@
    Dados ficam no aparelho (IndexedDB). Formato dos arquivos: ver FORMATO.md. */
 'use strict';
 {
-const VERSAO = '1.4.2';
+const VERSAO = '1.4.3';
 const INTERVALOS = [1, 3, 7, 15, 30];           // dias por caixa (Leitner)
 const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 const LETRAS = 'ABCDE';
@@ -1164,8 +1164,9 @@ function telaCartoes() {
       <label class="f"><span>Quantidade</span><select id="tln">${[['10', '10'], ['20', '20'], ['30', '30'], ['50', '50'], ['todos', 'Todos']].map(([v, r]) => op(v, r, CFG.tlN)).join('')}</select></label>
       <button class="btn" id="tlvai" ${tlQt ? '' : 'disabled'} style="margin-top:6px">${tlQt ? `Treinar agora (${tlQt})` : 'Nenhum cartão com esse filtro'}</button>
       <p class="mut" style="font-size:13px;margin:10px 0 0">Ordem sorteada. O treino livre também conta na revisão espaçada.</p></div>
-    <div class="kpis"><div class="kpi"><b>${hojeN}</b><span>revistos hoje</span></div><div class="kpi"><b>${f.total}</b><span>cartões${CFG.cTipo ? ' deste tipo' : ' no total'}</span></div></div>`;
-  ligaSeg();
+    <div class="kpis"><div class="kpi"><b>${hojeN}</b><span>revistos hoje</span></div><div class="kpi"><b>${f.total}</b><span>cartões${CFG.cTipo ? ' deste tipo' : ' no total'}</span></div></div>
+    <div class="stack"><button class="btn lite" id="est">Ver estatísticas dos cartões</button></div>`;
+  ligaSeg(); on('#est', () => { CFG.statsAba = 'c'; salvaCfg(); vai('stats'); });
   on('#vai', () => iniciaCartoes([...f.rev.map(c => c.id), ...f.novos.map(c => c.id)], 'Cartões de hoje'));
   on('#mais', () => iniciaCartoes(cAtivos().filter(cFiltro()).filter(c => !cVisto(c.id)).sort((a, b) => (a.ord || 0) - (b.ord || 0)).slice(0, 10).map(c => c.id), 'Novos extras'));
   on('#cont', () => vai('csessao'));
