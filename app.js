@@ -2,7 +2,7 @@
    Dados ficam no aparelho (IndexedDB). Formato dos arquivos: ver FORMATO.md. */
 'use strict';
 {
-const VERSAO = '1.8.0';
+const VERSAO = '1.8.1';
 const INTERVALOS = [1, 3, 7, 15, 30];           // dias por caixa (Leitner)
 const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 const LETRAS = 'ABCDE';
@@ -97,7 +97,7 @@ const PEGC = new Map();  // cache: id -> tipos de pegadinha
 let VIEW = 'hoje';
 let relogio = null;
 
-const CFG_PADRAO = { metaNovas: 50, tema: 'auto', simN: 50, simMin: 120, simCorte: 60, filtros: {}, revF: 'ultima', revQtd: '20', prova: '', desemb: '', escEmb: 28, escFolga: 28, metaBordo: null, metaFolga: null, velFala: 1, baixados: {}, metaCartoes: 30, cTipo: '', statsAba: 'q', cAba: 'treino', tlModo: 'ale', tlBs: [], tlT: '', tlN: '20', tlQ: 'todos', cExcl: [], tlMs: [], tlCs: [], cCatP: {}, mFechadas: [] };
+const CFG_PADRAO = { metaNovas: 50, tema: 'auto', simN: 50, simMin: 120, simCorte: 60, filtros: {}, revF: 'ultima', revQtd: '20', prova: '', desemb: '', escEmb: 28, escFolga: 28, metaBordo: null, metaFolga: null, velFala: 1, baixados: {}, metaCartoes: 30, cTipo: '', statsAba: 'q', cAba: 'treino', tlModo: 'ale', tlBs: [], tlT: '', tlN: '20', tlQ: 'todos', cExcl: [], tlMs: [], tlCs: [], cCatP: {}, cMat: '' };
 
 async function carrega() {
   (await todos('q')).forEach(q => Q.set(q.id, q));
@@ -1257,78 +1257,72 @@ function telaCartoes() {
   const hojeN = CLOG.filter(l => diaDe(new Date(l.t)) === d).length, gs = grupos();
   const tipos = ['ingles', 'conteudo'].filter(t => cAtivos().some(c => cTipoDe(c) === t));
   const on = (s, fn) => { const e = view.querySelector(s); e && e.addEventListener('click', fn); };
-  const seg = `<div class="seg"><button class="${CFG.cAba !== 'lista' ? 'on' : ''}" data-a="treino">Treinar com cartões</button><button class="${CFG.cAba === 'lista' ? 'on' : ''}" data-a="lista">Meus cartões</button></div>`;
+  const aba = ['conteudos', 'lista'].includes(CFG.cAba) ? CFG.cAba : 'treino';
+  const seg = `<div class="seg s3">${[['treino', 'Treinar'], ['conteudos', 'Conteúdos'], ['lista', 'Meus cartões']].map(([k, r]) => `<button class="${aba === k ? 'on' : ''}" data-a="${k}">${r}</button>`).join('')}</div>`;
   const ligaSeg = () => view.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { CFG.cAba = b.dataset.a; salvaCfg(); telaCartoes(); window.scrollTo(0, 0); }));
-  if (CFG.cAba === 'lista') {
-    const fech = new Set(CFG.mFechadas || []);
-    view.innerHTML = `${seg}<div class="kpis"><div class="kpi"><b>${cAtivos().length}</b><span>cartões no total</span></div><div class="kpi"><b>${gs.length}</b><span>${gs.length === 1 ? 'matéria' : 'matérias'}</span></div></div>
-      <h3 style="margin:6px 0 4px">Por matéria e conteúdo</h3><p class="mut" style="margin:0 0 6px;font-size:14px">Toque na matéria para abrir ou fechar. Em cada conteúdo, Abrir mostra treinar, ver os cartões e mudar de categoria.</p>
-      ${gs.map((m, i) => `<details class="grp mgrp" data-mat="${esc(m.mat)}" ${fech.has(m.mat) ? '' : 'open'}><summary><span>${esc(m.mat)}<small>${plural(m.conts.length, 'conteúdo', 'conteúdos')} · ${m.venc} para rever · ${m.novos} novos</small></span><b>${m.total}</b></summary>
-        <ul class="lista">${m.conts.map((c, j) => `<li class="bar-li"><span><b>${esc(c.nome)}</b><small>${c.venc} para rever · ${c.novos} novos · ${c.total} no total</small></span><button class="btn sec mini" data-m="${i}" data-c="${j}">Abrir</button></li>`).join('')}</ul>
-        <div class="row" style="margin:2px 0 8px"><button class="btn sec mini" data-tm="${i}">Treinar ou renomear a matéria</button></div></details>`).join('')}
-      <div class="stack" style="margin:14px 0"><button class="btn sec" id="novosb">Buscar baralhos novos ou atualizados</button><button class="btn sec" id="imp">Importar cartões (.json)</button><button class="btn lite" id="est">Ver estatísticas dos cartões</button></div>
-      <div class="card"><h3>Organizar</h3><p class="mut" style="margin:4px 0 12px;font-size:14px">Mude a matéria ou o conteúdo de quantos cartões quiser. O progresso de cada cartão continua o mesmo.</p>
-        <div class="stack"><button class="btn sec" id="gm1">Mover cartões para outra categoria</button></div></div>
-      <div class="card"><h3>Gerenciar cartões</h3><p class="mut" style="margin:4px 0 12px;font-size:14px">Excluir apaga o cartão e o progresso dele neste aparelho. Não dá para desfazer.</p>
-        <div class="stack"><button class="btn sec" id="gx1">Excluir cartões (um ou vários)</button><button class="btn sec" id="gxb">Excluir um conteúdo inteiro</button><button class="btn perigo" id="gxt">Excluir todos os cartões</button></div>
-        ${(CFG.cExcl || []).length ? `<p class="mut" style="margin:12px 0 8px;font-size:14px">${plural(CFG.cExcl.length, 'cartão excluído', 'cartões excluídos')} um a um não ${CFG.cExcl.length === 1 ? 'volta' : 'voltam'} quando o baralho é baixado de novo.</p><button class="btn lite" id="gxr">Deixar voltar na próxima importação</button>` : ''}</div>`;
-    ligaSeg(); on('#imp', () => $('#fq').click()); on('#novosb', () => buscaNovas(false, true));
-    const volta = () => { const y = window.scrollY; telaCartoes(); window.scrollTo(0, y); };
-    view.querySelectorAll('.mgrp').forEach(dt => dt.addEventListener('toggle', () => { const s = new Set(CFG.mFechadas || []); dt.open ? s.delete(dt.dataset.mat) : s.add(dt.dataset.mat); CFG.mFechadas = [...s]; salvaCfg(); }));
-    // todos os cartões (ativos ou não) agrupados por conteúdo, para excluir
-    const todosG = () => { const g = new Map(); [...C.values()].forEach(c => { const k = cKey(c); (g.get(k) || g.set(k, []).get(k)).push(c.id); }); return [...g.entries()].sort((a, b) => ordTxt(a[0], b[0])); };
-    const excluiGrupo = (nome, ids) => confirma('Excluir este conteúdo?', `"${nome}": ${plural(ids.length, 'cartão', 'cartões')} e o progresso ${ids.length === 1 ? 'dele' : 'deles'} serão apagados deste aparelho. Não dá para desfazer.`, 'Excluir', async () => { const n = await excluiCartoes(ids, false); toast(plural(n, 'cartão excluído', 'cartões excluídos') + '.'); telaCartoes(); }, true);
-    const move = async (ids, tit, sub, mat, cont) => {
-      const r = await escolheCat({ tit, sub, mat, cont, rot: 'Salvar', cancela: 'Cancelar' });
-      if (!r) { volta(); return; }
-      const n = await mudaCat(ids, r.mat, r.cont); toast(`${plural(n, 'cartão movido', 'cartões movidos')} para ${r.mat} › ${r.cont}.`); volta();
-    };
-    on('#gm1', () => marcaCartoes({ tit: 'Mover cartões', sub: 'Marque um ou vários. Depois escolha a matéria e o conteúdo de destino.', base: [...C.values()].sort((a, b) => ordTxt(cKey(a), cKey(b)) || (a.ord || 0) - (b.ord || 0)), rot: n => 'Mover ' + plural(n, 'cartão', 'cartões'), vazio: 'Fechar sem mover', cat: true,
-      fim: ids => { if (!ids.length) return; const c0 = C.get(ids[0]); move(ids, ids.length === 1 ? 'Mover este cartão' : `Mover ${ids.length} cartões`, ids.length === 1 ? esc(c0.frente) : '', cMat(c0), cCont(c0)); } }));
-    on('#gx1', () => marcaCartoes({ tit: 'Excluir cartões', sub: 'Marque um ou vários. Use a busca para achar o cartão.', base: [...C.values()].sort((a, b) => (a.ord || 0) - (b.ord || 0)), rot: n => 'Excluir ' + plural(n, 'cartão', 'cartões'), vazio: 'Fechar sem excluir', perigo: true, cat: gs.length > 1 || (gs[0] && gs[0].conts.length > 1),
-      fim: ids => { if (!ids.length) return; confirma(ids.length === 1 ? 'Excluir este cartão?' : `Excluir ${ids.length} cartões?`, 'O cartão e o progresso dele serão apagados deste aparelho. Não dá para desfazer.', 'Excluir', async () => { const n = await excluiCartoes(ids, true); toast(plural(n, 'cartão excluído', 'cartões excluídos') + '.'); telaCartoes(); }, true); } }));
-    on('#gxb', () => { const lg = todosG(); folha(`<h2>Excluir um conteúdo</h2><ul class="lista">${lg.map(([n, ids], i) => `<li class="bar-li"><span><b>${esc(n)}</b><small>${plural(ids.length, 'cartão', 'cartões')}</small></span><button class="btn perigo mini" data-x="${i}">Excluir</button></li>`).join('')}</ul><div class="stack" style="margin-top:12px"><button class="btn sec" id="gf">Fechar</button></div>`, el => {
-      el.querySelector('#gf').onclick = fechaFolha;
-      el.querySelectorAll('[data-x]').forEach(b => b.onclick = () => excluiGrupo(...lg[+b.dataset.x])); }); });
-    on('#gxt', () => confirma('Excluir todos os cartões?', `${plural(C.size, 'cartão', 'cartões')}, com todo o progresso e o histórico de revisões, serão apagados deste aparelho. As questões não são afetadas. Não dá para desfazer.`, 'Excluir tudo', async () => { await excluiTodosCartoes(); toast('Todos os cartões foram excluídos.'); telaCartoes(); }, true));
-    on('#gxr', () => { CFG.cExcl = []; salvaCfg(); toast('Pronto. Eles voltam quando você baixar ou importar o baralho de novo.'); telaCartoes(); });
-    on('#est', () => { CFG.statsAba = 'c'; salvaCfg(); vai('stats'); });
-    // menu de uma matéria: treinar e renomear
-    view.querySelectorAll('[data-tm]').forEach(bt => bt.addEventListener('click', () => {
-      const m = gs[+bt.dataset.tm], ft = cFila(c => cMat(c) === m.mat), hj = [...ft.rev, ...ft.novos].map(c => c.id);
-      folha(`<h2>${esc(m.mat)}</h2><p class="mut">${plural(m.conts.length, 'conteúdo', 'conteúdos')} · ${m.venc} para rever · ${m.novos} novos · ${m.total} no total</p>
-        <div class="stack"><button class="btn" id="m1" ${hj.length ? '' : 'disabled'}>Treinar os de hoje (${hj.length})</button><button class="btn sec" id="m2">Treino livre com todos (${m.total})</button>
-        <button class="btn sec" id="m3">Renomear a matéria</button><button class="btn sec" id="m4">Fechar</button></div>`, el => {
-        el.querySelector('#m1').onclick = () => { fechaFolha(); iniciaCartoes(hj, m.mat); };
-        el.querySelector('#m2').onclick = () => { fechaFolha(); iniciaCartoes(embaralha(m.ids), m.mat + ' · treino livre'); };
-        el.querySelector('#m4').onclick = fechaFolha;
-        el.querySelector('#m3').onclick = () => folha(`<h2>Renomear a matéria</h2><p class="mut" style="margin-top:-4px">Os ${plural(m.total, 'cartão', 'cartões')} de "${esc(m.mat)}" passam para o novo nome. Se o nome já existir, as duas matérias se juntam.</p>
-          <input type="text" class="tin" id="rn" autocomplete="off"><div class="stack" style="margin-top:14px"><button class="btn" id="rs">Salvar</button><button class="btn sec" id="rc">Cancelar</button></div>`, e2 => {
-          const rn = e2.querySelector('#rn'); rn.value = m.mat === 'Sem matéria' ? '' : m.mat; rn.focus();
-          e2.querySelector('#rc').onclick = fechaFolha;
-          e2.querySelector('#rs').onclick = async () => {
-            const v = rn.value.trim(); if (!v) { toast('Escreva o nome da matéria.'); return; }
-            const ids = [...C.values()].filter(c => cMat(c) === m.mat).map(c => c.id), u = Date.now(), lote = ids.map(id => C.get(id));
-            lote.forEach(c => { c.materia = v; c.conteudo = cCont(c); c.catU = u; }); await gravaVarios('c', lote);
-            fechaFolha(); toast('Matéria renomeada para ' + v + '.'); volta();
-          };
-        });
-      });
+  // ações comuns às subabas Conteúdos e Meus cartões
+  const volta = () => { const y = window.scrollY; telaCartoes(); window.scrollTo(0, y); };
+  const todosG = () => { const g = new Map(); [...C.values()].forEach(c => { const k = cKey(c); (g.get(k) || g.set(k, []).get(k)).push(c.id); }); return [...g.entries()].sort((a, b) => ordTxt(a[0], b[0])); };
+  const excluiGrupo = (nome, ids) => confirma('Excluir este conteúdo?', `"${nome}": ${plural(ids.length, 'cartão', 'cartões')} e o progresso ${ids.length === 1 ? 'dele' : 'deles'} serão apagados deste aparelho. Não dá para desfazer.`, 'Excluir', async () => { const n = await excluiCartoes(ids, false); toast(plural(n, 'cartão excluído', 'cartões excluídos') + '.'); telaCartoes(); }, true);
+  const move = async (ids, tit, sub, mat, cont) => {
+    const r = await escolheCat({ tit, sub, mat, cont, rot: 'Salvar', cancela: 'Cancelar' });
+    if (!r) { volta(); return; }
+    const n = await mudaCat(ids, r.mat, r.cont); toast(`${plural(n, 'cartão movido', 'cartões movidos')} para ${r.mat} › ${r.cont}.`); volta();
+  };
+  const linha = (dado, tit, sub) => `<li><button class="linha" ${dado}><span><b>${esc(tit)}</b><small>${sub}</small></span><i aria-hidden="true">›</i></button></li>`;
+  const resumoG = o => `${plural(o.total, 'cartão', 'cartões')}${o.venc ? ` · <em class="venc">${o.venc} para rever</em>` : ''}${o.novos ? ` · ${o.novos} ${o.novos === 1 ? 'novo' : 'novos'}` : ''}`;
+
+  if (CFG.cAba === 'conteudos') {
+    const m = gs.find(g => g.mat === CFG.cMat);
+    if (!m) {
+      // nível 1: as matérias
+      if (CFG.cMat) { CFG.cMat = ''; salvaCfg(); }
+      view.innerHTML = `${seg}<p class="mut intro">Toque numa matéria para ver os conteúdos dela.</p>
+        <ul class="lista navl">${gs.map((g, i) => linha(`data-mi="${i}"`, g.mat, `${plural(g.conts.length, 'conteúdo', 'conteúdos')} · ${resumoG(g)}`)).join('')}</ul>
+        <div class="stack" style="margin-top:18px"><button class="btn lite" id="gm1">Mover cartões de lugar</button></div>`;
+      ligaSeg();
+      view.querySelectorAll('[data-mi]').forEach(b => b.addEventListener('click', () => { CFG.cMat = gs[+b.dataset.mi].mat; salvaCfg(); telaCartoes(); window.scrollTo(0, 0); }));
+      on('#gm1', () => marcaCartoes({ tit: 'Mover cartões', sub: 'Marque um ou vários. Depois escolha a matéria e o conteúdo de destino.', base: [...C.values()].sort((a, b) => ordTxt(cKey(a), cKey(b)) || (a.ord || 0) - (b.ord || 0)), rot: n => 'Mover ' + plural(n, 'cartão', 'cartões'), vazio: 'Fechar sem mover', cat: true,
+        fim: ids => { if (!ids.length) return; const c0 = C.get(ids[0]); move(ids, ids.length === 1 ? 'Mover este cartão' : `Mover ${ids.length} cartões`, ids.length === 1 ? esc(c0.frente) : '', cMat(c0), cCont(c0)); } }));
+      return;
+    }
+    // nível 2: os conteúdos de uma matéria
+    const ft = cFila(c => cMat(c) === m.mat), hj = [...ft.rev, ...ft.novos].map(c => c.id);
+    view.innerHTML = `${seg}<button class="link" id="vm">‹ Todas as matérias</button>
+      <div class="mhead"><h2>${esc(m.mat)}</h2><p class="mut">${plural(m.conts.length, 'conteúdo', 'conteúdos')} · ${resumoG(m)}</p>
+        <div class="row"><button class="btn" id="m1" ${hj.length ? '' : 'disabled'}>${ICO.play}Hoje (${hj.length})</button><button class="btn sec" id="m2">Treino livre</button></div></div>
+      <p class="rot">Conteúdos</p>
+      <ul class="lista navl">${m.conts.map((c, j) => linha(`data-ci="${j}"`, c.nome, resumoG(c))).join('')}</ul>
+      <div class="stack" style="margin-top:18px"><button class="btn lite" id="m3">Renomear a matéria</button></div>`;
+    ligaSeg();
+    on('#vm', () => { CFG.cMat = ''; salvaCfg(); telaCartoes(); window.scrollTo(0, 0); });
+    on('#m1', () => iniciaCartoes(hj, m.mat));
+    on('#m2', () => iniciaCartoes(embaralha(m.ids), m.mat + ' · treino livre'));
+    on('#m3', () => folha(`<h2>Renomear a matéria</h2><p class="mut" style="margin-top:-4px">Os ${plural(m.total, 'cartão', 'cartões')} de "${esc(m.mat)}" passam para o novo nome. Se o nome já existir, as duas matérias se juntam.</p>
+      <input type="text" class="tin" id="rn" autocomplete="off"><div class="stack" style="margin-top:14px"><button class="btn" id="rs">Salvar</button><button class="btn sec" id="rc">Cancelar</button></div>`, e2 => {
+      const rn = e2.querySelector('#rn'); rn.value = m.mat === 'Sem matéria' ? '' : m.mat; rn.focus();
+      e2.querySelector('#rc').onclick = fechaFolha;
+      e2.querySelector('#rs').onclick = async () => {
+        const v = rn.value.trim(); if (!v) { toast('Escreva o nome da matéria.'); return; }
+        const lote = [...C.values()].filter(c => cMat(c) === m.mat), u = Date.now();
+        lote.forEach(c => { c.materia = v; c.conteudo = cCont(c); c.catU = u; }); await gravaVarios('c', lote);
+        CFG.cMat = v; await salvaCfg(); fechaFolha(); toast('Matéria renomeada para ' + v + '.'); telaCartoes();
+      };
     }));
     // menu de um conteúdo
-    view.querySelectorAll('[data-c]').forEach(bt => bt.addEventListener('click', () => {
-      const b = gs[+bt.dataset.m].conts[+bt.dataset.c], doG = c => cMat(c) === b.mat && cCont(c) === b.nome;
-      const ft = cFila(doG), hj = [...ft.rev, ...ft.novos].map(c => c.id), tit = b.mat + ' › ' + b.nome;
-      const menu = () => folha(`<h2>${esc(b.nome)}</h2><p class="mut" style="margin-top:-4px">${esc(b.mat)} · ${b.venc} para rever · ${b.novos} novos · ${b.total} no total</p>
-        <div class="stack"><button class="btn" id="b1" ${hj.length ? '' : 'disabled'}>Treinar os de hoje (${hj.length})</button>
-        <button class="btn sec" id="b2">Treino livre com todos (${b.total})</button><button class="btn sec" id="b4">Ver os cartões (${b.total})</button>
+    view.querySelectorAll('[data-ci]').forEach(bt => bt.addEventListener('click', () => {
+      const b = m.conts[+bt.dataset.ci], doG = c => cMat(c) === b.mat && cCont(c) === b.nome;
+      const fc = cFila(doG), hc = [...fc.rev, ...fc.novos].map(c => c.id), tit = b.mat + ' › ' + b.nome;
+      const menu = () => folha(`<h2>${esc(b.nome)}</h2><p class="mut" style="margin-top:-4px">${esc(b.mat)} · ${resumoG(b)}</p>
+        <div class="stack"><button class="btn" id="b1" ${hc.length ? '' : 'disabled'}>Treinar os de hoje (${hc.length})</button>
+        <button class="btn sec" id="b2">Treino livre com todos (${b.total})</button><button class="btn sec" id="b4">Ver os cartões</button>
         <button class="btn sec" id="b6">Mudar de matéria ou renomear</button><button class="btn lite" id="b5" style="border-color:var(--port);color:var(--port)">Excluir este conteúdo</button><button class="btn sec" id="b3">Fechar</button></div>`, el => {
         el.querySelector('#b5').onclick = () => excluiGrupo(tit, [...C.values()].filter(doG).map(c => c.id));
         el.querySelector('#b6').onclick = () => move([...C.values()].filter(doG).map(c => c.id), 'Mudar a categoria', `${esc(tit)} · ${plural(b.total, 'cartão', 'cartões')}. Para juntar com outro conteúdo, toque no nome dele.`, b.mat, b.nome);
-        el.querySelector('#b1').onclick = () => { fechaFolha(); iniciaCartoes(hj, b.nome); };
+        el.querySelector('#b1').onclick = () => { fechaFolha(); iniciaCartoes(hc, b.nome); };
         el.querySelector('#b2').onclick = () => { fechaFolha(); iniciaCartoes(embaralha(b.ids), b.nome + ' · treino livre'); };
         el.querySelector('#b3').onclick = fechaFolha;
-        el.querySelector('#b4').onclick = () => folha(`<h2>${esc(b.nome)}</h2><p class="mut" style="margin-top:-4px">Toque num cartão para mudá-lo de categoria.</p><ul class="lista clista">${b.ids.map(id => { const c = C.get(id), p = CP.get(id); return `<li data-id="${esc(id)}" role="button" style="cursor:pointer">${miniC(c)}<span><b>${txt(c.frente)}</b><small>${txt(c.verso)}</small><small class="mut">${TIPOS_C[cTipoDe(c)]} · ${p && p.n ? 'caixa ' + p.box : 'novo'}</small></span></li>`; }).join('')}</ul>
+        el.querySelector('#b4').onclick = () => folha(`<h2>${esc(b.nome)}</h2><p class="mut" style="margin-top:-4px">Toque num cartão para mudá-lo de matéria ou conteúdo.</p><ul class="lista clista">${b.ids.map(id => { const c = C.get(id), p = CP.get(id); return `<li data-id="${esc(id)}" role="button" style="cursor:pointer">${miniC(c)}<span><b>${txt(c.frente)}</b><small>${txt(c.verso)}</small><small class="mut">${TIPOS_C[cTipoDe(c)]} · ${p && p.n ? 'caixa ' + p.box : 'novo'}</small></span></li>`; }).join('')}</ul>
           <div class="stack" style="margin-top:12px"><button class="btn sec" id="bv">Voltar</button></div>`, e2 => {
           e2.querySelector('#bv').onclick = menu;
           e2.querySelectorAll('li[data-id]').forEach(li => li.onclick = () => { const c = C.get(li.dataset.id); move([c.id], 'Mover este cartão', esc(c.frente), cMat(c), cCont(c)); });
@@ -1336,6 +1330,24 @@ function telaCartoes() {
       });
       menu();
     }));
+    return;
+  }
+
+  if (CFG.cAba === 'lista') {
+    view.innerHTML = `${seg}<div class="kpis"><div class="kpi"><b>${cAtivos().length}</b><span>cartões no total</span></div><div class="kpi"><b>${cAtivos().filter(temImg).length}</b><span>com imagem</span></div></div>
+      <div class="stack" style="margin:0 0 14px"><button class="btn sec" id="novosb">Buscar baralhos novos ou atualizados</button><button class="btn sec" id="imp">Importar cartões (.json)</button><button class="btn lite" id="est">Ver estatísticas dos cartões</button></div>
+      <div class="card"><h3>Gerenciar cartões</h3><p class="mut" style="margin:4px 0 12px;font-size:14px">Excluir apaga o cartão e o progresso dele neste aparelho. Não dá para desfazer.</p>
+        <div class="stack"><button class="btn sec" id="gx1">Excluir cartões (um ou vários)</button><button class="btn sec" id="gxb">Excluir um conteúdo inteiro</button><button class="btn perigo" id="gxt">Excluir todos os cartões</button></div>
+        ${(CFG.cExcl || []).length ? `<p class="mut" style="margin:12px 0 8px;font-size:14px">${plural(CFG.cExcl.length, 'cartão excluído', 'cartões excluídos')} um a um não ${CFG.cExcl.length === 1 ? 'volta' : 'voltam'} quando o baralho é baixado de novo.</p><button class="btn lite" id="gxr">Deixar voltar na próxima importação</button>` : ''}</div>`;
+    ligaSeg(); on('#imp', () => $('#fq').click()); on('#novosb', () => buscaNovas(false, true));
+    on('#gx1', () => marcaCartoes({ tit: 'Excluir cartões', sub: 'Marque um ou vários. Use a busca para achar o cartão.', base: [...C.values()].sort((a, b) => (a.ord || 0) - (b.ord || 0)), rot: n => 'Excluir ' + plural(n, 'cartão', 'cartões'), vazio: 'Fechar sem excluir', perigo: true, cat: true,
+      fim: ids => { if (!ids.length) return; confirma(ids.length === 1 ? 'Excluir este cartão?' : `Excluir ${ids.length} cartões?`, 'O cartão e o progresso dele serão apagados deste aparelho. Não dá para desfazer.', 'Excluir', async () => { const n = await excluiCartoes(ids, true); toast(plural(n, 'cartão excluído', 'cartões excluídos') + '.'); telaCartoes(); }, true); } }));
+    on('#gxb', () => { const lg = todosG(); folha(`<h2>Excluir um conteúdo</h2><ul class="lista">${lg.map(([n, ids], i) => `<li class="bar-li"><span><b>${esc(n)}</b><small>${plural(ids.length, 'cartão', 'cartões')}</small></span><button class="btn perigo mini" data-x="${i}">Excluir</button></li>`).join('')}</ul><div class="stack" style="margin-top:12px"><button class="btn sec" id="gf">Fechar</button></div>`, el => {
+      el.querySelector('#gf').onclick = fechaFolha;
+      el.querySelectorAll('[data-x]').forEach(b => b.onclick = () => excluiGrupo(...lg[+b.dataset.x])); }); });
+    on('#gxt', () => confirma('Excluir todos os cartões?', `${plural(C.size, 'cartão', 'cartões')}, com todo o progresso e o histórico de revisões, serão apagados deste aparelho. As questões não são afetadas. Não dá para desfazer.`, 'Excluir tudo', async () => { await excluiTodosCartoes(); toast('Todos os cartões foram excluídos.'); telaCartoes(); }, true));
+    on('#gxr', () => { CFG.cExcl = []; salvaCfg(); toast('Pronto. Eles voltam quando você baixar ou importar o baralho de novo.'); telaCartoes(); });
+    on('#est', () => { CFG.statsAba = 'c'; salvaCfg(); vai('stats'); });
     return;
   }
   const fh = cFila(), qh = fh.rev.length + fh.novos.length;

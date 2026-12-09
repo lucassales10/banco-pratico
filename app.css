@@ -334,6 +334,17 @@ li.on>.cx{border-color:var(--sea);background:var(--sea) url("data:image/svg+xml,
 /* categorias dos cartões (1.8) */
 .tin{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px;font-size:16px}
 .tin:focus{outline:2px solid var(--sea);outline-offset:1px}
-.mgrp>summary span{flex:1;min-width:0}
-.mgrp>summary span small{display:block;font-weight:400;font-size:13px;color:var(--mut)}
+.seg.s3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.seg.s3 button{font-size:14px;padding:0 4px}
+.intro{margin:0 0 10px;font-size:14px}
+.lista.navl li{padding:0;background:none}
+.linha{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:10px 14px;border:0;border-radius:12px;background:var(--card);text-align:left;cursor:pointer}
+.linha>span{flex:1;min-width:0}
+.linha b{display:block;font-size:17px}
+.linha>i{font-style:normal;font-size:26px;line-height:1;color:var(--mut)}
+.linha:active{background:var(--card2)}
+em.venc{font-style:normal;color:var(--sea);font-weight:700}
+.mhead{background:var(--card);border-radius:16px;padding:16px;margin:4px 0 6px}
+.mhead h2{margin:0 0 4px}
+.mhead .mut{margin:0 0 12px;font-size:14px}
 .btn:disabled{opacity:.55}

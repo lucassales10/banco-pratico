@@ -157,7 +157,7 @@ Em qualquer texto de questão ou cartão, escreva a fórmula em LaTeX entre cifr
 Os cartões ficam organizados em **Matéria → Conteúdo**.
 
 - Na importação, o app lê `materia` e `conteudo` (ou `baralho`) do arquivo e pergunta onde guardar os cartões novos, já com essa sugestão marcada. Se o arquivo não trouxer a matéria, o app tenta deduzir pela fonte (Crenshaw → Manobra, RIPEAM → Regulamentos, Arte Naval, Valgas → Meteorologia e Oceanografia, Miguens → Navegação, NORMAM/LESTA → Legislação).
-- Depois, em **Cartões → Meus cartões**, dá para mudar a categoria de um conteúdo inteiro, de cartões escolhidos um a um ou renomear a matéria. O progresso dos cartões não muda.
+- Depois, em **Cartões → Conteúdos**, dá para mudar a categoria de um conteúdo inteiro, de cartões escolhidos um a um ou renomear a matéria. O progresso dos cartões não muda.
 - A classificação escolhida no app vale sobre a do arquivo: reimportar ou baixar o baralho de novo não desfaz a sua escolha.
 - A classificação vai junto no arquivo de progresso (`cartoesCat`) para o outro aparelho; vale a mudança mais recente.
 - Matérias padrão (as da prova): Manobra, Navegação, Regulamentos, Legislação, Arte Naval, Meteorologia e Oceanografia. Dá para criar outras.
