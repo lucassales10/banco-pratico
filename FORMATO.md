@@ -160,4 +160,4 @@ Os cartões ficam organizados em **Matéria → Conteúdo**.
 - Depois, em **Cartões → Conteúdos**, dá para mudar a categoria de um conteúdo inteiro, de cartões escolhidos um a um ou renomear a matéria. O progresso dos cartões não muda.
 - A classificação escolhida no app vale sobre a do arquivo: reimportar ou baixar o baralho de novo não desfaz a sua escolha.
 - A classificação vai junto no arquivo de progresso (`cartoesCat`) para o outro aparelho; vale a mudança mais recente.
-- Matérias padrão (as da prova): Manobra, Navegação, Regulamentos, Legislação, Arte Naval, Meteorologia e Oceanografia. Dá para criar outras.
+- A lista de matérias é sua (a partir da 1.8.2): começa com as da prova (Manobra, Navegação, Regulamentos, Legislação, Arte Naval, Meteorologia e Oceanografia) e, em **Cartões → Conteúdos**, dá para criar, renomear, mudar a ordem e excluir as vazias. Um arquivo com `materia` que não está na lista cria a matéria na importação. A lista vai junto no arquivo de progresso (`materias`).

@@ -2,7 +2,7 @@
    Dados ficam no aparelho (IndexedDB). Formato dos arquivos: ver FORMATO.md. */
 'use strict';
 {
-const VERSAO = '1.8.1';
+const VERSAO = '1.8.2';
 const INTERVALOS = [1, 3, 7, 15, 30];           // dias por caixa (Leitner)
 const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 const LETRAS = 'ABCDE';
@@ -990,7 +990,7 @@ function exportaIndice() {
 }
 function exportaProgresso() {
   const dados = { tipo: 'progresso-banco-pratico', versao: 1, exportado: new Date().toISOString(), progresso: [...P.values()], log: LOG, contestacoes: CONT, simulados: SIMS, marcadas: [...MARC], cartoes: [...CP.values()], cartoesLog: CLOG,
-    cartoesCat: [...C.values()].filter(c => c.catU).map(c => ({ id: c.id, m: c.materia, ct: c.conteudo, u: c.catU })) };
+    materias: minhasMats(), cartoesCat: [...C.values()].filter(c => c.catU).map(c => ({ id: c.id, m: c.materia, ct: c.conteudo, u: c.catU })) };
   entregaArquivo(`progresso_banco_${carimbo()}.json`, JSON.stringify(dados), 'application/json');
 }
 function exportaContestacoes() {
@@ -1019,6 +1019,7 @@ async function importaProgresso(file) {
     else if (!pend[x.id] || (x.u || 0) > pend[x.id].u) pend[x.id] = { m: x.m, ct: x.ct, u: x.u || 0 };
   });
   if (cats.length) await gravaVarios('c', cats);
+  if (Array.isArray(d.materias)) CFG.cMats = [...new Set([...minhasMats(), ...d.materias.map(String)])];
   CFG.cCatP = pend; await salvaCfg();
   const sc = new Set(SIMS.map(s => s.t)); (d.simulados || []).forEach(s => { if (s && !sc.has(s.t)) SIMS.push(s); }); SIMS.sort((a, b) => a.t - b.t); await metaGrava('sims', SIMS);
   folha(`<h2>Progresso importado</h2><p>${plural(np, 'questão atualizada', 'questões atualizadas')} · ${plural(novos.length, 'resposta nova no histórico', 'respostas novas no histórico')}${lc.length ? ' · ' + plural(lc.length, 'cartão atualizado', 'cartões atualizados') : ''}${cats.length ? ' · ' + plural(cats.length, 'cartão mudou de categoria', 'cartões mudaram de categoria') : ''}.</p><button class="btn" id="ok">OK</button>`,
@@ -1041,9 +1042,40 @@ const adivinhaMat = s => { for (const [re, m] of MAT_FONTE) if (re.test(s)) retu
 const cMat = c => c.materia || 'Sem matéria';
 const cCont = c => c.conteudo || c.baralho || 'Geral';
 const cKey = c => cMat(c) + ' › ' + cCont(c);
-const ordMat = (a, b) => { const k = Object.keys(PESOS_PROVA), ia = k.indexOf(a), ib = k.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b, 'pt-BR'); };
+const minhasMats = () => Array.isArray(CFG.cMats) ? CFG.cMats : Object.keys(PESOS_PROVA);
+const ordMat = (a, b) => { const k = minhasMats(), ia = k.indexOf(a), ib = k.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b, 'pt-BR'); };
 const ordTxt = (a, b) => a.localeCompare(b, 'pt-BR', { numeric: true });
-const materiasC = () => [...new Set([...Object.keys(PESOS_PROVA), ...[...C.values()].map(cMat)])].filter(m => m !== 'Sem matéria').sort(ordMat);
+const materiasC = () => [...new Set([...minhasMats(), ...[...C.values()].map(cMat)])].filter(m => m !== 'Sem matéria').sort(ordMat);
+const salvaMats = l => { CFG.cMats = [...new Set(l.map(x => String(x).trim()).filter(Boolean))]; return salvaCfg(); };
+const mesmoNome = (a, b) => a.localeCompare(b, 'pt-BR', { sensitivity: 'base' }) === 0;
+// renomeia (ou junta, se o nome já existir) uma matéria: cartões, lista e filtros
+async function renomeiaMat(velho, novo) {
+  const ja = materiasC().find(m => mesmoNome(m, novo) && m !== velho); if (ja) novo = ja;
+  const lote = [...C.values()].filter(c => cMat(c) === velho), u = Date.now();
+  lote.forEach(c => { c.materia = novo; c.conteudo = cCont(c); c.catU = u; });
+  if (lote.length) await gravaVarios('c', lote);
+  const l = materiasC().slice(), i = l.indexOf(velho);
+  if (i >= 0) { if (ja) l.splice(i, 1); else l[i] = novo; } else if (!l.includes(novo)) l.push(novo);
+  CFG.tlMs = (CFG.tlMs || []).map(m => m === velho ? novo : m); CFG.tlCs = [];
+  if (CFG.cMat === velho) CFG.cMat = novo;
+  if (CSES) await salvaCSes();
+  await salvaMats(l);
+  return { n: lote.length, juntou: !!ja, nome: novo };
+}
+// folha para digitar um nome de matéria; devolve o nome ou null
+function pedeNomeMat(tit, sub, atual, botao) {
+  return new Promise(fim => {
+    let feito = false; const sai = v => { if (feito) return; feito = true; fechaFolha(); fim(v); };
+    folha(`<h2>${esc(tit)}</h2>${sub ? `<p class="mut" style="margin-top:-4px">${sub}</p>` : ''}<input type="text" class="tin" id="nm" maxlength="60" placeholder="Ex.: Arte Naval, Miguens, Inglês técnico" autocomplete="off">
+      <div class="stack" style="margin-top:14px"><button class="btn" id="ns">${esc(botao)}</button><button class="btn sec" id="nc">Cancelar</button></div>`, el => {
+      const i = el.querySelector('#nm'); i.value = atual || ''; i.focus();
+      const ok = () => { const v = i.value.trim().replace(/\s+/g, ' '); if (!v) { toast('Escreva o nome da matéria.'); return; } if (v === 'Sem matéria') { toast('Escolha outro nome.'); return; } sai(v); };
+      el.querySelector('#ns').onclick = ok; i.addEventListener('keydown', e => { if (e.key === 'Enter') ok(); });
+      el.querySelector('#nc').onclick = () => sai(null);
+      $('#sheet').onclick = e => { if (e.target === $('#sheet')) sai(null); };
+    });
+  });
+}
 const conteudosDe = (m, fora) => [...new Set([...C.values()].filter(c => cMat(c) === m && !(fora && fora.has(c.id))).map(cCont))].sort(ordTxt);
 // seletor de Matéria + Conteúdo; devolve {mat, cont} ou null (cancelado). o.fora = o que vale se tocar fora da folha
 function escolheCat(o) {
@@ -1243,6 +1275,11 @@ function grupos() {
   });
   return [...g.values()].sort((a, b) => ordMat(a.mat, b.mat)).map(o => Object.assign(o, { conts: [...o.cs.values()].sort((a, b) => ordTxt(a.nome, b.nome)) }));
 }
+// todas as matérias para a subaba Conteúdos: as com cartões e as que você criou (mesmo vazias)
+function gruposTodos() {
+  const gs = grupos(), vazio = m => ({ mat: m, total: 0, novos: 0, venc: 0, ids: [], conts: [] });
+  return [...new Set([...materiasC(), ...gs.map(g => g.mat)])].sort(ordMat).map(m => gs.find(g => g.mat === m) || vazio(m));
+}
 function telaCartoes() {
   cabecalho('Cartões');
   if (!C.size) {
@@ -1273,42 +1310,64 @@ function telaCartoes() {
   const resumoG = o => `${plural(o.total, 'cartão', 'cartões')}${o.venc ? ` · <em class="venc">${o.venc} para rever</em>` : ''}${o.novos ? ` · ${o.novos} ${o.novos === 1 ? 'novo' : 'novos'}` : ''}`;
 
   if (CFG.cAba === 'conteudos') {
-    const m = gs.find(g => g.mat === CFG.cMat);
+    const todas = gruposTodos(), m = todas.find(g => g.mat === CFG.cMat);
+    // editar a lista de matérias: renomear, mudar a ordem, excluir as vazias
+    const editaMats = () => {
+      const l = gruposTodos();
+      folha(`<h2>Editar matérias</h2><p class="mut" style="margin-top:-4px">Renomeie, mude a ordem com ↑ ou exclua. Só dá para excluir matéria vazia (mova os cartões antes).</p>
+        <ul class="lista">${l.map((g, i) => `<li class="ed-li"><span><b>${esc(g.mat)}</b><small>${g.total ? plural(g.total, 'cartão', 'cartões') : 'vazia'}</small></span>
+          <button class="ic2" data-up="${i}" ${i ? '' : 'disabled'} aria-label="Subir">↑</button><button class="btn sec mini" data-rn="${i}">Renomear</button>${g.total ? '' : `<button class="btn perigo mini" data-del="${i}">Excluir</button>`}</li>`).join('')}</ul>
+        <div class="stack" style="margin-top:12px"><button class="btn" id="ef">Pronto</button></div>`, el => {
+        el.querySelector('#ef').onclick = () => { fechaFolha(); telaCartoes(); };
+        $('#sheet').onclick = e => { if (e.target === $('#sheet')) { fechaFolha(); telaCartoes(); } };
+        el.querySelectorAll('[data-up]').forEach(b => b.onclick = async () => { const i = +b.dataset.up, o = l.map(g => g.mat); [o[i - 1], o[i]] = [o[i], o[i - 1]]; await salvaMats(o); editaMats(); });
+        el.querySelectorAll('[data-rn]').forEach(b => b.onclick = async () => {
+          const g = l[+b.dataset.rn], v = await pedeNomeMat('Renomear matéria', `Os cartões de "${esc(g.mat)}" vão junto. Se o nome já existir, as duas se juntam.`, g.mat, 'Salvar');
+          if (v && v !== g.mat) { const r = await renomeiaMat(g.mat, v); toast(r.juntou ? `Juntou com "${r.nome}".` : `Renomeada para ${r.nome}.`); }
+          editaMats();
+        });
+        el.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const g = l[+b.dataset.del];
+          confirma('Excluir a matéria?', `"${g.mat}" está vazia e sai da lista. Dá para criar de novo quando quiser.`, 'Excluir', async () => { await salvaMats(materiasC().filter(x => x !== g.mat)); toast('Matéria excluída.'); editaMats(); }, true); });
+      });
+    };
     if (!m) {
       // nível 1: as matérias
       if (CFG.cMat) { CFG.cMat = ''; salvaCfg(); }
       view.innerHTML = `${seg}<p class="mut intro">Toque numa matéria para ver os conteúdos dela.</p>
-        <ul class="lista navl">${gs.map((g, i) => linha(`data-mi="${i}"`, g.mat, `${plural(g.conts.length, 'conteúdo', 'conteúdos')} · ${resumoG(g)}`)).join('')}</ul>
-        <div class="stack" style="margin-top:18px"><button class="btn lite" id="gm1">Mover cartões de lugar</button></div>`;
+        <ul class="lista navl">${todas.map((g, i) => linha(`data-mi="${i}"`, g.mat, g.total ? `${plural(g.conts.length, 'conteúdo', 'conteúdos')} · ${resumoG(g)}` : 'nenhum cartão ainda')).join('')}</ul>
+        <div class="row" style="margin-top:16px"><button class="btn" id="nmat">+ Nova matéria</button><button class="btn sec" id="emat">Editar matérias</button></div>
+        <div class="stack" style="margin-top:10px"><button class="btn lite" id="gm1">Mover cartões de lugar</button></div>`;
       ligaSeg();
-      view.querySelectorAll('[data-mi]').forEach(b => b.addEventListener('click', () => { CFG.cMat = gs[+b.dataset.mi].mat; salvaCfg(); telaCartoes(); window.scrollTo(0, 0); }));
+      view.querySelectorAll('[data-mi]').forEach(b => b.addEventListener('click', () => { CFG.cMat = todas[+b.dataset.mi].mat; salvaCfg(); telaCartoes(); window.scrollTo(0, 0); }));
+      on('#nmat', async () => {
+        const v = await pedeNomeMat('Nova matéria', 'Ela aparece aqui e na hora de importar ou mover cartões.', '', 'Criar'); if (!v) return;
+        const ja = materiasC().find(x => mesmoNome(x, v)); if (ja) { toast(`"${ja}" já existe.`); return; }
+        await salvaMats([...materiasC(), v]); toast(`Matéria "${v}" criada.`); telaCartoes();
+      });
+      on('#emat', editaMats);
       on('#gm1', () => marcaCartoes({ tit: 'Mover cartões', sub: 'Marque um ou vários. Depois escolha a matéria e o conteúdo de destino.', base: [...C.values()].sort((a, b) => ordTxt(cKey(a), cKey(b)) || (a.ord || 0) - (b.ord || 0)), rot: n => 'Mover ' + plural(n, 'cartão', 'cartões'), vazio: 'Fechar sem mover', cat: true,
         fim: ids => { if (!ids.length) return; const c0 = C.get(ids[0]); move(ids, ids.length === 1 ? 'Mover este cartão' : `Mover ${ids.length} cartões`, ids.length === 1 ? esc(c0.frente) : '', cMat(c0), cCont(c0)); } }));
       return;
     }
     // nível 2: os conteúdos de uma matéria
-    const ft = cFila(c => cMat(c) === m.mat), hj = [...ft.rev, ...ft.novos].map(c => c.id);
+    const ft = cFila(c => cMat(c) === m.mat), hj = [...ft.rev, ...ft.novos].map(c => c.id), fora = [...C.values()].filter(c => cMat(c) !== m.mat);
     view.innerHTML = `${seg}<button class="link" id="vm">‹ Todas as matérias</button>
-      <div class="mhead"><h2>${esc(m.mat)}</h2><p class="mut">${plural(m.conts.length, 'conteúdo', 'conteúdos')} · ${resumoG(m)}</p>
-        <div class="row"><button class="btn" id="m1" ${hj.length ? '' : 'disabled'}>${ICO.play}Hoje (${hj.length})</button><button class="btn sec" id="m2">Treino livre</button></div></div>
-      <p class="rot">Conteúdos</p>
-      <ul class="lista navl">${m.conts.map((c, j) => linha(`data-ci="${j}"`, c.nome, resumoG(c))).join('')}</ul>
-      <div class="stack" style="margin-top:18px"><button class="btn lite" id="m3">Renomear a matéria</button></div>`;
+      <div class="mhead"><h2>${esc(m.mat)}</h2><p class="mut">${m.total ? `${plural(m.conts.length, 'conteúdo', 'conteúdos')} · ${resumoG(m)}` : 'Nenhum cartão nesta matéria ainda.'}</p>
+        ${m.total ? `<div class="row"><button class="btn" id="m1" ${hj.length ? '' : 'disabled'}>${ICO.play}Hoje (${hj.length})</button><button class="btn sec" id="m2">Treino livre</button></div>` : ''}</div>
+      ${m.total ? `<p class="rot">Conteúdos</p><ul class="lista navl">${m.conts.map((c, j) => linha(`data-ci="${j}"`, c.nome, resumoG(c))).join('')}</ul>`
+        : `<p class="mut" style="font-size:15px">Para colocar cartões aqui, escolha esta matéria quando importar um baralho, ou traga cartões que já estão no app.</p>`}
+      <div class="row" style="margin-top:18px">${fora.length ? '<button class="btn lite" id="m5">Trazer cartões para cá</button>' : ''}<button class="btn lite" id="m3">Renomear</button>${m.total ? '' : '<button class="btn lite" id="m6" style="border-color:var(--port);color:var(--port)">Excluir matéria</button>'}</div>`;
     ligaSeg();
     on('#vm', () => { CFG.cMat = ''; salvaCfg(); telaCartoes(); window.scrollTo(0, 0); });
     on('#m1', () => iniciaCartoes(hj, m.mat));
     on('#m2', () => iniciaCartoes(embaralha(m.ids), m.mat + ' · treino livre'));
-    on('#m3', () => folha(`<h2>Renomear a matéria</h2><p class="mut" style="margin-top:-4px">Os ${plural(m.total, 'cartão', 'cartões')} de "${esc(m.mat)}" passam para o novo nome. Se o nome já existir, as duas matérias se juntam.</p>
-      <input type="text" class="tin" id="rn" autocomplete="off"><div class="stack" style="margin-top:14px"><button class="btn" id="rs">Salvar</button><button class="btn sec" id="rc">Cancelar</button></div>`, e2 => {
-      const rn = e2.querySelector('#rn'); rn.value = m.mat === 'Sem matéria' ? '' : m.mat; rn.focus();
-      e2.querySelector('#rc').onclick = fechaFolha;
-      e2.querySelector('#rs').onclick = async () => {
-        const v = rn.value.trim(); if (!v) { toast('Escreva o nome da matéria.'); return; }
-        const lote = [...C.values()].filter(c => cMat(c) === m.mat), u = Date.now();
-        lote.forEach(c => { c.materia = v; c.conteudo = cCont(c); c.catU = u; }); await gravaVarios('c', lote);
-        CFG.cMat = v; await salvaCfg(); fechaFolha(); toast('Matéria renomeada para ' + v + '.'); telaCartoes();
-      };
-    }));
+    on('#m5', () => marcaCartoes({ tit: 'Trazer cartões para ' + m.mat, sub: 'Marque os cartões. Depois escolha em qual conteúdo eles ficam.', base: fora.sort((a, b) => ordTxt(cKey(a), cKey(b)) || (a.ord || 0) - (b.ord || 0)), rot: n => 'Trazer ' + plural(n, 'cartão', 'cartões'), vazio: 'Fechar sem trazer', cat: true,
+      fim: ids => { if (!ids.length) return; move(ids, ids.length === 1 ? 'Trazer este cartão' : `Trazer ${ids.length} cartões`, `Para ${esc(m.mat)}. Escolha ou escreva o conteúdo.`, m.mat, m.conts.length ? m.conts[0].nome : cCont(C.get(ids[0]))); } }));
+    on('#m3', async () => {
+      const v = await pedeNomeMat('Renomear matéria', `${m.total ? `Os ${plural(m.total, 'cartão', 'cartões')} vão junto. ` : ''}Se o nome já existir, as duas se juntam.`, m.mat, 'Salvar');
+      if (!v || v === m.mat) return; const r = await renomeiaMat(m.mat, v); toast(r.juntou ? `Juntou com "${r.nome}".` : `Renomeada para ${r.nome}.`); telaCartoes();
+    });
+    on('#m6', () => confirma('Excluir a matéria?', `"${m.mat}" está vazia e sai da lista. Dá para criar de novo quando quiser.`, 'Excluir', async () => { CFG.cMat = ''; await salvaMats(materiasC().filter(x => x !== m.mat)); toast('Matéria excluída.'); telaCartoes(); }, true));
     // menu de um conteúdo
     view.querySelectorAll('[data-ci]').forEach(bt => bt.addEventListener('click', () => {
       const b = m.conts[+bt.dataset.ci], doG = c => cMat(c) === b.mat && cCont(c) === b.nome;
