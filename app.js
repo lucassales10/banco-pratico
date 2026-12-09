@@ -2,7 +2,7 @@
    Dados ficam no aparelho (IndexedDB). Formato dos arquivos: ver FORMATO.md. */
 'use strict';
 {
-const VERSAO = '1.8.2';
+const VERSAO = '1.8.3';
 const INTERVALOS = [1, 3, 7, 15, 30];           // dias por caixa (Leitner)
 const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 const LETRAS = 'ABCDE';
@@ -1080,28 +1080,36 @@ const conteudosDe = (m, fora) => [...new Set([...C.values()].filter(c => cMat(c)
 // seletor de Matéria + Conteúdo; devolve {mat, cont} ou null (cancelado). o.fora = o que vale se tocar fora da folha
 function escolheCat(o) {
   return new Promise(fim => {
-    let mat = o.mat || '', feito = false;
+    let mat = o.mat || '', cont = null, feito = false;   // cont: nome de um conteúdo que já existe, ou null = novo
     const sai = v => { if (feito) return; feito = true; fechaFolha(); fim(v); };
     folha(`<h2>${esc(o.tit)}</h2>${o.sub ? `<p class="mut" style="margin-top:-4px">${o.sub}</p>` : ''}
       <p class="rot">Matéria</p><div class="chips" id="cms"></div>
       <div id="cnova" hidden style="margin-top:10px"><input type="text" class="tin" id="cnm" placeholder="Nome da nova matéria" autocomplete="off"></div>
-      <p class="rot">Conteúdo</p><input type="text" class="tin" id="cct" placeholder="Ex.: Crenshaw – Cap. 3 – Leme" autocomplete="off">
-      <div id="ccs"></div>
+      <p class="rot">Conteúdo</p><div class="opcs" id="ccs"></div>
+      <div id="cnv" style="margin-top:8px"><input type="text" class="tin" id="cct" placeholder="Nome do novo conteúdo. Ex.: Cap. 3 – Leme" autocomplete="off"></div>
+      ${o.separa ? `<button class="link" id="csep" style="margin-top:6px">Separar: mandar parte dos cartões para outro conteúdo</button>` : ''}
       <div class="pfim stack"><button class="btn" id="cok"></button>${o.cancela ? `<button class="btn sec" id="cno">${esc(o.cancela)}</button>` : ''}</div>`, el => {
-      const ct = el.querySelector('#cct'), nm = el.querySelector('#cnm'), nv = el.querySelector('#cnova'), ok = el.querySelector('#cok');
-      ct.value = o.cont || '';
+      const ct = el.querySelector('#cct'), nm = el.querySelector('#cnm'), nv = el.querySelector('#cnova'), ok = el.querySelector('#cok'), cnv = el.querySelector('#cnv');
+      const matAt = () => (nv.hidden ? mat : nm.value.trim());
+      const lista = () => { const m = matAt(); return m ? conteudosDe(m, o.excl) : []; };
+      if (o.cont && lista().includes(o.cont)) cont = o.cont; else ct.value = o.cont || '';
       const pinta = () => {
         const ms = materiasC(); if (mat && !ms.includes(mat)) ms.push(mat);
         el.querySelector('#cms').innerHTML = ms.map(m => `<button class="chip ${m === mat && nv.hidden ? 'on' : ''}" data-m="${esc(m)}">${esc(m)}</button>`).join('') + `<button class="chip ${nv.hidden ? '' : 'on'}" data-m="">+ Nova matéria</button>`;
-        const m = nv.hidden ? mat : nm.value.trim(), cs = m ? conteudosDe(m, o.excl) : [], v = ct.value.trim();
-        el.querySelector('#ccs').innerHTML = cs.length ? `<p class="mut" style="font-size:13px;margin:10px 0 6px">Já existem em ${esc(m)} (toque para usar):</p><div class="chips">${cs.map(c => `<button class="chip ${c === v ? 'on' : ''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : '';
-        ok.disabled = !(m && v); ok.textContent = m && v ? o.rot : m ? 'Escreva o conteúdo' : 'Escolha a matéria';
+        const m = matAt(), cs = lista();
+        if (cont !== null && !cs.includes(cont)) cont = null;
+        el.querySelector('#ccs').innerHTML = !m ? '<p class="mut" style="margin:0;font-size:14px">Escolha a matéria primeiro.</p>'
+          : cs.map(c => `<button class="opc ${c === cont ? 'on' : ''}" data-c="${esc(c)}"><i></i><span>${esc(c)}</span></button>`).join('') + (cs.length ? `<button class="opc ${cont === null ? 'on' : ''}" data-c=""><i></i><span>Novo conteúdo</span></button>` : '');
+        cnv.hidden = !m || cont !== null;
+        const v = cont !== null ? cont : ct.value.trim();
+        ok.disabled = !(m && v); ok.textContent = m && v ? o.rot : m ? 'Escreva o nome do conteúdo' : 'Escolha a matéria';
       };
       el.querySelector('#cms').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; if (b.dataset.m) { mat = b.dataset.m; nv.hidden = true; } else { nv.hidden = false; nm.focus(); } pinta(); });
-      el.querySelector('#ccs').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { ct.value = b.dataset.c; pinta(); } });
+      el.querySelector('#ccs').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; cont = b.dataset.c || null; pinta(); if (cont === null) ct.focus(); });
       ct.addEventListener('input', pinta); nm.addEventListener('input', pinta);
-      ok.onclick = () => sai({ mat: (nv.hidden ? mat : nm.value).trim(), cont: ct.value.trim() });
+      ok.onclick = () => sai({ mat: matAt(), cont: cont !== null ? cont : ct.value.trim() });
       const no = el.querySelector('#cno'); if (no) no.onclick = () => sai(null);
+      const sp = el.querySelector('#csep'); if (sp) sp.onclick = () => sai({ separar: true });
       $('#sheet').onclick = e => { if (e.target === $('#sheet')) sai(o.fora === undefined ? null : o.fora); };
       pinta();
     });
@@ -1118,14 +1126,28 @@ async function mudaCat(ids, mat, cont) {
 async function classificaNovos(novos) {
   const g = new Map(); novos.forEach(c => { const k = c.arquivo + '|' + c.baralho; (g.get(k) || g.set(k, []).get(k)).push(c); });
   const gs = [...g.values()]; let i = 0;
-  for (const cs of gs) {
+  const guarda = (cs, v) => { const u = Date.now(); cs.forEach(c => { c.materia = v.mat || ''; c.conteudo = v.cont || c.baralho; c.catU = u; }); };
+  for (const todos of gs) {
     i++;
-    const ids = new Set(cs.map(c => c.id)), irmao = [...C.values()].find(c => !ids.has(c.id) && c.baralho === cs[0].baralho && c.catU);
-    const sug = { mat: irmao ? irmao.materia : cs[0].materia, cont: irmao ? irmao.conteudo : cs[0].conteudo };
-    const r = await escolheCat({ tit: 'Onde guardar estes cartões?', sub: `${esc(cs[0].baralho)}<br>${plural(cs.length, 'cartão novo', 'cartões novos')}${gs.length > 1 ? ` · grupo ${i} de ${gs.length}` : ''}. ${sug.mat ? 'O app leu a matéria e o conteúdo do arquivo; confira ou mude.' : 'O arquivo não diz a matéria; escolha uma.'} Dá para mudar depois em Meus cartões.`,
-      mat: sug.mat, cont: sug.cont, rot: 'Guardar aqui', fora: sug, excl: ids });
-    const v = r || sug, u = Date.now();
-    cs.forEach(c => { c.materia = v.mat || ''; c.conteudo = v.cont || c.baralho; c.catU = u; });
+    const ids0 = new Set(todos.map(c => c.id)), irmao = [...C.values()].find(c => !ids0.has(c.id) && c.baralho === todos[0].baralho && c.catU);
+    const sug = { mat: irmao ? irmao.materia : todos[0].materia, cont: irmao ? irmao.conteudo : todos[0].conteudo };
+    let resto = todos.slice(), ultMat = sug.mat;
+    while (resto.length) {
+      const parte = resto.length < todos.length, excl = new Set(resto.map(c => c.id));
+      const r = await escolheCat({ tit: parte ? 'E os cartões que sobraram?' : 'Onde guardar estes cartões?',
+        sub: `${esc(todos[0].baralho)}<br>${parte ? `Faltam ${plural(resto.length, 'cartão', 'cartões')}.` : plural(resto.length, 'cartão novo', 'cartões novos') + '.'}${gs.length > 1 ? ` Arquivo ${i} de ${gs.length}.` : ''} ${!parte ? (sug.mat ? 'O app leu a matéria e o conteúdo do arquivo; confira ou mude.' : 'O arquivo não diz a matéria; escolha uma.') : ''}`,
+        mat: parte ? ultMat : sug.mat, cont: parte ? '' : sug.cont, rot: parte ? 'Guardar o resto aqui' : 'Guardar todos aqui', fora: parte ? null : sug, excl, separa: resto.length > 1 });
+      if (r && r.separar) {
+        const sel = await escolheCartoes(resto, 'Quais vão para outro conteúdo?', 'Marque os cartões. Use os filtros de tipo e a busca. Os outros você escolhe depois.', 'Escolher destino');
+        if (!sel.length) continue;
+        const S = new Set(sel), parteC = resto.filter(c => S.has(c.id));
+        const r2 = await escolheCat({ tit: `Para onde vão ${parteC.length === 1 ? 'este cartão' : 'estes ' + parteC.length + ' cartões'}?`, sub: esc(todos[0].baralho), mat: ultMat, cont: '', rot: 'Guardar aqui', cancela: 'Voltar', excl });
+        if (!r2) continue;
+        guarda(parteC, r2); ultMat = r2.mat; resto = resto.filter(c => !S.has(c.id));
+        continue;
+      }
+      guarda(resto, r || (parte ? { mat: ultMat, cont: resto[0].conteudo } : sug)); resto = [];
+    }
   }
 }
 const NOTAS = [['Errei', 'no'], ['Difícil', 'dif'], ['Bom', 'bom'], ['Fácil', 'fac']];
@@ -1248,22 +1270,37 @@ async function excluiTodosCartoes() {
 const miniC = c => c.imagem ? `<img class="cmini ${ehFoto(c.imagem) ? 'foto' : ''}" alt="" loading="lazy" src="${c.imagem}">` : c.figura ? `<span class="cmini">${c.figura}</span>` : '';
 // lista de cartões com busca e caixinhas de marcar; o.fim(ids) recebe os marcados
 function marcaCartoes(o) {
-  const sel = new Set(o.sel || []);
+  const sel = new Set(o.sel || []), tps = [...new Set(o.base.map(cTipoDe))];
   folha(`<h2>${esc(o.tit)}</h2>${o.sub ? `<p class="mut" style="margin-top:-4px">${esc(o.sub)}</p>` : ''}<input type="search" id="pbusca" placeholder="Buscar na frente, no verso, na matéria ou no conteúdo" autocomplete="off">
+    ${tps.length > 1 ? `<div class="chips" id="ptipo" style="margin-top:10px"><button class="chip on" data-t="">Todos</button>${tps.map(t => `<button class="chip" data-t="${t}">${esc(TIPOS_C[t])}</button>`).join('')}</div>` : ''}
     <div class="row" style="margin:10px 0"><button class="btn sec mini" id="ptodos">Marcar todos</button><button class="btn sec mini" id="pnada">Limpar</button></div>
-    <ul class="lista clista plista">${o.base.map(c => `<li data-id="${esc(c.id)}" data-s="${esc((c.frente + ' ' + c.verso + ' ' + cKey(c)).toLowerCase())}"><i class="cx"></i>${miniC(c)}<span><b>${txt(c.frente)}</b><small>${txt(c.verso)}</small>${o.cat ? `<small class="mut">${esc(cKey(c))}</small>` : ''}</span></li>`).join('')}</ul>
-    <div class="pfim"><button class="btn ${o.perigo ? 'perigo' : ''}" id="pok"></button></div>`, el => {
-    const lis = [...el.querySelectorAll('.plista li')], ok = el.querySelector('#pok');
-    const pinta = () => { lis.forEach(li => li.classList.toggle('on', sel.has(li.dataset.id))); ok.textContent = sel.size ? o.rot(sel.size) : o.vazio; ok.classList.toggle('perigo', !!o.perigo && sel.size > 0); };
+    <ul class="lista clista plista">${o.base.map(c => `<li data-id="${esc(c.id)}" data-t="${cTipoDe(c)}" data-s="${esc((c.frente + ' ' + c.verso + ' ' + cKey(c)).toLowerCase())}"><i class="cx"></i>${miniC(c)}<span><b>${txt(c.frente)}</b><small>${txt(c.verso)}</small>${o.cat ? `<small class="mut">${esc(cKey(c))}</small>` : ''}</span></li>`).join('')}</ul>
+    <div class="pfim">${o.acoes ? `<p class="mut" id="pcont" style="margin:0 0 8px;font-size:14px;text-align:center"></p><div class="row">${o.acoes.map((a, k) => `<button class="btn ${a.perigo ? 'perigo' : 'sec'}" data-ac="${k}">${esc(a.nome)}</button>`).join('')}</div>` : `<button class="btn ${o.perigo ? 'perigo' : ''}" id="pok"></button>`}</div>`, el => {
+    const lis = [...el.querySelectorAll('.plista li')], ok = el.querySelector('#pok'), acs = [...el.querySelectorAll('[data-ac]')];
+    let tipo = '', busca = '';
+    const pinta = () => {
+      lis.forEach(li => li.classList.toggle('on', sel.has(li.dataset.id)));
+      if (ok) { ok.textContent = sel.size ? o.rot(sel.size) : o.vazio; ok.classList.toggle('perigo', !!o.perigo && sel.size > 0); }
+      acs.forEach(b => { b.disabled = !sel.size; }); const pc = el.querySelector('#pcont'); if (pc) pc.textContent = sel.size ? plural(sel.size, 'cartão marcado', 'cartões marcados') : 'Marque os cartões';
+    };
+    const filtra = () => lis.forEach(li => { li.hidden = (!!busca && !li.dataset.s.includes(busca)) || (!!tipo && li.dataset.t !== tipo); });
     const visiveis = () => lis.filter(li => !li.hidden);
     lis.forEach(li => li.addEventListener('click', () => { sel.has(li.dataset.id) ? sel.delete(li.dataset.id) : sel.add(li.dataset.id); pinta(); }));
-    el.querySelector('#pbusca').addEventListener('input', ev => { const t = ev.target.value.trim().toLowerCase(); lis.forEach(li => { li.hidden = !!t && !li.dataset.s.includes(t); }); });
+    el.querySelector('#pbusca').addEventListener('input', ev => { busca = ev.target.value.trim().toLowerCase(); filtra(); });
+    const pt = el.querySelector('#ptipo'); if (pt) pt.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; tipo = b.dataset.t; pt.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); filtra(); });
     el.querySelector('#ptodos').onclick = () => { visiveis().forEach(li => sel.add(li.dataset.id)); pinta(); };
     el.querySelector('#pnada').onclick = () => { visiveis().forEach(li => sel.delete(li.dataset.id)); pinta(); };
-    ok.onclick = () => { fechaFolha(); o.fim([...sel]); };
+    if (ok) ok.onclick = () => { fechaFolha(); o.fim([...sel]); };
+    acs.forEach(b => b.onclick = () => { if (!sel.size) return; fechaFolha(); o.acoes[+b.dataset.ac].fim([...sel]); });
     pinta();
   });
 }
+// marcaCartoes como promessa (para a importação): devolve os ids marcados, ou [] se voltar
+const escolheCartoes = (base, tit, sub, rot) => new Promise(fim => {
+  let feito = false; const sai = v => { if (feito) return; feito = true; fim(v); };
+  marcaCartoes({ tit, sub, base, rot: n => rot + ' (' + n + ')', vazio: 'Voltar', fim: ids => sai(ids) });
+  $('#sheet').onclick = e => { if (e.target === $('#sheet')) { fechaFolha(); sai([]); } };
+});
 // matérias com os conteúdos de cada uma (só cartões ativos)
 function grupos() {
   const g = new Map(), d = hoje(), soma = (o, c) => { o.total++; o.ids.push(c.id); const p = CP.get(c.id); if (!p || !p.n) o.novos++; else if (p.due <= d) o.venc++; };
@@ -1375,8 +1412,12 @@ function telaCartoes() {
       const menu = () => folha(`<h2>${esc(b.nome)}</h2><p class="mut" style="margin-top:-4px">${esc(b.mat)} · ${resumoG(b)}</p>
         <div class="stack"><button class="btn" id="b1" ${hc.length ? '' : 'disabled'}>Treinar os de hoje (${hc.length})</button>
         <button class="btn sec" id="b2">Treino livre com todos (${b.total})</button><button class="btn sec" id="b4">Ver os cartões</button>
-        <button class="btn sec" id="b6">Mudar de matéria ou renomear</button><button class="btn lite" id="b5" style="border-color:var(--port);color:var(--port)">Excluir este conteúdo</button><button class="btn sec" id="b3">Fechar</button></div>`, el => {
-        el.querySelector('#b5').onclick = () => excluiGrupo(tit, [...C.values()].filter(doG).map(c => c.id));
+        <button class="btn sec" id="b7">Selecionar cartões (mover ou excluir)</button><button class="btn sec" id="b6">Mudar de matéria ou renomear</button>
+        <button class="btn lite" id="b5" style="border-color:var(--port);color:var(--port)">Excluir todos os cartões deste conteúdo</button><button class="btn sec" id="b3">Fechar</button></div>`, el => {
+        el.querySelector('#b7').onclick = () => marcaCartoes({ tit: 'Selecionar cartões', sub: tit, base: [...C.values()].filter(doG).sort((x, y) => (x.ord || 0) - (y.ord || 0)),
+          acoes: [{ nome: 'Mover', fim: ids => move(ids, ids.length === 1 ? 'Mover este cartão' : `Mover ${ids.length} cartões`, esc(tit), b.mat, b.nome) },
+            { nome: 'Excluir', perigo: true, fim: ids => confirma(ids.length === 1 ? 'Excluir este cartão?' : `Excluir ${ids.length} cartões?`, 'Os cartões e o progresso deles serão apagados deste aparelho. Não dá para desfazer.', 'Excluir', async () => { const n = await excluiCartoes(ids, true); toast(plural(n, 'cartão excluído', 'cartões excluídos') + '.'); volta(); }, true) }] });
+        el.querySelector('#b5').onclick = () => excluiGrupo(tit, [...C.values()].filter(doG).map(c => c.id));  // todos de uma vez
         el.querySelector('#b6').onclick = () => move([...C.values()].filter(doG).map(c => c.id), 'Mudar a categoria', `${esc(tit)} · ${plural(b.total, 'cartão', 'cartões')}. Para juntar com outro conteúdo, toque no nome dele.`, b.mat, b.nome);
         el.querySelector('#b1').onclick = () => { fechaFolha(); iniciaCartoes(hc, b.nome); };
         el.querySelector('#b2').onclick = () => { fechaFolha(); iniciaCartoes(embaralha(b.ids), b.nome + ' · treino livre'); };

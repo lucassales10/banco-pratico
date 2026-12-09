@@ -353,3 +353,10 @@ em.venc{font-style:normal;color:var(--sea);font-weight:700}
 .ic2{flex:none;width:40px;height:40px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);font-size:18px;font-weight:700;color:var(--sea)}
 .ic2:disabled{opacity:.3}
 .btn:disabled{opacity:.55}
+/* opções de conteúdo na importação (1.8.3) */
+.opcs{display:grid;gap:8px}
+.opc{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:8px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);text-align:left;font-size:16px;font-weight:600}
+.opc>i{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--line)}
+.opc.on{border-color:var(--sea);background:color-mix(in srgb,var(--sea) 10%,var(--bg));color:var(--sea)}
+.opc.on>i{border:6px solid var(--sea)}
+.pfim .row>.btn{flex:1 1 0}
