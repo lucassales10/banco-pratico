@@ -331,3 +331,9 @@ li.on>.cx{border-color:var(--sea);background:var(--sea) url("data:image/svg+xml,
 .fc-pq .fig{margin-top:10px}
 #pbusca{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px;font-size:16px}
 .btn.perigo.mini{background:var(--port);color:#fff}
+/* categorias dos cartões (1.8) */
+.tin{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px;font-size:16px}
+.tin:focus{outline:2px solid var(--sea);outline-offset:1px}
+.mgrp>summary span{flex:1;min-width:0}
+.mgrp>summary span small{display:block;font-weight:400;font-size:13px;color:var(--mut)}
+.btn:disabled{opacity:.55}

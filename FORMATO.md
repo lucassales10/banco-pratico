@@ -133,6 +133,7 @@ Arquivo `FONTE_capNN_cartoes.json`, importado pelo mesmo botão das questões (u
 | `figura` / `imagem` | opcional | SVG com as classes do app, ou PNG/JPEG em `data:image/…;base64,…`. O desenho mostra os dados, nunca a resposta. |
 | `figura_verso` / `imagem_verso` | opcional | Mesma regra, mostrado junto da resposta (a partir da 1.4.2). PNG é tratado como desenho (inverte no tema escuro); JPEG/WebP como foto (não inverte). |
 | `baralho`, `materia`, `fonte`, `topico` | opcional | Por cartão; se faltar, vale o do arquivo. |
+| `conteudo` | opcional | Conteúdo dentro da matéria (ex.: `Crenshaw – Cap. 2 – Forças`). Se faltar, vale o `baralho`. Por cartão ou no arquivo. |
 | `ativa` | opcional | `false` tira o cartão dos estudos sem apagar o histórico. |
 
 Avaliação no app: Errei (volta na mesma rodada e vai para a caixa 1) · Difícil (fica na caixa) · Bom (sobe uma) · Fácil (sobe duas); caixas de 1, 3, 7, 15 e 30 dias. O progresso dos cartões vai junto no arquivo de progresso exportado.
@@ -150,3 +151,13 @@ Avaliação no app: Errei (volta na mesma rodada e vai para a caixa 1) · Difíc
 ## Fórmulas (a partir da versão 1.6)
 
 Em qualquer texto de questão ou cartão, escreva a fórmula em LaTeX entre cifrões: `$V^2$` na linha, `$$P = \dfrac{\rho V^2}{2g}$$` em destaque. No JSON a barra é dobrada (`"\\dfrac"`). Vírgula decimal: `1{,}83`. Não deixe espaço logo depois do primeiro `$` nem antes do último. O botão Ouvir lê a fórmula por extenso.
+
+## Matéria e conteúdo dos cartões (a partir da versão 1.8)
+
+Os cartões ficam organizados em **Matéria → Conteúdo**.
+
+- Na importação, o app lê `materia` e `conteudo` (ou `baralho`) do arquivo e pergunta onde guardar os cartões novos, já com essa sugestão marcada. Se o arquivo não trouxer a matéria, o app tenta deduzir pela fonte (Crenshaw → Manobra, RIPEAM → Regulamentos, Arte Naval, Valgas → Meteorologia e Oceanografia, Miguens → Navegação, NORMAM/LESTA → Legislação).
+- Depois, em **Cartões → Meus cartões**, dá para mudar a categoria de um conteúdo inteiro, de cartões escolhidos um a um ou renomear a matéria. O progresso dos cartões não muda.
+- A classificação escolhida no app vale sobre a do arquivo: reimportar ou baixar o baralho de novo não desfaz a sua escolha.
+- A classificação vai junto no arquivo de progresso (`cartoesCat`) para o outro aparelho; vale a mudança mais recente.
+- Matérias padrão (as da prova): Manobra, Navegação, Regulamentos, Legislação, Arte Naval, Meteorologia e Oceanografia. Dá para criar outras.
