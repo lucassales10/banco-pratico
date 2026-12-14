@@ -2,7 +2,7 @@
    Dados ficam no aparelho (IndexedDB). Formato dos arquivos: ver FORMATO.md. */
 'use strict';
 {
-const VERSAO = '1.8.3';
+const VERSAO = '1.9.0';
 const INTERVALOS = [1, 3, 7, 15, 30];           // dias por caixa (Leitner)
 const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 const LETRAS = 'ABCDE';
@@ -389,7 +389,7 @@ function telaHoje() {
   const ligaC = () => { const e = view.querySelector('#irc'); e && e.addEventListener('click', () => { const fc = cFila(), ids = [...fc.rev, ...fc.novos].map(c => c.id); ids.length ? iniciaCartoes(ids, 'Cartões de hoje') : vai('cartoes'); }); };
   if (!total) {
     view.innerHTML = `<div class="hero"><h2>Bem-vindo ao Banco Prático</h2><p>Seu banco ainda está vazio. Importe um arquivo .json de questões gerado pelo Claude para começar.</p>
-      <div class="stack" style="margin-top:16px">${REMOTO_OK ? `<button class="btn" id="busq0">Buscar questões novas${NOVOS_REMOTOS.length ? ' (' + plural(NOVOS_REMOTOS.length, 'lote', 'lotes') + ')' : ''}</button>` : ''}<button class="btn ${REMOTO_OK ? 'sec' : ''}" id="imp">Importar questões ou cartões (.json)</button></div></div>
+      <div class="stack" style="margin-top:16px">${REMOTO_OK ? `<button class="btn" id="busq0">Buscar questões novas${NOVOS_REMOTOS.length ? ' (' + plural(NOVOS_REMOTOS.length, 'lote', 'lotes') + ')' : ''}</button>` : ''}<button class="btn ${REMOTO_OK ? 'sec' : ''}" id="imp">Importar questões ou cartões (.json ou Anki)</button></div></div>
       <div class="card"><h3>Como funciona</h3><p class="mut" style="margin:0">1. Peça um lote de questões ao Claude.<br>2. Salve o arquivo .json no app Arquivos (Drive ou iCloud).<br>3. Toque em Importar e escolha o arquivo.<br>Tudo funciona offline depois disso.</p></div>${blocoC}`;
     view.querySelector('#imp').onclick = () => $('#fq').click(); ligaC();
     const b0 = view.querySelector('#busq0'); if (b0) b0.onclick = () => buscaNovas(false);
@@ -853,7 +853,7 @@ function telaBanco() {
   view.innerHTML = `<div class="card"><h3>Questões</h3>
       ${Object.keys(fontes).length ? `<div class="bars" style="margin-bottom:12px">${Object.entries(fontes).sort().map(([k, n]) => `<div class="bar"><span>${esc(k)}</span><span class="v">${n}</span></div>`).join('')}</div>` : '<p class="mut">Nenhuma questão ainda.</p>'}
       ${inat ? `<p class="mut" style="font-size:14px">${plural(inat, 'questão desativada', 'questões desativadas')} (fora dos estudos, histórico mantido).</p>` : ''}
-      <div class="stack">${REMOTO_OK ? '<button class="btn" id="busq">Buscar questões novas</button>' : ''}<button class="btn ${REMOTO_OK ? 'sec' : ''}" id="impq">Importar questões ou cartões (.json)</button><button class="btn sec" id="indice" ${Q.size ? '' : 'disabled'}>Exportar índice para o Claude</button></div></div>
+      <div class="stack">${REMOTO_OK ? '<button class="btn" id="busq">Buscar questões novas</button>' : ''}<button class="btn ${REMOTO_OK ? 'sec' : ''}" id="impq">Importar questões ou cartões (.json ou Anki)</button><button class="btn sec" id="indice" ${Q.size ? '' : 'disabled'}>Exportar índice para o Claude</button></div></div>
     ${C.size ? `<div class="card"><h3>Cartões por matéria</h3><div class="bars">${grupos().map(g => `<div class="bar"><span>${esc(g.mat)} · ${plural(g.conts.length, 'conteúdo', 'conteúdos')}</span><span class="v">${g.total}</span></div>`).join('')}</div></div>` : ''}
     <div class="card"><h3>Progresso entre aparelhos</h3><p class="mut" style="margin:0 0 12px;font-size:15px">Exporte para a pasta do Drive e importe no outro aparelho. Em conflito, vale o registro mais recente de cada questão.</p>
       <div class="row"><button class="btn sec" id="expp">Exportar</button><button class="btn sec" id="impp">Importar</button></div></div>
@@ -926,13 +926,34 @@ function valida(q) {
   if ((q.tipo === 'vf' || q.tipo === 'quais') && (!Array.isArray(q.afirmacoes) || q.afirmacoes.length < 2)) return 'faltam afirmações';
   return '';
 }
+// baralhos do Anki (.apkg/.colpkg): o leitor e as bibliotecas só são baixados na primeira vez
+async function ehAnki(f) {
+  if (/\.(apkg|colpkg)$/i.test(f.name)) return true;
+  try { const b = new Uint8Array(await f.slice(0, 2).arrayBuffer()); return b[0] === 0x50 && b[1] === 0x4b; } catch (e) { return false; }
+}
+let ANKI_OK = null;
+function carregaAnki() {
+  if (window.lerApkg) return Promise.resolve();
+  const js = src => new Promise((ok, falha) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => falha(new Error('não consegui carregar o leitor do Anki; abra o app uma vez com internet')); document.head.appendChild(s); });
+  ANKI_OK = ANKI_OK || Promise.all(['vendor/anki/fflate.js', 'vendor/anki/fzstd.js', 'vendor/anki/sql-wasm.js'].map(js)).then(() => js('anki.js')).catch(e => { ANKI_OK = null; throw e; });
+  return ANKI_OK;
+}
 async function importaQuestoes(files) {
-  let novas = 0, atual = 0, desat = 0, cNov = 0, cAt = 0, cPul = 0; const erros = [], loteC = [], novosC = [];
+  let novas = 0, atual = 0, desat = 0, cNov = 0, cAt = 0, cPul = 0; const erros = [], avisos = [], loteC = [], novosC = [];
   let ord = Math.max(0, ...[...Q.values()].map(q => q.ord || 0));
   const lote = [];
   for (const f of files) {
     let dados;
-    try { dados = JSON.parse(await f.text()); } catch (e) { erros.push(`${f.name}: não é um JSON válido`); continue; }
+    if (await ehAnki(f)) {
+      try {
+        await carregaAnki();
+        const r = await lerApkg(f, m => toast(m));
+        r.avisos.forEach(a => avisos.push(`${f.name}: ${a}`));
+        if (!r.cartoes.length) { erros.push(`${f.name}: nenhum cartão pôde ser lido`); continue; }
+        dados = { tipo: 'cartoes-banco-pratico', baralho: r.baralho, fonte: 'Anki', cartoes: r.cartoes };
+      } catch (e) { erros.push(`${f.name}: ${e && e.message || e}`); continue; }
+    } else
+    try { dados = JSON.parse(await f.text()); } catch (e) { erros.push(`${f.name}: não é um JSON válido nem um baralho do Anki (.apkg)`); continue; }
     if (dados && dados.tipo === 'progresso-banco-pratico') { erros.push(`${f.name}: é um arquivo de progresso; use Importar em "Progresso entre aparelhos"`); continue; }
     const lista = Array.isArray(dados) ? dados : (dados && Array.isArray(dados.questoes) ? dados.questoes : null);
     const cart = dados && !Array.isArray(dados) && Array.isArray(dados.cartoes) ? dados.cartoes : null;
@@ -965,6 +986,7 @@ async function importaQuestoes(files) {
   if (desat) msg.push(`${plural(desat, 'desativada', 'desativadas')}`);
   folha(`<h2>Importação concluída</h2><p style="font-size:18px">${msg.join(' · ')}</p>
     ${erros.length ? `<div class="card"><h3>${plural(erros.length, 'problema', 'problemas')}</h3><p class="mut" style="font-size:14px;margin:0">${erros.slice(0, 30).map(esc).join('<br>')}${erros.length > 30 ? '<br>…' : ''}</p></div>` : ''}
+    ${avisos.length ? `<div class="card"><h3>Do Anki</h3><p class="mut" style="font-size:14px;margin:0">${avisos.slice(0, 30).map(esc).join('<br>')}</p></div>` : ''}
     <div class="stack">${loteC.length ? '<button class="btn" id="jogar">Estudar os cartões agora</button>' : ''}<button class="btn ${loteC.length ? 'sec' : ''}" id="ok">OK</button></div>`, el => {
     el.querySelector('#ok').onclick = () => { fechaFolha(); vai(loteC.length && !lote.length ? 'cartoes' : VIEW === 'sessao' || VIEW === 'csessao' ? 'hoje' : VIEW); };
     const j = el.querySelector('#jogar'); if (j) j.onclick = () => { fechaFolha(); const f = cFila(c => loteC.some(x => x.id === c.id)); const ids = [...f.rev, ...f.novos].map(c => c.id); ids.length ? iniciaCartoes(ids, 'Cartões novos') : vai('cartoes'); };
@@ -1323,7 +1345,7 @@ function telaCartoes() {
     const rem = NOVOS_REMOTOS.filter(a => +a.c > 0), nc = rem.reduce((t, a) => t + (+a.c || 0), 0);
     view.innerHTML = `<div class="hero"><h2>Cartões de memória</h2><p>${rem.length ? `Há ${plural(rem.length, 'baralho pronto', 'baralhos prontos')} para você (${plural(nc, 'cartão', 'cartões')}). Baixe com um toque e comece a estudar.` : 'Termos em português e inglês, números e regras do livro e situações com desenho, com revisão espaçada própria.'}</p>
       ${rem.length ? `<ul class="hero-li">${rem.map(a => `<li>${esc(a.banco || a.nome)}</li>`).join('')}</ul>` : ''}
-      <div class="stack" style="margin-top:16px"><button class="btn" id="baixac">${ICO.play}Baixar os cartões e começar</button><button class="btn sec" id="imp">Importar um arquivo (.json)</button></div></div>`;
+      <div class="stack" style="margin-top:16px"><button class="btn" id="baixac">${ICO.play}Baixar os cartões e começar</button><button class="btn sec" id="imp">Importar um arquivo (.json ou Anki .apkg)</button></div></div>`;
     view.querySelector('#imp').onclick = () => $('#fq').click();
     view.querySelector('#baixac').onclick = () => buscaNovas(false, true); return;
   }
@@ -1435,7 +1457,7 @@ function telaCartoes() {
 
   if (CFG.cAba === 'lista') {
     view.innerHTML = `${seg}<div class="kpis"><div class="kpi"><b>${cAtivos().length}</b><span>cartões no total</span></div><div class="kpi"><b>${cAtivos().filter(temImg).length}</b><span>com imagem</span></div></div>
-      <div class="stack" style="margin:0 0 14px"><button class="btn sec" id="novosb">Buscar baralhos novos ou atualizados</button><button class="btn sec" id="imp">Importar cartões (.json)</button><button class="btn lite" id="est">Ver estatísticas dos cartões</button></div>
+      <div class="stack" style="margin:0 0 14px"><button class="btn sec" id="novosb">Buscar baralhos novos ou atualizados</button><button class="btn sec" id="imp">Importar cartões (.json ou Anki .apkg)</button><button class="btn lite" id="est">Ver estatísticas dos cartões</button></div>
       <div class="card"><h3>Gerenciar cartões</h3><p class="mut" style="margin:4px 0 12px;font-size:14px">Excluir apaga o cartão e o progresso dele neste aparelho. Não dá para desfazer.</p>
         <div class="stack"><button class="btn sec" id="gx1">Excluir cartões (um ou vários)</button><button class="btn sec" id="gxb">Excluir um conteúdo inteiro</button><button class="btn perigo" id="gxt">Excluir todos os cartões</button></div>
         ${(CFG.cExcl || []).length ? `<p class="mut" style="margin:12px 0 8px;font-size:14px">${plural(CFG.cExcl.length, 'cartão excluído', 'cartões excluídos')} um a um não ${CFG.cExcl.length === 1 ? 'volta' : 'voltam'} quando o baralho é baixado de novo.</p><button class="btn lite" id="gxr">Deixar voltar na próxima importação</button>` : ''}</div>`;

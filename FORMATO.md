@@ -136,6 +136,17 @@ Arquivo `FONTE_capNN_cartoes.json`, importado pelo mesmo botão das questões (u
 | `conteudo` | opcional | Conteúdo dentro da matéria (ex.: `Crenshaw – Cap. 2 – Forças`). Se faltar, vale o `baralho`. Por cartão ou no arquivo. |
 | `ativa` | opcional | `false` tira o cartão dos estudos sem apagar o histórico. |
 
+### Baralhos do Anki (.apkg), a partir da versão 1.9
+
+O mesmo botão de importar aceita `.apkg` e `.colpkg` do Anki, nos formatos antigo e novo (Anki 2.1.50 em diante). O app:
+
+- monta a frente e o verso de cada cartão pelos modelos do próprio baralho (Básico, Básico e invertido, Omissão/cloze e modelos próprios);
+- no cloze, a frente mostra a lacuna (`[...]` ou a dica), o verso traz só a resposta e a frase completa vai no complemento;
+- leva a primeira imagem de cada lado (convertida para JPEG, até 1400 px); se a frente for só imagem, aparece "(veja a imagem)";
+- converte as fórmulas do MathJax (`\(…\)`, `\[…\]`) e `[latex]` para `$…$`; um `$` solto vira `＄`;
+- usa o baralho/subbaralho como conteúdo e pergunta a matéria como em qualquer importação; o `id` é `ANKI-<guid da nota>-<nº do cartão>`, então importar o mesmo baralho de novo atualiza os cartões sem perder o progresso;
+- não traz o agendamento do Anki (os cartões entram como novos), nem áudio; cartões suspensos no Anki entram desativados.
+
 Avaliação no app: Errei (volta na mesma rodada e vai para a caixa 1) · Difícil (fica na caixa) · Bom (sobe uma) · Fácil (sobe duas); caixas de 1, 3, 7, 15 e 30 dias. O progresso dos cartões vai junto no arquivo de progresso exportado.
 
 ## Lotes publicados no site (pasta `questoes/`)

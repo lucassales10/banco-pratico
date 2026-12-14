@@ -12,7 +12,7 @@ App de questões de múltipla escolha para a prova de **Praticante de Prático**
 
 ## Usar
 
-- **Banco → Importar questões**: escolha os arquivos `.json` (Drive, iCloud ou "No meu iPhone"). Se existir `questoes/indice.json`, aparece também o botão **Buscar questões novas**.
+- **Banco → Importar questões**: escolha os arquivos `.json` (Drive, iCloud ou "No meu iPhone"). Baralhos do Anki (`.apkg` ou `.colpkg`) entram pelo mesmo botão, como cartões. Se existir `questoes/indice.json`, aparece também o botão **Buscar questões novas**.
 - **Hoje**: revisões vencidas + questões novas, contagem para a prova e fase da escala (a bordo/folga) com meta própria.
 - **Estudar**: filtros por matéria, fonte, tópico, nível, formato e situação.
 - **Cartões**: três subabas — Treinar, Conteúdos (matérias → conteúdos, com treino, mover e renomear) e Meus cartões (importar, estatísticas, excluir). Na importação o app sugere onde guardar (lido do arquivo).
