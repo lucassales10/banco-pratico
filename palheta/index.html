@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5c0b16">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Palheta">
+<title>Palheta</title>
+<meta name="description" content="Jogo de guitarra para celular: toque as palhetas no tempo da música. Funciona offline.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="pal" viewBox="-11 -11 22 22"><path d="M-1.6 9Q0 10.8 1.6 9C5 4.5 10 -2 9.8 -5.5C9.5 -9.5 4 -10 0 -10S-9.5 -9.5 -9.8 -5.5C-10 -2 -5 4.5 -1.6 9Z"/></symbol></svg>
+
+<main id="menu">
+  <header>
+    <svg id="cartaz" viewBox="0 0 400 330" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="pano" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6d0d1a"/><stop offset="1" stop-color="#b3182a"/></linearGradient>
+        <linearGradient id="feixe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9c9" stop-opacity=".75"/><stop offset="1" stop-color="#ffb199" stop-opacity="0"/></linearGradient>
+        <linearGradient id="corpo" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#4fe0cd"/><stop offset="1" stop-color="#179a90"/></linearGradient>
+        <linearGradient id="braco" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a4527"/><stop offset="1" stop-color="#4a2413"/></linearGradient>
+        <clipPath id="recorte"><path id="silhueta" d="M60 150C48 82 108 50 168 70 204 82 224 80 250 60 284 36 332 42 336 62 339 78 306 86 300 112L300 188C306 214 332 222 327 240 320 262 280 262 250 240 225 222 205 220 170 232 104 250 72 218 60 150Z"/></clipPath>
+      </defs>
+      <rect width="400" height="330" fill="url(#pano)"/>
+      <g fill="#4a0711" opacity=".55"><path d="M20 0h16l-6 330H8zM78 0h12l-2 330H70zM136 0h18l0 330h-20zM204 0h13l4 330h-18zM262 0h18l8 330h-20zM326 0h14l12 330h-18zM382 0h18v330h-10z"/></g>
+      <path d="M70 -10L-40 330H150L96 -10Z" fill="url(#feixe)" opacity=".5"/><path d="M310 -10L230 330H450L336 -10Z" fill="url(#feixe)" opacity=".6"/>
+      <ellipse cx="215" cy="318" rx="230" ry="34" fill="#3b060e"/>
+      <g transform="translate(6 128) rotate(-33 200 150) scale(.8)">
+        <g transform="translate(9 16)" fill="#3b060e" opacity=".6"><use href="#silhueta"/><path d="M290 134H600V170H290z"/></g>
+        <use href="#silhueta" fill="#0e6f69"/>
+        <g clip-path="url(#recorte)"><use href="#silhueta" fill="url(#corpo)" transform="translate(-3 -7)"/><path d="M70 120C80 80 130 66 170 78 206 90 230 84 254 66" fill="none" stroke="#c9fff6" stroke-width="5" stroke-linecap="round" opacity=".75"/></g>
+        <path d="M178 104C214 96 252 96 288 116V190C262 214 226 208 196 196 172 186 160 168 164 140 166 122 168 108 178 104Z" fill="#fff"/><path d="M196 196C226 208 262 214 288 190V183C260 206 226 200 198 190Z" fill="#cfd4d2"/>
+        <path d="M272 133H606V168H272Z" fill="url(#braco)"/><path d="M272 163H606V168H272Z" fill="#33170b"/>
+        <g stroke="#e4ddd0" stroke-width="2"><path d="M300 133V168M328 133V168M357 133V168M387 133V168M418 133V168M450 133V168M483 133V168M517 133V168M552 133V168M588 133V168"/></g>
+        <g fill="#fdf6e8"><circle cx="342" cy="150" r="4"/><circle cx="402" cy="150" r="4"/><circle cx="466" cy="150" r="4"/><circle cx="534" cy="143" r="4"/><circle cx="534" cy="158" r="4"/></g>
+        <g fill="#1b1113"><rect x="186" y="126" width="18" height="50" rx="6"/><rect x="236" y="126" width="18" height="50" rx="6"/></g>
+        <g fill="#d9dedd"><circle cx="195" cy="134" r="2.6"/><circle cx="195" cy="143" r="2.6"/><circle cx="195" cy="151" r="2.6"/><circle cx="195" cy="159" r="2.6"/><circle cx="195" cy="168" r="2.6"/><circle cx="245" cy="134" r="2.6"/><circle cx="245" cy="143" r="2.6"/><circle cx="245" cy="151" r="2.6"/><circle cx="245" cy="159" r="2.6"/><circle cx="245" cy="168" r="2.6"/><rect x="128" y="127" width="22" height="48" rx="4"/></g>
+        <g stroke="#f7f3ea" stroke-width="1.3"><path d="M140 136H606M140 143H606M140 151H606M140 158H606M140 165H606"/></g>
+        <g fill="#1b1113"><circle cx="212" cy="190" r="0"/><circle cx="150" cy="205" r="9"/><circle cx="178" cy="212" r="9"/></g><g fill="#d9dedd"><circle cx="148" cy="202" r="4"/><circle cx="176" cy="209" r="4"/></g>
+      </g>
+    </svg>
+    <h1>Palheta</h1>
+  </header>
+  <section id="lista">
+    <div class="niveis" role="radiogroup" aria-label="Dificuldade" id="niveis"></div>
+    <ol class="papel" id="musicas"></ol>
+    <h2>Suas músicas</h2>
+    <ol class="papel" id="minhas" hidden></ol>
+    <button class="grande" id="escolher">Tocar uma música do celular</button>
+    <p class="nota">Escolha um arquivo de áudio (MP3, M4A ou WAV). O jogo ouve a gravação e cria as notas. Ela fica só neste aparelho.</p>
+    <div class="par"><button id="abre-como">Como se joga</button><button id="abre-ajustes">Ajustes</button></div>
+  </section>
+</main>
+
+<section id="palco" hidden>
+  <canvas id="tela"></canvas>
+  <div id="hud">
+    <button id="pausar" aria-label="Pausar"><svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+    <div id="placar"><b id="pontos">0</b><div id="andamento"><i></i></div></div>
+    <svg id="vu" viewBox="0 0 84 56" role="img" aria-label="Plateia"><rect width="84" height="56" rx="7" fill="#fff"/><path d="M12 38A36 36 0 0 1 27 19" stroke="#d4152a" stroke-width="7" fill="none"/><path d="M29 18A36 36 0 0 1 72 38" stroke="#1c1214" stroke-width="3" fill="none"/><path id="agulha" d="M42 52V16" stroke="#1c1214" stroke-width="2.5" stroke-linecap="round"/><path d="M28 56a14 12 0 0 1 28 0z" fill="#1c1214"/></svg>
+  </div>
+  <button id="valvula" aria-label="Ligar a energia"><svg viewBox="0 0 60 104"><defs><clipPath id="vidro"><path d="M30 4C36 4 37 10 40 14 50 22 52 30 52 44V78H8V44C8 30 10 22 20 14 23 10 24 4 30 4Z"/></clipPath></defs><g clip-path="url(#vidro)"><rect width="60" height="80" fill="#2b0a10"/><rect id="carga" y="80" width="60" height="80" fill="#2fd3c0"/><path d="M20 78V40H40V78M26 78V34H34V78" stroke="#fff" stroke-opacity=".55" stroke-width="2" fill="none"/><path d="M14 74V44C14 34 17 27 23 21" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".8"/><path d="M0 40H60" stroke="#fff" stroke-dasharray="3 4" stroke-width="1.5" opacity=".7"/></g><path d="M30 4C36 4 37 10 40 14 50 22 52 30 52 44V78H8V44C8 30 10 22 20 14 23 10 24 4 30 4Z" fill="none" stroke="#fff" stroke-width="2"/><path d="M6 78H54V92H6zM14 92h4v9h-4zM28 92h4v9h-4zM42 92h4v9h-4z" fill="#d9dedd"/></svg><span>Energia</span></button>
+  <div id="multi"><b>×1</b><span id="seq"></span></div>
+  <div id="aviso" role="status" aria-live="polite"></div>
+</section>
+
+<section id="espera" hidden><div><h2 id="espera-t"></h2><div class="barra"><i></i></div><p id="espera-d"></p></div></section>
+
+<dialog id="pausa"><h2>Pausa</h2><button class="grande" data-p="voltar">Continuar</button><button data-p="denovo">Recomeçar</button><button data-p="sair">Sair da música</button></dialog>
+
+<dialog id="fim"><h2 id="fim-t"></h2><p id="fim-m"></p><div id="fim-pal" class="pals"></div><p id="fim-pts"></p><p id="fim-rec"></p><dl id="fim-d"></dl><button class="grande" data-p="denovo">Tocar de novo</button><button data-p="sair">Escolher outra</button></dialog>
+
+<dialog id="como"><h2>Como se joga</h2>
+  <ul>
+    <li><b>Toque na pista</b> quando a palheta chegar ao botão. Vale tocar em qualquer lugar da metade de baixo da tela, com vários dedos.</li>
+    <li><b>Palheta com rastro:</b> mantenha o dedo até o rastro acabar.</li>
+    <li><b>Duas lado a lado:</b> toque as duas juntas.</li>
+    <li><b>Dez acertos seguidos</b> aumentam o multiplicador, até ×4.</li>
+    <li><b>Palhetas brancas:</b> acerte o trecho inteiro para carregar a válvula. Da metade para cima, toque nela (ou na parte de cima da tela) e os pontos dobram.</li>
+    <li><b>O ponteiro</b> é a plateia. Se cair todo no vermelho, o show acaba.</li>
+  </ul>
+  <p>No Difícil e no Expert, tocar sem nota quebra a sequência. No computador: teclas A S D F G, espaço para a energia e Esc para pausar.</p>
+  <button class="grande" data-fecha>Entendi</button></dialog>
+
+<dialog id="ajustes"><h2>Ajustes</h2>
+  <label>Velocidade das notas <output id="vel-v"></output><input type="range" id="vel" min="1" max="7" step="1"></label>
+  <label>Volume da guitarra <output id="solo-v"></output><input type="range" id="solo" min="40" max="140" step="10"></label>
+  <label class="chave"><input type="checkbox" id="semfalhar"> Tocar até o fim, mesmo com vaia</label>
+  <label class="chave"><input type="checkbox" id="canhoto"> Inverter as pistas (canhoto)</label>
+  <fieldset><legend>Sincronia</legend>
+    <p>Se as notas parecem adiantadas ou atrasadas (comum com fone Bluetooth), acerte aqui.</p>
+    <div class="passo"><button id="menos" aria-label="Diminuir 10 milissegundos">−</button><output id="atraso-v"></output><button id="mais" aria-label="Aumentar 10 milissegundos">+</button></div>
+    <button id="calibrar">Medir pelo toque</button>
+    <button id="bater" hidden>Toque junto com o clique<span id="bater-n"></span></button>
+  </fieldset>
+  <button class="grande" data-fecha>Pronto</button></dialog>
+
+<input type="file" id="arq" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" hidden>
+<script src="musicas.js"></script>
+<script src="logica.js"></script>
+<script src="sintese.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
