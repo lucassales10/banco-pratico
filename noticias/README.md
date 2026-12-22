@@ -1,6 +1,6 @@
 # Notícias
 
-Manchetes por assunto num lugar só: Brasil, mundo, economia, ações, fundos imobiliários, tecnologia, esportes, marítimo, eventos e fofocas. A matéria abre no site do veículo.
+Manchetes por assunto num lugar só: Brasil, mundo, economia, ações, fundos imobiliários, tecnologia, esportes, marítimo, eventos, séries, filmes e fofocas. A matéria abre no site do veículo.
 
 **Abrir:** https://lucassales10.github.io/banco-pratico/noticias/
 

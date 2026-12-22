@@ -4,16 +4,17 @@
     "gshow.globo.com", "globo.com", "epocanegocios.globo.com", "folha.uol.com.br", "uol.com.br",
     "estadao.com.br", "cnnbrasil.com.br", "bbc.com", "dw.com", "rfi.fr",
     "band.com.br", "r7.com", "terra.com.br", "metropoles.com", "veja.abril.com.br",
-    "vejasp.abril.com.br", "vejario.abril.com.br", "abril.com.br", "exame.com", "extra.globo.com",
-    "diariodorio.com", "prefeitura.rio", "infomoney.com.br", "moneytimes.com.br", "suno.com.br",
-    "fiis.com.br", "seudinheiro.com", "borainvestir.b3.com.br", "b3.com.br", "investnews.com.br",
-    "tecnoblog.net", "olhardigital.com.br", "canaltech.com.br", "tecmundo.com.br", "techtudo.com.br",
-    "espn.com.br", "lance.com.br", "gazetaesportiva.com", "portosenavios.com.br", "atribuna.com.br",
-    "agenciainfra.com", "petronoticias.com.br", "marinha.mil.br", "www.gov.br", "antaq.gov.br",
-    "ebc.com.br", "em.com.br", "correiobraziliense.com.br", "gauchazh.clicrbs.com.br", "nsctotal.com.br",
-    "gazetadopovo.com.br", "jc.uol.com.br", "correio24horas.com.br", "opovo.com.br", "diariodonordeste.verdesmares.com.br",
-    "tribunapr.com.br", "odia.ig.com.br", "otempo.com.br", "portalleodias.com", "hugogloss.uol.com.br",
-    "contigo.com.br", "caras.com.br"
+    "vejasp.abril.com.br", "vejario.abril.com.br", "abril.com.br", "exame.com", "omelete.com.br",
+    "adorocinema.com", "papelpop.com", "cinepop.com.br", "jovemnerd.com.br", "rollingstone.com.br",
+    "extra.globo.com", "diariodorio.com", "prefeitura.rio", "infomoney.com.br", "moneytimes.com.br",
+    "suno.com.br", "fiis.com.br", "seudinheiro.com", "borainvestir.b3.com.br", "b3.com.br",
+    "investnews.com.br", "tecnoblog.net", "olhardigital.com.br", "canaltech.com.br", "tecmundo.com.br",
+    "techtudo.com.br", "espn.com.br", "lance.com.br", "gazetaesportiva.com", "portosenavios.com.br",
+    "atribuna.com.br", "agenciainfra.com", "petronoticias.com.br", "marinha.mil.br", "www.gov.br",
+    "antaq.gov.br", "ebc.com.br", "em.com.br", "correiobraziliense.com.br", "gauchazh.clicrbs.com.br",
+    "nsctotal.com.br", "gazetadopovo.com.br", "jc.uol.com.br", "correio24horas.com.br", "opovo.com.br",
+    "diariodonordeste.verdesmares.com.br", "tribunapr.com.br", "odia.ig.com.br", "otempo.com.br", "portalleodias.com",
+    "hugogloss.uol.com.br", "contigo.com.br", "caras.com.br"
   ],
   "assuntos": [
     { "id": "brasil", "nome": "Brasil", "geral": 3, "fontes": [
@@ -61,6 +62,16 @@
       { "nome": "Google Notícias", "url": "https://news.google.com/rss/search?q=(show%20OR%20shows%20OR%20turn%C3%AA)%20(ingressos%20OR%20programa%C3%A7%C3%A3o%20OR%20%22confira%20a%20programa%C3%A7%C3%A3o%22)%20when%3A7d&hl=pt-BR&gl=BR&ceid=BR:pt-419", "filtro": "^(?!.*(Copa|Fifa|futebol|Paris|Disney|morre|processo|empresário|cancelad|reembolso|Procon|governo federal|jogo|partida|amistoso|Brasileirão|álbum|polêmica|Filho de|vive ano|revitaliza|serviços urbanos|Glamour|passage|clínica|tendências|restauro|movimentam cerca|insegurança|especialista))(?=.*(agenda|programação|o que fazer|ingressos?|turnê|festival|festivais|exposição|feira|atrações|shows? (gratuito|de|em|no|na)|réveillon|eventos?))" },
       { "nome": "Google Notícias", "url": "https://news.google.com/rss/search?q=(festival%20OR%20exposi%C3%A7%C3%A3o%20OR%20feira)%20(gratuito%20OR%20gratuita%20OR%20ingressos%20OR%20programa%C3%A7%C3%A3o)%20when%3A7d&hl=pt-BR&gl=BR&ceid=BR:pt-419", "filtro": "^(?!.*(Copa|Fifa|futebol|Paris|Disney|morre|processo|empresário|cancelad|reembolso|Procon|governo federal|jogo|partida|amistoso|Brasileirão|álbum|polêmica|Filho de|vive ano|revitaliza|serviços urbanos|Glamour|passage|clínica|tendências|restauro|movimentam cerca|insegurança|especialista))(?=.*(agenda|programação|o que fazer|ingressos?|turnê|festival|festivais|exposição|feira|atrações|shows? (gratuito|de|em|no|na)|réveillon|eventos?))" },
       { "nome": "g1", "url": "https://g1.globo.com/rss/g1/pop-arte/", "filtro": "^(?!.*(Copa|Fifa|futebol|Paris|Disney|morre|processo|empresário|cancelad|reembolso|Procon|governo federal|jogo|partida|amistoso|Brasileirão|álbum|polêmica|Filho de|vive ano|revitaliza|serviços urbanos|Glamour|passage|clínica|tendências|restauro|movimentam cerca|insegurança|especialista))(?=.*(agenda|programação|o que fazer|ingressos?|turnê|festival|festivais|exposição|feira|atrações|shows? (gratuito|de|em|no|na)|réveillon|eventos?))" } ] },
+    { "id": "series", "nome": "Séries", "dias": 7, "fontes": [
+      { "nome": "g1", "url": "https://g1.globo.com/rss/g1/pop-arte/", "filtro": "^(?!.*(Série [A-D](?!\\p{L})|série de|em série|série histórica|Brasileir|futebol|campeonato|World Series|novela|fora de série|número de série|assassino|serial|música|racismo|servidores|cujo sobrenome))(?=.*(?<!\\p{L})(séries?|minissérie|temporada|episódios?|spin-off|sitcom|dorama)(?!\\p{L}))" },
+      { "nome": "Google Notícias", "url": "https://news.google.com/rss/search?q=s%C3%A9rie%20(Netflix%20OR%20%22Prime%20Video%22%20OR%20HBO%20OR%20%22Disney%2B%22%20OR%20%22Apple%20TV%22%20OR%20Globoplay)%20(temporada%20OR%20estreia%20OR%20trailer)%20when%3A7d&hl=pt-BR&gl=BR&ceid=BR:pt-419", "filtro": "^(?!.*(Série [A-D](?!\\p{L})|série de|em série|série histórica|Brasileir|futebol|campeonato|World Series|novela|fora de série|número de série|assassino|serial|música|racismo|servidores|cujo sobrenome))(?=.*(?<!\\p{L})(séries?|minissérie|temporada|episódios?|spin-off|sitcom|dorama)(?!\\p{L}))" },
+      { "nome": "Google Notícias", "url": "https://news.google.com/rss/search?q=site%3Aomelete.com.br%20s%C3%A9rie%20when%3A7d&hl=pt-BR&gl=BR&ceid=BR:pt-419", "filtro": "^(?!.*(Série [A-D](?!\\p{L})|série de|em série|série histórica|Brasileir|futebol|campeonato|World Series|novela|fora de série|número de série|assassino|serial|música|racismo|servidores|cujo sobrenome))(?=.*(?<!\\p{L})(séries?|minissérie|temporada|episódios?|spin-off|sitcom|dorama)(?!\\p{L}))" },
+      { "nome": "Google Notícias", "url": "https://news.google.com/rss/search?q=site%3Aadorocinema.com%20s%C3%A9rie%20when%3A7d&hl=pt-BR&gl=BR&ceid=BR:pt-419", "filtro": "^(?!.*(Série [A-D](?!\\p{L})|série de|em série|série histórica|Brasileir|futebol|campeonato|World Series|novela|fora de série|número de série|assassino|serial|música|racismo|servidores|cujo sobrenome))(?=.*(?<!\\p{L})(séries?|minissérie|temporada|episódios?|spin-off|sitcom|dorama)(?!\\p{L}))" } ] },
+    { "id": "filmes", "nome": "Filmes", "dias": 7, "fontes": [
+      { "nome": "g1", "url": "https://g1.globo.com/rss/g1/pop-arte/", "filtro": "^(?=.*(?<!\\p{L})(filmes?|cinemas?|bilheteria|trailer|longa|longa-metragem|Oscar|diretor|cineasta|estreias)(?!\\p{L}))(?!.*(filmes? (plástico|de PVC)|temporada|Oscar (Schmidt|Niemeyer)|trilha sonora|cujo sobrenome|diretor (de|da|do) (?!.*filme)))" },
+      { "nome": "Google Notícias", "url": "https://news.google.com/rss/search?q=filme%20(estreia%20OR%20trailer%20OR%20bilheteria%20OR%20cr%C3%ADtica%20OR%20cinemas)%20when%3A7d&hl=pt-BR&gl=BR&ceid=BR:pt-419", "filtro": "^(?=.*(?<!\\p{L})(filmes?|cinemas?|bilheteria|trailer|longa|longa-metragem|Oscar|diretor|cineasta|estreias)(?!\\p{L}))(?!.*(filmes? (plástico|de PVC)|temporada|Oscar (Schmidt|Niemeyer)|trilha sonora|cujo sobrenome|diretor (de|da|do) (?!.*filme)))" },
+      { "nome": "Google Notícias", "url": "https://news.google.com/rss/search?q=site%3Aomelete.com.br%20filme%20when%3A7d&hl=pt-BR&gl=BR&ceid=BR:pt-419", "filtro": "^(?=.*(?<!\\p{L})(filmes?|cinemas?|bilheteria|trailer|longa|longa-metragem|Oscar|diretor|cineasta|estreias)(?!\\p{L}))(?!.*(filmes? (plástico|de PVC)|temporada|Oscar (Schmidt|Niemeyer)|trilha sonora|cujo sobrenome|diretor (de|da|do) (?!.*filme)))" },
+      { "nome": "Google Notícias", "url": "https://news.google.com/rss/search?q=site%3Aadorocinema.com%20filme%20when%3A7d&hl=pt-BR&gl=BR&ceid=BR:pt-419", "filtro": "^(?=.*(?<!\\p{L})(filmes?|cinemas?|bilheteria|trailer|longa|longa-metragem|Oscar|diretor|cineasta|estreias)(?!\\p{L}))(?!.*(filmes? (plástico|de PVC)|temporada|Oscar (Schmidt|Niemeyer)|trilha sonora|cujo sobrenome|diretor (de|da|do) (?!.*filme)))" } ] },
     { "id": "fofocas", "nome": "Fofocas", "fontes": [
       { "nome": "Portal Leo Dias", "url": "https://portalleodias.com/feed", "filtro": "^(?!Horóscopo)" },
       { "nome": "Hugo Gloss", "url": "https://hugogloss.uol.com.br/feed/" },
