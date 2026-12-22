@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b6c80">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Fundo Minado">
+<title>Fundo Minado</title>
+<meta name="description" content="Jogo de minas e labirinto no fundo do mar: aventura em 10 fases e batalha contra robôs ou contra um amigo. Funciona offline.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preload" href="fontes/chango-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+</head>
+<body data-tela="inicio">
+<svg class="fundo" viewBox="0 0 1200 500" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <path class="f1" d="M0 330Q170 250 340 310T700 290T1200 320V500H0z"/>
+  <path class="f1" d="M770 300l26-74 118-16 92 44 44-8-18 66zM842 218l-10-92 12-2 14 92zM850 132l58 40-52 14z"/>
+  <path class="f2" d="M0 400Q220 330 460 390T900 370T1200 400V500H0z"/>
+  <path class="alga" d="M70 500q-34-70 0-130t-6-130M112 500q30-60 2-110t10-96M150 500q-22-46 0-84t-4-66M1080 500q34-64 4-126t10-120M1128 500q-30-56 0-104t-8-86M1168 500q22-40 2-74t8-58M1040 500q-20-36 0-66t-4-50"/>
+  <path class="f3" d="M0 462Q260 410 560 452T1200 446V500H0z"/>
+</svg>
+<header class="titulo"><h1>Fundo Minado</h1><p>Abra caminho com minas, ache a escotilha e não fique no meio da explosão.</p></header>
+<div class="painel" id="painel" aria-label="Situação da partida"></div>
+<main class="mesa" id="mesa"><div class="quadro" id="quadro"><canvas id="arena" role="img" aria-label="Arena do jogo"></canvas><div class="faixa" id="faixa" role="status" aria-live="polite" hidden></div></div></main>
+<nav class="menu" id="menu">
+  <button class="forte" data-a="aventura" id="b-aventura">Aventura<small id="s-aventura">10 fases, sozinho</small></button>
+  <button class="forte claro" data-a="batalha" id="b-batalha">Batalha<small>Contra robôs ou um amigo</small></button>
+  <div class="par"><button data-a="ajuda" id="b-ajuda">Como jogar</button><button data-a="som" id="b-som" aria-pressed="true">Som</button><button data-a="musica" id="b-musica" aria-pressed="true">Música</button></div>
+</nav>
+<div class="pad" id="pad" aria-hidden="true"><div class="disco"><i></i><i></i><i></i><i></i><b id="pino"></b></div></div>
+<button class="gatilho" id="gatilho" tabindex="-1" aria-label="Soltar mina"><img id="g-mina" alt=""></button>
+<dialog id="folha"></dialog>
+<script src="logica.js"></script>
+<script src="desenho.js"></script>
+<script src="som.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

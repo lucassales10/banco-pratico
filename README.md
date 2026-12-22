@@ -32,3 +32,5 @@ Altere os arquivos e aumente a versão em `sw.js` (`const V = 'bp-x.y.z'`). O ap
 **Minha Rotina**, em [`rotina/`](rotina/README.md): hábitos, tarefas e contas, com ícone e dados próprios.
 
 **Notícias**, em [`noticias/`](noticias/README.md): manchetes por assunto, atualizadas de hora em hora.
+
+**Fundo Minado**, em [`minado/`](minado/README.md): jogo de minas e labirinto no fundo do mar, com aventura e batalha.
