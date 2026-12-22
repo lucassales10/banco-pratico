@@ -20,7 +20,9 @@ const texto = h => entidades(h.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').r
 // primeiro parágrafo de verdade: pula título repetido e legenda de foto, que não terminam em ponto
 const paragrafo = h => {
   const l = h.replace(/<\/(p|div|h\d|li|figcaption)>|<br[^>]*>/gi, '\n').split('\n').map(x => texto(x).replace(/\s*\[(…|\.\.\.)\]$/, '…'));
-  return l.find(x => x.length >= 50 && !/^(O post|The post) .*(apareceu primeiro|appeared first)/i.test(x) && /[.!?…][)"”'’]*$/.test(x)) || '';
+  const p = l.find(x => x.length >= 50 && !/^(O post|The post) .*(apareceu primeiro|appeared first)/i.test(x) && /[.!?…][)"”'’]*$/.test(x)) || '';
+  // a Suno cola o título no parágrafo, sem espaço: "…mais de 10%O Ibovespa encerrou"
+  return p.replace(/^.{15,130}?[\p{Ll}\d%](?=(?:Os?|As?|Em|N[oa]s?) )/u, '');
 };
 const corta = (s, n) => s.length <= n ? s : s.slice(0, n).replace(/\s+\S*$/, '') + '…';
 const endereco = s => { try { const u = new URL(s.trim()); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch { return ''; } };

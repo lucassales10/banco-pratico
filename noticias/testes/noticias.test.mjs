@@ -21,6 +21,11 @@ test('WordPress: aceita resumo cortado com […] e ignora o rodapé', () => {
   const [i] = leFeed(item('T', 'https://x.com/1', undefined, '<description><![CDATA[<p>O fundo renovou o contrato de locação do galpão por mais vinte anos [&#8230;]</p><p>O post <a href="x">Fundo renova contrato</a> apareceu primeiro em <a href="y">Site</a>.</p>]]></description>'), G1, AGORA);
   a.equal(i.resumo, 'O fundo renovou o contrato de locação do galpão por mais vinte anos…');
 });
+test('Suno: tira o título colado no começo do resumo', () => {
+  const r = d => leFeed(item('T', 'https://x.com/1', undefined, `<description>${d}</description>`), G1, AGORA)[0].resumo;
+  a.equal(r('Ibovespa sobe 1,41%; CSN dispara mais de 10%O Ibovespa encerrou o pregão desta segunda em alta.'), 'O Ibovespa encerrou o pregão desta segunda em alta.');
+  a.equal(r('Ministro diz que O Globo errou e que A Tribuna acertou na reportagem de ontem.'), 'Ministro diz que O Globo errou e que A Tribuna acertou na reportagem de ontem.');
+});
 test('uma fonte que publica muito não expulsa a outra', async () => {
   const c = { assuntos: [{ id: 'x', nome: 'X', fontes: [{ nome: 'A', url: 'u:a' }, { nome: 'B', url: 'u:b' }] }] };
   const f = { 'u:a': Array.from({ length: 60 }, (_, k) => item('A' + k, 'https://a.com/' + k, 'Tue, 22 Dec 2026 14:00:00 GMT')).join(''), 'u:b': item('B1', 'https://b.com/1', 'Mon, 21 Dec 2026 10:00:00 GMT') };
