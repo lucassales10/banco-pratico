@@ -32,7 +32,7 @@ test('lê Atom; descarta link perigoso e item sem data; data futura vira agora',
   a.equal(leFeed(item('T', 'javascript:alert(1)') + item('T', 'https://x.com', 'ontem'), G1, AGORA).length, 0);
   a.equal(leFeed(item('T', 'https://x.com', 'Wed, 23 Dec 2026 10:00:00 GMT'), G1, AGORA)[0].quando, '2026-12-22T15:00:00.000Z');
 });
-const C = { assuntos: [{ id: 'brasil', nome: 'Brasil', geral: true, fontes: [{ nome: 'A', url: 'u:a' }] }, { id: 'eco', nome: 'Economia', fontes: [{ nome: 'B', url: 'u:b' }] }] };
+const C = { assuntos: [{ id: 'brasil', nome: 'Brasil', geral: 2, fontes: [{ nome: 'A', url: 'u:a' }] }, { id: 'eco', nome: 'Economia', fontes: [{ nome: 'B', url: 'u:b' }] }] };
 test('repetida fica no assunto específico, antiga sai e a ordem é da mais recente', async () => {
   const f = { 'u:a': item('Dólar cai', 'https://x.com/1') + item('Outra', 'https://x.com/2'), 'u:b': item('DOLAR CAI!', 'https://y.com/1') + item('Velha', 'https://y.com/2', 'Tue, 01 Dec 2026 10:00:00 GMT') + item('Mais nova', 'https://y.com/3', 'Tue, 22 Dec 2026 14:00:00 GMT') };
   const d = await coleta(C, null, async u => f[u], AGORA);

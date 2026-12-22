@@ -1,6 +1,6 @@
 # Notícias
 
-Manchetes do Brasil, mundo, economia, tecnologia, esportes e marítimo num lugar só. A matéria abre no site do veículo.
+Manchetes por assunto num lugar só: Brasil, mundo, economia, ações, fundos imobiliários, tecnologia, esportes, marítimo, eventos e fofocas. A matéria abre no site do veículo.
 
 **Abrir:** https://lucassales10.github.io/banco-pratico/noticias/
 
@@ -23,7 +23,7 @@ Um robô do GitHub (`.github/workflows/noticias.yml`) lê os RSS de `fontes.json
 
 O GitHub desliga robôs agendados depois de 60 dias sem atividade no repositório. Se as manchetes pararem, ligue de novo na mesma tela.
 
-Para mudar assuntos ou fontes, edite `fontes.json`. `geral` marca o assunto que cede as notícias repetidas aos outros; `dias` muda o prazo de validade (padrão: 3).
+Para mudar assuntos ou fontes, edite `fontes.json`. `geral` marca o assunto que cede as notícias repetidas aos outros (quanto maior o número, mais cede); `dias` muda o prazo de validade (padrão: 3).
 
 ## Desenvolver
 

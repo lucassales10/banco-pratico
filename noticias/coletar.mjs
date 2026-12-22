@@ -49,8 +49,8 @@ export function leFeed(xml, fonte, agora = Date.now()) {
 export async function coleta(config, anterior, busca, agora = Date.now()) {
   const antes = new Map(), falhas = [];
   for (const a of anterior?.assuntos || []) for (const i of a.itens) antes.set(i.id, i);
-  // o assunto geral fica por último: a notícia repetida vai para o assunto específico
-  const fila = [...config.assuntos].sort((a, b) => !!a.geral - !!b.geral), ids = new Set(), titulos = new Set(), pronto = new Map();
+  // os assuntos gerais ficam por último: a notícia repetida vai para o mais específico
+  const fila = [...config.assuntos].sort((a, b) => (a.geral || 0) - (b.geral || 0)), ids = new Set(), titulos = new Set(), pronto = new Map();
   for (const a of fila) {
     const listas = await Promise.all(a.fontes.map(async f => {
       try {
