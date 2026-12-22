@@ -120,7 +120,7 @@ function* renderizar(musica, mont) {
   const lados = [new Float32Array(N), new Float32Array(N)];
   for (const p of mont.partes) {
     for (const a of p.acordes) {
-      const m = grave(a.nome, 40), toques = [];
+      const m = grave(a.nome, musica.piso || 40), toques = [];
       if (p.base === 'sustenta') toques.push([0, a.dur, false]);
       else if (p.base === 'punk') for (let s = 0; s < a.dur; s += 2) toques.push([s, 2, false]);
       else if (p.base === 'abafa') for (let s = 0; s < a.dur; s += 2) toques.push([s, 2, s > 0]);

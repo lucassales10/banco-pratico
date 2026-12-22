@@ -50,6 +50,14 @@ const GRUTA = {
   q: 'F#4/2 G#4 A#4 B4 C#5 A#4 C#5/4 | D5/2 A#4 D5/4 C#5/2 A#4 C#5/4 | F#4/2 G#4 A#4 B4 C#5 A#4 C#5/4 | D5/2 A#4 D5/4 C#5/8', hq: 'F#/16 A#/8 F#/8 F#/16 A#/8 F#/8',
 };
 
+// Dó frígio dominante (C C# E F G G# A#), afinação grave e trocas bruscas de andamento.
+const MERCADO = {
+  r: 'C2+/3 C2/1 F2+/2 E2+ C2/1 C2 C#2+/2 C2+ -/2 | C2+/3 C2/1 G#2+/2 G2+ C2/1 C2 E2+/2 C#2+/4', hr: 'C/32',
+  v: 'G4/2 G#4/1 G4 F4/2 E4 F4 E4/1 C#4 C4/4 | E4/2 F4/1 G4 G#4/4 G4/2 F4/1 E4 F4/4 | A#4/2 G#4/1 G4 G#4/2 G4 F4 G4/1 F4 E4/4 | F4/2 E4/1 C#4 E4/2 C#4 C4/8', hv: 'C/16 C/8 F/8 C#/8 C/8 C#/8 C/8',
+  p: 'C2+/2 C2 C2 C#2+ C2 C2 E2+ C#2+ | C2+/2 C2 C2 G2+ F2+ E2+ C#2+/4 | C2+/2 C2 C2 C#2+ C2 C2 E2+ C#2+ | G2+/4 F2+ E2+ C#2+', hp: 'C/64',
+  c: 'C5/6 A#4/2 G#4/8 | G4/4 G#4 A#4/8 | C#5/6 C5/2 A#4/4 G#4 | G4/6 F4/2 E4/8', hc: 'F/16 D#/16 C#/8 A#/8 C/16',
+};
+
 const MUSICAS = [
   { id: 'sino', nome: 'Bate o Sino', autor: 'James Pierpont, 1857', nivel: 1, compasso: 16, bpm: 160, partes: [
     { g: 'G2+/4 G2/2 G2 D3+/4 C3+ | G2+/4 G2/2 G2 D3+/8', h: 'G/16 G/8 D/8', bat: 'rock', base: 'nada', baixo: 'riff' },
@@ -109,6 +117,21 @@ const MUSICAS = [
     { g: ELISE.b, h: ELISE.hb, bat: 'seismetal', base: 'punk' },
     { g: ELISE.a3, h: ELISE.ha, bat: 'seismetal', base: 'punk' },
     { g: 'A2+/2 C3+ E3+ A3+/6 | A2+/12', h: 'A/24', bat: 'fim', base: 'sustenta', baixo: 'longa' } ] },
+  { id: 'mercado', nome: 'Mercado em Chamas', autor: 'Original do jogo', nivel: 5, compasso: 16, bpm: 108, piso: 36, partes: [
+    { g: MERCADO.r, h: MERCADO.hr, bat: 'leve', base: 'nada', baixo: 'riff' },
+    { g: MERCADO.r, h: MERCADO.hr, bat: 'rock', base: 'nada', baixo: 'riff' },
+    { g: MERCADO.v, h: MERCADO.hv, bat: 'leve', base: 'nada', baixo: 'longa' },
+    { g: MERCADO.r, h: MERCADO.hr, bat: 'rock', base: 'nada', baixo: 'riff' },
+    { g: MERCADO.p, h: MERCADO.hp, bat: 'punk', base: 'nada', baixo: 'riff', bpm: 196 },
+    { g: MERCADO.v, h: MERCADO.hv, bat: 'rock', base: 'abafa', oitava: 1 },
+    { g: MERCADO.c, h: MERCADO.hc, bat: 'rock', base: 'sustenta', bpm: 98 },
+    { g: MERCADO.r, h: MERCADO.hr, bat: 'metal', base: 'nada', baixo: 'riff' },
+    { g: MERCADO.p, h: MERCADO.hp, bat: 'metal', base: 'nada', baixo: 'riff', bpm: 196 },
+    { g: MERCADO.v, h: MERCADO.hv, bat: 'metal', base: 'galope', oitava: 1, bpm: 116 },
+    { g: MERCADO.c, h: MERCADO.hc, bat: 'rock', base: 'sustenta', bpm: 98 },
+    { g: MERCADO.c, h: MERCADO.hc, bat: 'punk', base: 'punk', dobra: true, bpm: 104 },
+    { g: MERCADO.p, h: MERCADO.hp, bat: 'metal', base: 'nada', baixo: 'riff', bpm: 200 },
+    { g: 'C2+/16', h: 'C/16', bat: 'fim', base: 'sustenta', baixo: 'longa', bpm: 108 } ] },
   { id: 'gruta', nome: 'Na Gruta do Rei da Montanha', autor: 'Grieg, 1875', nivel: 5, compasso: 16, bpm: 104, partes: [
     { g: GRUTA.p, h: GRUTA.hp, bat: 'nada', base: 'nada', baixo: 'longa', oitava: -1 },
     { g: GRUTA.p, h: GRUTA.hp, bat: 'leve', base: 'nada', oitava: -1, fim: 112 },

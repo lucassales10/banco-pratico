@@ -1,6 +1,6 @@
 // Palheta — telas, som e desenho.
 'use strict';
-const VERSAO = '1.0.0';
+const VERSAO = '1.1.0';
 const $ = id => document.getElementById(id);
 const { MUSICAS, montar } = Repertorio, { NIVEIS, mapear, Partida, analisar, mediana } = Logica;
 const CORES = ['#2fa84f', '#e02b2b', '#f7c81e', '#2a7de8', '#f27d1c'];

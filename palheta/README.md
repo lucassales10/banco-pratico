@@ -20,7 +20,7 @@ Jogo de guitarra para celular: as palhetas descem pelo braço e você toca cada 
 
 ## Músicas
 
-- **Repertório:** cinco melodias em domínio público, em arranjo próprio, e uma original. O som é calculado na hora, sem arquivos de áudio.
+- **Repertório:** cinco melodias em domínio público, em arranjo próprio, e duas originais. O som é calculado na hora, sem arquivos de áudio.
 - **Do aparelho:** MP3, M4A ou WAV. O jogo acha os ataques da gravação e monta as notas. Nada sai do aparelho.
 
 ## Desenvolver

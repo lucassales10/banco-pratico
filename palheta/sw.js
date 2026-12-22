@@ -1,6 +1,6 @@
 // Palheta — funcionamento offline.
 // Para publicar uma atualização, aumente a versão aqui e em app.js (VERSAO).
-const V = 'pa-1.0.0';
+const V = 'pa-1.1.0';
 const FILES = ['./', 'index.html', 'app.css', 'musicas.js', 'logica.js', 'sintese.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   'fontes/bowlby-one-latin-400-normal.woff2', 'fontes/barlow-semi-condensed-latin-600-normal.woff2', 'fontes/barlow-semi-condensed-latin-700-normal.woff2'];
 
