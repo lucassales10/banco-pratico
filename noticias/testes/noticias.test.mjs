@@ -17,6 +17,10 @@ test('g1: CDATA misturado com texto; pula a legenda da foto', () => {
   const [i] = leFeed(item('T', 'https://x.com/1', undefined, '<description>  <![CDATA[ <img src="a.jpg" /><br /> ]]>    Título de um vídeo relacionado que não interessa ao leitor\nJornal Nacional/ Reprodução\nOs bancos terão horários diferentes durante as festas de fim de ano.\nOutro parágrafo.</description>'), G1, AGORA);
   a.equal(i.resumo, 'Os bancos terão horários diferentes durante as festas de fim de ano.');
 });
+test('WordPress: aceita resumo cortado com […] e ignora o rodapé', () => {
+  const [i] = leFeed(item('T', 'https://x.com/1', undefined, '<description><![CDATA[<p>O fundo renovou o contrato de locação do galpão por mais vinte anos [&#8230;]</p><p>O post <a href="x">Fundo renova contrato</a> apareceu primeiro em <a href="y">Site</a>.</p>]]></description>'), G1, AGORA);
+  a.equal(i.resumo, 'O fundo renovou o contrato de locação do galpão por mais vinte anos…');
+});
 test('uma fonte que publica muito não expulsa a outra', async () => {
   const c = { assuntos: [{ id: 'x', nome: 'X', fontes: [{ nome: 'A', url: 'u:a' }, { nome: 'B', url: 'u:b' }] }] };
   const f = { 'u:a': Array.from({ length: 60 }, (_, k) => item('A' + k, 'https://a.com/' + k, 'Tue, 22 Dec 2026 14:00:00 GMT')).join(''), 'u:b': item('B1', 'https://b.com/1', 'Mon, 21 Dec 2026 10:00:00 GMT') };
@@ -26,6 +30,11 @@ test('uma fonte que publica muito não expulsa a outra', async () => {
 test('Google: veículo sai do título e a lista de links não vira resumo', () => {
   const [i] = leFeed(item('Porto bate recorde - A Tribuna', 'https://news.google.com/x', undefined, '<source url="https://t.com">A Tribuna</source><description>&lt;a href="x"&gt;y&lt;/a&gt;</description>'), GN, AGORA);
   a.deepEqual([i.titulo, i.veiculo, i.resumo], ['Porto bate recorde', 'A Tribuna', '']);
+});
+test('Google: só passa veículo da lista, e domínio parecido não engana', () => {
+  const x = (t, u) => item(`${t} - V`, 'https://news.google.com/' + t, undefined, `<source url="${u}">V</source>`);
+  const xml = x('a', 'https://www.infomoney.com.br') + x('b', 'https://falsoinfomoney.com.br') + x('c', 'https://infomoney.com.br.golpe.com') + item('- V', 'https://news.google.com/d', undefined, '<source url="https://infomoney.com.br">V</source>');
+  a.deepEqual(leFeed(xml, GN, AGORA, ['infomoney.com.br']).map(i => i.titulo), ['a']);
 });
 test('lê Atom; descarta link perigoso e item sem data; data futura vira agora', () => {
   a.equal(leFeed('<entry><title>T</title><link rel="alternate" href="https://x.com/1"/><updated>2026-12-22T10:00:00Z</updated></entry>', G1, AGORA).length, 1);
@@ -44,6 +53,14 @@ test('fonte fora do ar: mantém as anteriores, avisa e conserva quando foi vista
   const d2 = await coleta(C, d1, async u => { if (u === 'u:b') throw new Error('HTTP 500'); return f[u]; }, AGORA + 36e5);
   a.equal(d2.assuntos[1].itens[0].titulo, 'Dois'); a.equal(d2.assuntos[0].itens[0].visto, d1.gerado);
   a.deepEqual(d2.falhas, [{ assunto: 'eco', fonte: 'B', motivo: 'HTTP 500' }]);
+});
+test('filtro da fonte vale para o título e fonte sem nada no filtro não é falha', async () => {
+  const c = f => ({ assuntos: [{ id: 'x', nome: 'X', fontes: [{ nome: 'A', url: 'u:a', filtro: f }] }] });
+  const busca = async () => item('Anitta anuncia turnê', 'https://x.com/1') + item('Ator morre', 'https://x.com/2');
+  a.deepEqual((await coleta(c('turnês?'), null, busca, AGORA)).assuntos[0].itens.map(i => i.titulo), ['Anitta anuncia turnê']);
+  const d = await coleta(c(''), null, busca, AGORA), cai = async () => { throw new Error('HTTP 500'); };
+  a.equal((await coleta(c('turnês?'), d, cai, AGORA)).assuntos[0].itens.length, 1);
+  a.deepEqual((await coleta(c('circo'), null, busca, AGORA)).falhas, []);
 });
 test('procura ignora acento e exige todas as palavras; "nova" compara com a visita', () => {
   const l = [{ titulo: 'Praticagem em São Luís', resumo: '', veiculo: 'g1' }, { titulo: 'São Paulo', resumo: '', veiculo: 'g1' }];

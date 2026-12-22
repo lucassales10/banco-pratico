@@ -19,14 +19,16 @@ const bruto = (xml, tag) => {
 const texto = h => entidades(h.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
 // primeiro parágrafo de verdade: pula título repetido e legenda de foto, que não terminam em ponto
 const paragrafo = h => {
-  const l = h.replace(/<\/(p|div|h\d|li|figcaption)>|<br[^>]*>/gi, '\n').split('\n').map(texto);
-  return l.find(x => x.length >= 50 && /[.!?…][)"”'’]*$/.test(x)) || '';
+  const l = h.replace(/<\/(p|div|h\d|li|figcaption)>|<br[^>]*>/gi, '\n').split('\n').map(x => texto(x).replace(/\s*\[(…|\.\.\.)\]$/, '…'));
+  return l.find(x => x.length >= 50 && !/^(O post|The post) .*(apareceu primeiro|appeared first)/i.test(x) && /[.!?…][)"”'’]*$/.test(x)) || '';
 };
 const corta = (s, n) => s.length <= n ? s : s.slice(0, n).replace(/\s+\S*$/, '') + '…';
 const endereco = s => { try { const u = new URL(s.trim()); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch { return ''; } };
 export const chave = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
-export function leFeed(xml, fonte, agora = Date.now()) {
+const daLista = (url, lista) => { const h = URL.canParse(url) ? new URL(url).hostname : ''; return lista.some(d => h === d || h.endsWith('.' + d)); };
+
+export function leFeed(xml, fonte, agora = Date.now(), confiaveis = null) {
   const itens = [];
   for (const [, tag, x] of xml.matchAll(/<(item|entry)(?:\s[^>]*)?>([\s\S]*?)<\/\1>/gi)) {
     const google = /^https:\/\/news\.google\.com\//.test(fonte.url);
@@ -35,9 +37,11 @@ export function leFeed(xml, fonte, agora = Date.now()) {
     if (google) {
       // o Google põe o veículo no fim do título e, na descrição, só uma lista de links
       const veiculo = texto(bruto(x, 'source'));
-      if (veiculo) { nome = veiculo; if (titulo.endsWith(' - ' + veiculo)) titulo = titulo.slice(0, -veiculo.length - 3); }
+      // o Google mistura sites de todo tipo: só entram os da lista "confiaveis" do fontes.json
+      if (confiaveis && !daLista(x.match(/<source[^>]*url="([^"]+)"/i)?.[1], confiaveis)) continue;
+      if (veiculo) { nome = veiculo; if (titulo.endsWith('- ' + veiculo)) titulo = titulo.slice(0, -veiculo.length - 2).trim(); }
     }
-    const t = Date.parse(bruto(x, 'pubDate') || bruto(x, 'published') || bruto(x, 'updated'));
+    const t = Date.parse(bruto(x, 'pubDate') || bruto(x, 'dc:date') || bruto(x, 'published') || bruto(x, 'updated'));
     if (!link || !titulo || !Number.isFinite(t)) continue;
     const resumo = google ? '' : corta(paragrafo(bruto(x, tag.toLowerCase() === 'entry' ? 'summary' : 'description')), 220);
     itens.push({ id: createHash('sha1').update(link).digest('hex').slice(0, 12), titulo: corta(titulo, 200), resumo,
@@ -53,13 +57,14 @@ export async function coleta(config, anterior, busca, agora = Date.now()) {
   const fila = [...config.assuntos].sort((a, b) => (a.geral || 0) - (b.geral || 0)), ids = new Set(), titulos = new Set(), pronto = new Map();
   for (const a of fila) {
     const listas = await Promise.all(a.fontes.map(async f => {
+      const re = f.filtro && new RegExp(f.filtro, 'iu'), serve = i => !re || re.test(i.titulo);
       try {
-        const l = leFeed(await busca(f.url), f, agora);
+        const l = leFeed(await busca(f.url), f, agora, config.confiaveis);
         if (!l.length) throw new Error('nenhuma notícia no arquivo');
-        return l;
+        return l.filter(serve);
       } catch (e) {
         falhas.push({ assunto: a.id, fonte: f.nome, motivo: String(e.message || e).slice(0, 120) });
-        return [...antes.values()].filter(i => i.fonte === f.url); // mantém as últimas que vieram desta fonte
+        return [...antes.values()].filter(i => i.fonte === f.url && serve(i)); // mantém as últimas que vieram desta fonte
       }
     }));
     const limite = agora - (a.dias || DIAS) * 864e5;
