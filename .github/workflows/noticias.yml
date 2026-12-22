@@ -1,0 +1,33 @@
+# Recolhe as manchetes e grava em noticias.json, no ramo noticias-dados (sempre um commit só).
+name: Notícias
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['noticias/coletar.mjs', 'noticias/fontes.json', '.github/workflows/noticias.yml']
+permissions:
+  contents: write
+concurrency:
+  group: noticias
+jobs:
+  coletar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Recolher
+        run: |
+          mkdir -p "$RUNNER_TEMP/dados"
+          if git fetch --depth=1 origin noticias-dados; then git show FETCH_HEAD:noticias.json > "$RUNNER_TEMP/anterior.json" || true; fi
+          node noticias/coletar.mjs "$RUNNER_TEMP/dados/noticias.json" "$RUNNER_TEMP/anterior.json"
+      - name: Gravar
+        run: |
+          git checkout --orphan noticias-dados
+          git rm -rfq --cached .
+          cp "$RUNNER_TEMP/dados/noticias.json" noticias.json
+          git add -f noticias.json
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm 'Manchetes'
+          git push -f origin HEAD:refs/heads/noticias-dados

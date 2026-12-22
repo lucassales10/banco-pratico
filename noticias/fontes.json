@@ -1,0 +1,22 @@
+{
+  "assuntos": [
+    { "id": "brasil", "nome": "Brasil", "geral": true, "fontes": [
+      { "nome": "g1", "url": "https://g1.globo.com/rss/g1/" },
+      { "nome": "Agência Brasil", "url": "https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml" } ] },
+    { "id": "mundo", "nome": "Mundo", "fontes": [
+      { "nome": "g1", "url": "https://g1.globo.com/rss/g1/mundo/" },
+      { "nome": "Google Notícias", "url": "https://news.google.com/rss/headlines/section/topic/WORLD?hl=pt-BR&gl=BR&ceid=BR:pt-419" },
+      { "nome": "Agência Brasil", "url": "https://agenciabrasil.ebc.com.br/rss/internacional/feed.xml" } ] },
+    { "id": "economia", "nome": "Economia", "fontes": [
+      { "nome": "g1", "url": "https://g1.globo.com/rss/g1/economia/" },
+      { "nome": "Agência Brasil", "url": "https://agenciabrasil.ebc.com.br/rss/economia/feed.xml" } ] },
+    { "id": "tecnologia", "nome": "Tecnologia", "fontes": [
+      { "nome": "g1", "url": "https://g1.globo.com/rss/g1/tecnologia/" },
+      { "nome": "Google Notícias", "url": "https://news.google.com/rss/headlines/section/topic/TECHNOLOGY?hl=pt-BR&gl=BR&ceid=BR:pt-419" } ] },
+    { "id": "esportes", "nome": "Esportes", "fontes": [
+      { "nome": "Google Notícias", "url": "https://news.google.com/rss/headlines/section/topic/SPORTS?hl=pt-BR&gl=BR&ceid=BR:pt-419" },
+      { "nome": "Agência Brasil", "url": "https://agenciabrasil.ebc.com.br/rss/esportes/feed.xml" } ] },
+    { "id": "maritimo", "nome": "Marítimo", "dias": 14, "fontes": [
+      { "nome": "Google Notícias", "url": "https://news.google.com/rss/search?q=(praticagem%20OR%20%22marinha%20mercante%22%20OR%20%22navega%C3%A7%C3%A3o%20mar%C3%ADtima%22%20OR%20%22apoio%20mar%C3%ADtimo%22)%20when%3A14d&hl=pt-BR&gl=BR&ceid=BR:pt-419" } ] }
+  ]
+}
