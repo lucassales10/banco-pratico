@@ -16,7 +16,7 @@ button{font:400 18px/1 "Lilita One",Nunito,sans-serif;color:var(--ink);backgroun
 button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
 button:focus-visible{outline:4px solid #fff;outline-offset:2px}
 button.go{background:var(--red);color:#fff;font-size:26px;padding:15px 34px}
-#hud{position:fixed;top:max(10px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));display:flex;gap:8px;align-items:flex-start;pointer-events:none}
+#hud{position:fixed;z-index:1;top:max(10px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));display:flex;gap:8px;align-items:flex-start;pointer-events:none}
 #stats{display:flex;flex-wrap:wrap;gap:2px 16px;flex:1;font:400 21px/1.25 "Lilita One",Nunito,sans-serif;color:#fff;text-shadow:0 2px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink);font-variant-numeric:tabular-nums}
 #stats b{font-weight:400;color:var(--sun)}
 #stats .low b{color:#ff8a70}
@@ -33,17 +33,20 @@ h1{font:400 clamp(44px,13vh,92px)/.88 "Lilita One",Nunito,sans-serif;margin:0;co
 #card h2{font:400 34px/1.05 "Lilita One",Nunito,sans-serif;margin:0 0 8px}
 #card p{margin:0 0 16px;white-space:pre-line}
 #card .row{justify-content:center}
-#pad{position:fixed;inset:auto 0 0 0;height:0;opacity:.82}
-#pad div{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));border:3px solid var(--ink);background:#fff6dfb0;display:grid;place-items:center;font:400 17px/1 "Lilita One",Nunito,sans-serif;touch-action:none}
-#pad div::after{content:'';position:absolute;inset:-13px;border-radius:inherit}
-#pad div.on{background:var(--sun)}
-#dir{left:max(16px,env(safe-area-inset-left));width:154px;height:78px;border-radius:40px}
-#dir svg{width:100%;height:100%;pointer-events:none}
-#rol{right:calc(max(16px,env(safe-area-inset-right)) + 98px);width:72px;height:72px;border-radius:50%}
-#pod{right:calc(max(16px,env(safe-area-inset-right)) + 70px);width:72px;height:72px;border-radius:50%;margin-bottom:102px}
-#pul{right:max(16px,env(safe-area-inset-right));width:90px;height:90px;border-radius:50%;margin-bottom:22px}
-#pad #pul{background:#e8432ad0;color:#fff}
-#pad #pod{background:#ffd23cd0}#pad #pod.on{background:#fff}
+#pad{position:fixed;inset:0;touch-action:none;--l:max(18px,env(safe-area-inset-left));--r:max(18px,env(safe-area-inset-right));--b:max(20px,env(safe-area-inset-bottom))}
+#pad div{position:absolute;border:3px solid var(--ink);background:#fff6df8c;display:grid;place-items:center;font:400 18px/1 "Lilita One",Nunito,sans-serif;pointer-events:none;opacity:.8;transition:scale .07s}
+#pad div.on{opacity:1;scale:.92}
+#dir{left:var(--l);bottom:var(--b);width:168px;height:88px;border-radius:44px}
+#pad #dir.on{scale:1}
+#dir svg{width:100%;height:100%}#dir path{fill:var(--ink);opacity:.55}#dir.l .l,#dir.r .r,#dir.d .d{opacity:1;fill:var(--red)}
+#pad #nob{width:54px;height:54px;border-radius:50%;background:var(--cream);opacity:.9;left:54px;top:14px;transition:none}
+#rol{right:calc(var(--r) + 114px);bottom:var(--b);width:80px;height:80px;border-radius:50%}
+#pod{right:calc(var(--r) + 82px);bottom:calc(var(--b) + 100px);width:80px;height:80px;border-radius:50%}
+#pul{right:var(--r);bottom:calc(var(--b) + 16px);width:104px;height:104px;border-radius:50%}
+#pad #pul{background:#e8432ab0;color:#fff;font-size:22px}#pad #pul.on{background:var(--red)}
+#pad #pod{background:#ffd23cb0}#pad #pod.on,#pad #rol.on{background:#fff}
+@media(orientation:portrait){#pad{--b:calc(max(20px,env(safe-area-inset-bottom)) + 5vh)}}
+@media(max-width:425px){#dir{width:140px}#pad #nob{left:40px}#rol{right:calc(var(--r) + 100px);width:68px;height:68px}#pod{right:calc(var(--r) + 70px);width:72px;height:72px}#pul{width:92px;height:92px}}
 #talk{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:16px max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));cursor:pointer}
 #bub{width:min(720px,100%);background:var(--cream);border:4px solid var(--ink);border-radius:20px;padding:20px 20px 12px;position:relative;box-shadow:0 6px 0 var(--ink)}
 #who{position:absolute;top:-19px;left:18px;background:var(--red);color:#fff;border:3px solid var(--ink);border-radius:12px;padding:5px 14px;font:400 18px/1.1 "Lilita One",Nunito,sans-serif}
@@ -62,7 +65,7 @@ h1{font:400 clamp(44px,13vh,92px)/.88 "Lilita One",Nunito,sans-serif;margin:0;co
   <button id="pau" hidden>Pausa</button>
 </div>
 <div id="pad" hidden>
-  <div id="dir" role="button" aria-label="Esquerda e direita"><svg viewBox="0 0 154 78"><path d="M48 20 24 39l24 19zM106 20l24 19-24 19z" fill="#10303a"/></svg></div>
+  <div id="dir" role="button" aria-label="Esquerda e direita"><svg viewBox="0 0 168 88"><path class="l" d="M40 24 14 44l26 20z"/><path class="r" d="m128 24 26 20-26 20z"/><path class="d" d="m74 74 10 9 10-9z"/></svg><div id="nob"></div></div>
   <div id="rol" role="button" aria-label="Rolar">Rolar</div>
   <div id="pod" role="button" aria-label="Lançar poder">Poder</div>
   <div id="pul" role="button" aria-label="Pular">Pular</div>
@@ -307,7 +310,7 @@ const MAPS=[
 
 /* ===================== ESTADO ===================== */
 const TOP=7,GR=.25,JV=8.5;
-const K={l:0,r:0,d:0,j:0,jp:0,p:0};
+const K={l:0,r:0,d:0,j:0,jp:0,p:0,q:0}; // q: toque rápido no poder, guardado até poder sair
 const G={mode:'title',demo:true,n:0,sel:store.get('sel',0),score:0,lives:5,t:0,shots:[],bad:[],scene:'',cam:{x:0,y:0,px:0,py:0},parts:[],loose:[]};
 const player=(x,y)=>({x,y,ox:x,oy:y,vx:0,vy:0,g:0,ground:true,a:0,ra:0,ball:false,face:1,loop:null,la:0,inv:0,hurt:false,shield:false,turbo:0,charge:0,plat:null,jump:false,spin:0,run:0,dead:0,air:0,cool:0,thr:0,buf:0,coy:0,sq:0});
 function load(n){if(G.n!==n||!G.L)wipe();else{for(const v of chunks.values())drop(v.cv);chunks.clear()}G.n=n;G.L=MAPS[n]();G.iris=0;
@@ -319,7 +322,7 @@ function snap(){const P=G.P,C=G.cam;C.x=C.px=P.x;C.y=C.py=P.y-40;C.lx=0}
 const puff=(x,y,n,col,v=3,g=.15)=>{for(let i=0;i<n;i++){const a=Math.random()*TAU,s=Math.random()*v;G.parts.push({x,y,vx:cos(a)*s,vy:sin(a)*s-1,l:20+Math.random()*20,col,g,r:2+Math.random()*3})}};
 const say=(x,y,s)=>G.parts.push({x,y,vx:0,vy:-.8,l:45,g:0,s});
 
-function hurt(){const P=G.P;if(P.inv||P.dead||G.win||P.turbo>0)return;
+function hurt(){const P=G.P;if(P.inv||P.dead||G.win||P.turbo>0)return;if(!G.demo)buzz(45);
   if(P.shield){P.shield=false;fx('pop')}
   else if(G.suns>0){const n=min(G.suns,22);for(let i=0;i<n;i++){const a=-PI/2+(i-n/2)*.19;G.loose.push({x:P.x,y:P.y-20,vx:cos(a)*(3+i%2*2),vy:sin(a)*(4+i%2*2),l:230})}G.suns=0;fx('hurt')}
   else return die();
@@ -761,7 +764,8 @@ function bossStep(){const B=G.boss,P=G.P,A=G.L.arena,gy=A.y,rg=B.hp<=B.max/2?1.3
     else if(!B.inv)hurt()}
 }
 function shots(){const P=G.P,L=G.L;if(P.cool)P.cool--;
-  if(K.p&&!P.cool&&!P.loop&&!P.charge&&!P.hurt&&!P.dead&&!G.win&&G.shots.length<4){P.cool=15;P.thr=12;const x=P.x+P.face*18,y=P.y-22;let vx=P.face*(9+abs(P.ground?P.g:P.vx)*.5),vy=0,bd=420;const sp=abs(vx);
+  if(K.q)K.q--;
+  if((K.p||K.q)&&!P.cool&&!P.loop&&!P.charge&&!P.hurt&&!P.dead&&!G.win&&G.shots.length<4){K.q=0;P.cool=15;P.thr=12;const x=P.x+P.face*18,y=P.y-22;let vx=P.face*(9+abs(P.ground?P.g:P.vx)*.5),vy=0,bd=420;const sp=abs(vx);
     const aim=(tx,ty)=>{const dx=(tx-x)*P.face,dy=ty-y,d=hypot(dx,dy);if(dx>10&&d<bd&&abs(dy)<dx*1.1){bd=d;vx=P.face*sp*dx/d;vy=sp*dy/d}};
     if(G.boss){if(!G.boss.hid)aim(G.boss.x,G.boss.y-HB[G.boss.n][0])}else for(const e of L.e)if(!e.off&&EN[e.t]&&abs(e.x-x)<400)aim(e.x,mid(e));
     G.shots.push({x,y,vx,vy,l:60,f:!vy});fx('shot')}
@@ -891,7 +895,7 @@ function bar(){const B=G.boss;if(!B||G.mode==='story')return;const w=min(300,W*.
 const clock=t=>floor(t/3600)+':'+String(floor(t/60)%60).padStart(2,'0');
 const HUD=['Sóis','Tempo','Pontos','Vidas'].map(n=>{const s=document.createElement('span'),b=document.createElement('b');s.append(n+' ',b);$('stats').append(s);return[s,b,'']});
 function hud(){if(G.demo)return;[G.suns,clock(G.time),G.score,G.lives].forEach((v,i)=>{const h=HUD[i];if(h[2]!==v){h[2]=v;h[1].textContent=v;if(!i)h[0].className=v?'':'low'}})}
-function show(m){G.mode=m;const t=m==='title';$('title').hidden=!t;$('stats').hidden=t;$('pau').hidden=m!=='play';$('talk').hidden=m!=='story';$('gap').hidden=!t;$('pad').hidden=m!=='play';$('box').hidden=t||m==='play'||m==='story';Object.assign(K,{l:0,r:0,d:0,j:0,jp:0,p:0});document.querySelectorAll('#pad .on').forEach(e=>e.classList.remove('on'));tune()}
+function show(m){G.mode=m;const t=m==='title';$('title').hidden=!t;$('stats').hidden=t;$('pau').hidden=m!=='play';$('talk').hidden=m!=='story';$('gap').hidden=!t;$('pad').hidden=m!=='play';$('box').hidden=t||m==='play'||m==='story';Object.assign(K,{l:0,r:0,d:0,j:0,jp:0,p:0,q:0});padOff();tune()}
 function card(h,p,...bs){$('bt').textContent=h;$('bx').textContent=p;$('bb').replaceChildren(...bs.map(([t,f],i)=>{const b=document.createElement('button');b.textContent=t;b.id='b'+i;if(!i)b.className='go',b.style.fontSize='21px';b.onclick=()=>{wake();f()};return b}));$('box').hidden=false;$('b0').focus({preventScroll:true})}
 function start(n,fresh=true,tale=false){wake();if(fresh){G.score=0;G.lives=5}G.demo=false;if(snd){snd.rate=1;snd.stop()}load(n);hud();if(!tale)return show('play');G.iris=1;stage(n>2?420:n?230:380);talk(PRE[n],()=>{load(n);show('play')})}
 function stage(x){const P=G.P;P.x=P.ox=x;P.y=P.oy=G.L.at(x);snap()}
@@ -902,7 +906,7 @@ function won(){if(G.n===2){const k={t:G.time,s:G.suns};load(2);G.time=k.t;G.suns
 function wonCard(){const s=G.time/60,tb=s<45?5000:s<60?3000:s<90?1500:s<120?500:0,sb=G.suns*50;G.score+=tb+sb;hud();show('over');const last=G.n===2;
   card(last?'Você zerou o jogo!':'Fase concluída!',`Tempo ${clock(G.time)}: ${tb} pontos\nSóis ${G.suns}: ${sb} pontos\nTotal ${G.score} · Recorde ${best()}`,last?['Jogar de novo',()=>start(0,true,true)]:['Próxima fase',()=>{const n=next(G.n);G.sel=n;store.set('sel',n);start(n,false,true)}],['Menu',home])}
 function over(){show('over');card('Fim de jogo',`Total ${G.score} · Recorde ${best()}`,['Tentar de novo',()=>start(G.n)],['Menu',home])}
-const help=()=>touch?'Toque Pular duas vezes para o pulo duplo. Poder lança bolas de sol. Parado, segure Rolar e solte para disparar. Cada fase tem um mestre no fim.':'Setas ou A/D correm, espaço pula (duas vezes: pulo duplo), X lança bolas de sol. Seta para baixo rola; parado, segure e solte para disparar. P pausa, M liga a música.';
+const help=()=>touch?'Lado esquerdo: deslize o dedo para correr, e para baixo para rolar. Lado direito: toque em qualquer lugar para pular, duas vezes para o pulo duplo. Parado, segure Rolar e solte para disparar.':'Setas ou A/D correm, espaço pula (duas vezes: pulo duplo), X lança bolas de sol. Seta para baixo rola; parado, segure e solte para disparar. P pausa, M liga a música.';
 function menu(){$('lv').replaceChildren(...ORDER.map(i=>{const n=NAMES[i],b=document.createElement('button');b.id='f'+i;b.textContent=n;b.setAttribute('aria-pressed',i===G.sel);b.onclick=()=>{G.sel=i;store.set('sel',i);menu();$('f'+i).focus()};return b}));$('how').textContent=help()}
 function mus(){musicOn=!musicOn;store.set('music',musicOn);wake();label();tune()}
 function label(){$('mus').textContent='Música: '+(musicOn?'sim':'não');$('mus').setAttribute('aria-pressed',musicOn)}
@@ -910,11 +914,31 @@ $('play').onclick=()=>start(G.sel,true,true);$('talk').onclick=nextLine;$('skp')
 const KEY={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowDown:'d',KeyS:'d',Space:'j',ArrowUp:'j',KeyW:'j',KeyZ:'j',KeyX:'p',KeyC:'p',KeyF:'p',KeyK:'p'};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(e.code==='KeyM'&&!e.repeat)return mus();if((e.code==='KeyP'||e.code==='Escape')&&!e.repeat)return pause();
   if(G.mode==='story'&&['Space','Enter','ArrowRight','KeyX'].includes(e.code)){if(e.target.id==='skp'&&e.code!=='ArrowRight')return;e.preventDefault();if(!e.repeat)nextLine();return}
-  const k=KEY[e.code];if(!k||G.mode!=='play')return;e.preventDefault();if(!e.repeat){if(k==='j')K.jp=1;K[k]=1}});
+  const k=KEY[e.code];if(!k||G.mode!=='play')return;e.preventDefault();if(!e.repeat){if(k==='j')K.jp=1;if(k==='p')K.q=16;K[k]=1}});
 addEventListener('keyup',e=>{const k=KEY[e.code];if(k&&G.mode==='play'){K[k]=0;e.preventDefault()}});
-function hold(id,on,off){const e=$(id);e.addEventListener('pointerdown',v=>{v.preventDefault();try{e.setPointerCapture(v.pointerId)}catch{}wake();e.classList.add('on');on(v)});if(id==='dir')e.addEventListener('pointermove',v=>e.classList.contains('on')&&on(v));for(const n of['pointerup','pointercancel','lostpointercapture'])e.addEventListener(n,()=>{e.classList.remove('on');off()})}
-hold('dir',v=>{const r=$('dir').getBoundingClientRect(),q=v.clientX-r.left-r.width/2;K.r=+(q>0);K.l=+(q<=0)},()=>K.l=K.r=0);
-hold('rol',()=>K.d=1,()=>K.d=0);hold('pod',()=>K.p=1,()=>K.p=0);hold('pul',()=>K.j=K.jp=1,()=>K.j=0);
+// Toque: a metade esquerda é um direcional que nasce onde o dedo encosta; na direita, tudo que não é
+// Poder ou Rolar vale como Pular. Cada dedo é seguido separado e pode escorregar de um botão para outro.
+const FING=new Map(),buzz=n=>{try{navigator.vibrate?.(n)}catch{}};
+function padOff(){FING.clear();K.l=K.r=K.d=K.j=K.p=0;const d=$('dir');d.style.transform=$('nob').style.transform='';d.className='';for(const i of['rol','pod','pul'])$(i).classList.remove('on')}
+const mid_=id=>{const e=$(id),r=e.getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2,r:e.offsetWidth/2}};
+function pick(x,y,cur){let b=cur||'pul',m=1;for(const id of['pul','pod','rol']){const q=mid_(id),d=hypot(x-q.x,y-q.y)/(q.r+(cur?2:16));if(d<m){m=d;b=id}}return b}
+function press(f,id){if(f.b===id)return;const o=f.b;f.b=id;if(id==='pul')K.jp=1;if(id==='pod')K.q=16;if(o)btns();buzz(9)}
+function btns(){const s=new Set([...FING.values()].map(f=>f.b));K.j=+s.has('pul');K.p=+s.has('pod');const st=[...FING.values()].find(f=>f.dir);K.d=+(s.has('rol')||!!st?.dn);for(const i of['rol','pod','pul'])$(i).classList.toggle('on',s.has(i))}
+function stick(f,x,y){f.x0=clamp(f.x0,x-58,x+58);f.y0=min(f.y0,y);const dx=x-f.x0,dy=y-f.y0;f.dn=dy>(f.dn?20:34)&&dy>abs(dx)*.75;
+  const m=f.dn?26:9,q=dx>m?1:dx<-m?-1:0;if(q&&q!==f.q)buzz(6);f.q=q;K.r=+(q>0);K.l=+(q<0);btns();
+  const d=$('dir');d.className='on'+(q>0?' r':q<0?' l':'')+(f.dn?' d':'');d.style.transform=`translate(${f.x0-f.hx}px,${f.oy}px)`;$('nob').style.transform=`translate(${clamp(dx,-50,50)}px,${clamp(dy,0,22)}px)`}
+{const pad=$('pad');
+pad.addEventListener('pointerdown',v=>{if(v.pointerType==='mouse'&&v.button)return;v.preventDefault();wake();try{pad.setPointerCapture(v.pointerId)}catch{}
+  const x=v.clientX,y=v.clientY,f={};
+  if(x<innerWidth*.46&&![...FING.values()].some(o=>o.dir)){const e=$('dir'),h=mid_('dir'),w=e.offsetWidth/2,g=e.offsetHeight/2,on=abs(x-h.x)<w+14&&abs(y-h.y)<g+14;
+    // no próprio desenho a seta responde na hora; fora dele, o direcional vai até o dedo
+    Object.assign(f,{dir:1,hx:h.x,x0:on?h.x:clamp(x,w+6,innerWidth),y0:y,oy:on?0:clamp(y,g+60,innerHeight-g-6)-h.y});FING.set(v.pointerId,f);stick(f,x,y)}
+  else{FING.set(v.pointerId,f);press(f,pick(x,y));btns()}});
+pad.addEventListener('pointermove',v=>{const f=FING.get(v.pointerId);if(!f)return;if(f.dir)stick(f,v.clientX,v.clientY);else{const b=pick(v.clientX,v.clientY,f.b);if(b!==f.b){press(f,b);btns()}}});
+const up=v=>{const f=FING.get(v.pointerId);if(!f)return;FING.delete(v.pointerId);if(f.dir){K.l=K.r=0;const d=$('dir');d.className='';d.style.transform=$('nob').style.transform=''}btns()};
+for(const n of['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(n,up);
+// evita lupa, zoom de toque duplo e arrasto da página no iPhone
+for(const n of['touchstart','touchmove'])pad.addEventListener(n,e=>e.cancelable&&e.preventDefault(),{passive:false})}
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('blur',()=>{if(G.mode==='play')pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(G.mode==='play')pause();snd?.ac.suspend()}else if(snd)snd.ac.resume()});
