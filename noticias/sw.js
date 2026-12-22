@@ -1,6 +1,6 @@
 // Notícias — funcionamento offline.
 // Para publicar uma atualização, aumente a versão aqui e em app.js (VERSAO).
-const V = 'nt-1.0.0';
+const V = 'nt-1.0.1';
 const FILES = ['./', 'index.html', 'app.css', 'logica.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   'fontes/barlow-semi-condensed-latin-600-normal.woff2', 'fontes/barlow-semi-condensed-latin-700-normal.woff2'];
 

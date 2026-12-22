@@ -1,7 +1,7 @@
 // Notícias — telas. As regras estão em logica.js; a coleta, em coletar.mjs.
 (() => {
 'use strict';
-const VERSAO = '1.0.0', L = Logica;
+const VERSAO = '1.0.1', L = Logica;
 // o robô do GitHub grava as manchetes no ramo noticias-dados
 const DADOS = 'https://raw.githubusercontent.com/lucassales10/banco-pratico/noticias-dados/noticias.json';
 const $ = id => document.getElementById(id);
@@ -38,7 +38,10 @@ function telaNoticias() {
   }
   return alvo.map(a => {
     if (!a.itens.length) return `<section><h2>${esc(a.nome)}</h2><p class="vazio">Nada recente neste assunto.</p></section>`;
-    if (assunto) return lista(a.nome, a.itens);
+    if (assunto) {
+      const perto = a.itens.filter(i => i.local), resto = a.itens.filter(i => !i.local);
+      return a.destaque && perto.length ? lista(`${a.nome}: ${a.destaque}`, perto) + (resto.length ? lista('Outras cidades', resto) : '') : lista(a.nome, a.itens);
+    }
     return lista(a.nome, a.itens.slice(0, 4), a.itens.length > 4 ? `<button class="mais" data-a="assunto" data-v="${esc(a.id)}">Ver as ${a.itens.length} de ${esc(a.nome)}</button>` : '');
   }).join('');
 }

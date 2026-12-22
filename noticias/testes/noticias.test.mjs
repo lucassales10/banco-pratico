@@ -80,6 +80,12 @@ test('resumo do site vale para a mesma manchete do Google, também na coleta seg
   const d2 = await coleta(c, d1, async u => u === 'u:s' ? item('Outra', 'https://s.com/2') : google, AGORA);
   a.match(d2.assuntos[0].itens.find(i => /Navio/.test(i.titulo)).resumo, /^O navio chegou/);
 });
+test('destaque: a cidade vem primeiro, sem confundir Rio Preto e Rio Grande', async () => {
+  const { destaque } = JSON.parse(readFileSync(new URL('../fontes.json', import.meta.url))).assuntos.find(x => x.id === 'eventos');
+  const c = { assuntos: [{ id: 'x', nome: 'X', destaque, fontes: [{ nome: 'A', url: 'u:a' }] }] }, t = ['Festival em Rio Preto', 'Feira no Rio Grande do Sul', 'Trânsito na Boca do Rio', 'Shows gratuitos no Rio', 'Feira em Madureira'];
+  const d = await coleta(c, null, async () => t.map((x, k) => item(x, 'https://x.com/' + k, `Tue, 22 Dec 2026 1${4 - k}:00:00 GMT`)).join(''), AGORA);
+  a.deepEqual(d.assuntos[0].itens.map(i => [i.titulo, !!i.local]), [[t[3], true], [t[4], true], [t[0], false], [t[1], false], [t[2], false]]);
+});
 test('procura ignora acento e exige todas as palavras; "nova" compara com a visita', () => {
   const l = [{ titulo: 'Praticagem em São Luís', resumo: '', veiculo: 'g1' }, { titulo: 'São Paulo', resumo: '', veiculo: 'g1' }];
   a.equal(L.procura(l, 'sao PRATICAGEM').length, 1); a.equal(L.procura(l, 'sao').length, 2);

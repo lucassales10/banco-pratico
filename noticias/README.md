@@ -23,7 +23,7 @@ Um robô do GitHub (`.github/workflows/noticias.yml`) lê os RSS de `fontes.json
 
 O GitHub desliga robôs agendados depois de 60 dias sem atividade no repositório. Se as manchetes pararem, ligue de novo na mesma tela.
 
-Para mudar assuntos ou fontes, edite `fontes.json`. `geral` marca o assunto que cede as notícias repetidas aos outros (quanto maior o número, mais cede); `dias` muda o prazo de validade (padrão: 3); `filtro`, numa fonte, só deixa passar os títulos que combinam com a expressão. Do Google Notícias só entram os veículos da lista `confiaveis`.
+Para mudar assuntos ou fontes, edite `fontes.json`. `geral` marca o assunto que cede as notícias repetidas aos outros (quanto maior o número, mais cede); `dias` muda o prazo de validade (padrão: 3); `destaque` põe na frente o que combina com a busca (em Eventos, a cidade); `filtro`, numa fonte, só deixa passar os títulos que combinam com a expressão. Do Google Notícias só entram os veículos da lista `confiaveis`.
 
 ## Desenvolver
 

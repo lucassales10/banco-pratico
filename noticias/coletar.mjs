@@ -83,10 +83,12 @@ export async function coleta(config, anterior, busca, agora = Date.now()) {
     // reserva espaço igual para cada fonte; o que sobrar fica com as mais recentes
     const cota = Math.ceil(POR_ASSUNTO / a.fontes.length), conta = {}, dentro = i => (conta[i.fonte] = (conta[i.fonte] || 0) + 1) <= cota;
     const [sim, nao] = boas.reduce((r, i) => (r[dentro(i) ? 0 : 1].push(i), r), [[], []]);
-    const escolhidas = [...sim, ...nao].slice(0, POR_ASSUNTO).sort((x, y) => y.quando.localeCompare(x.quando));
-    pronto.set(a.id, escolhidas.map(i => ({ ...i, resumo: i.resumo || resumos.get(chave(i.titulo)) || '', visto: antes.get(i.id)?.visto || new Date(agora).toISOString() })));
+    // "destaque" põe na frente o que combina com a busca, como a cidade em Eventos
+    const re = a.destaque && new RegExp(a.destaque.busca, 'iu'), local = i => !!re && re.test(`${i.titulo} ${i.veiculo}`);
+    const escolhidas = [...sim, ...nao].sort((x, y) => local(y) - local(x)).slice(0, POR_ASSUNTO).sort((x, y) => local(y) - local(x) || y.quando.localeCompare(x.quando));
+    pronto.set(a.id, escolhidas.map(i => ({ ...i, local: local(i) || undefined, resumo: i.resumo || resumos.get(chave(i.titulo)) || '', visto: antes.get(i.id)?.visto || new Date(agora).toISOString() })));
   }
-  return { gerado: new Date(agora).toISOString(), falhas, assuntos: config.assuntos.map(a => ({ id: a.id, nome: a.nome, itens: pronto.get(a.id) })) };
+  return { gerado: new Date(agora).toISOString(), falhas, assuntos: config.assuntos.map(a => ({ id: a.id, nome: a.nome, destaque: a.destaque?.nome, itens: pronto.get(a.id) })) };
 }
 
 async function baixa(url, tentativa = 0) {
