@@ -27,6 +27,8 @@ O formato dos arquivos está em [FORMATO.md](FORMATO.md). Questões de exemplo e
 
 Altere os arquivos e aumente a versão em `sw.js` (`const V = 'bp-x.y.z'`). O app instalado baixa a nova versão na próxima abertura com internet.
 
-## Outro app neste repositório
+## Outros apps neste repositório
 
 **Minha Rotina**, em [`rotina/`](rotina/README.md): hábitos, tarefas e contas, com ícone e dados próprios.
+
+**Adriça**, em [`memoria/`](memoria/README.md): jogo da memória com as bandeiras do Código Internacional de Sinais.
