@@ -2,7 +2,7 @@
    Dados ficam no aparelho (IndexedDB). Formato dos arquivos: ver FORMATO.md. */
 'use strict';
 {
-const VERSAO = '1.9.0';
+const VERSAO = '1.9.1';
 const INTERVALOS = [1, 3, 7, 15, 30];           // dias por caixa (Leitner)
 const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 const LETRAS = 'ABCDE';
@@ -826,7 +826,7 @@ async function atualizaApp(botao) {
   if (botao) botao.textContent = 'Baixando a versão ' + remota + '…';
   await salvaSes();
   const recarrega = async () => {
-    try { for (const k of await caches.keys()) await caches.delete(k); } catch (e) { /* segue */ }
+    try { for (const k of await caches.keys()) if (k.startsWith('bp-')) await caches.delete(k); } catch (e) { /* segue */ }
     location.reload();
   };
   try {

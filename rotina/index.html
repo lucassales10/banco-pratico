@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12385a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Minha Rotina">
+<title>Minha Rotina</title>
+<meta name="description" content="Hábitos, tarefas e contas num lugar só, com rotinas separadas a bordo e de folga. Funciona offline.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main id="tela" tabindex="-1"><p class="vazio">Abrindo sua rotina…</p></main>
+<button id="mais" class="mais" data-a="novo" aria-label="Adicionar" hidden><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+<nav class="abas" id="abas" aria-label="Seções" hidden>
+  <button data-a="aba" data-v="hoje"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Hoje</button>
+  <button data-a="aba" data-v="habitos"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/></svg>Hábitos</button>
+  <button data-a="aba" data-v="tarefas"><svg viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10M4 6h1M4 12h1M4 18h1"/></svg>Tarefas</button>
+  <button data-a="aba" data-v="contas"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>Contas</button>
+  <button data-a="aba" data-v="ajustes"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Ajustes</button>
+</nav>
+<dialog id="folha"></dialog>
+<div id="aviso" role="status" aria-live="polite"></div>
+<input type="file" id="arq" hidden>
+<script src="logica.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

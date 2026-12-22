@@ -1,6 +1,6 @@
 // Banco Prático — service worker (funcionamento offline)
 // Para publicar uma atualização do app, aumente a versão abaixo.
-const V = 'bp-1.9.0';
+const V = 'bp-1.9.1';
 const FILES = [
   './', 'index.html', 'app.css', 'app.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
@@ -17,7 +17,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k))))
+      .then(ks => Promise.all(ks.filter(k => k.startsWith('bp-') && k !== V).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -26,6 +26,8 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url);
   if (u.origin !== location.origin) return;
+  // o app Minha Rotina mora na subpasta e tem o próprio service worker
+  if (u.pathname.startsWith(new URL('rotina/', self.registration.scope).pathname)) return;
   // o próprio sw.js (checagem de versão) nunca sai do cache
   if (u.pathname.endsWith('/sw.js')) { e.respondWith(fetch(e.request, { cache: 'no-store' })); return; }
   // lotes de questões: sempre tenta a rede primeiro (para ver os lotes novos)
