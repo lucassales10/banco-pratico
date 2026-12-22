@@ -21,6 +21,10 @@ test('WordPress: aceita resumo cortado com […] e ignora o rodapé', () => {
   const [i] = leFeed(item('T', 'https://x.com/1', undefined, '<description><![CDATA[<p>O fundo renovou o contrato de locação do galpão por mais vinte anos [&#8230;]</p><p>O post <a href="x">Fundo renova contrato</a> apareceu primeiro em <a href="y">Site</a>.</p>]]></description>'), G1, AGORA);
   a.equal(i.resumo, 'O fundo renovou o contrato de locação do galpão por mais vinte anos…');
 });
+test('subtítulo sem ponto final também serve de resumo', () => {
+  const [i] = leFeed(item('T', 'https://x.com/1', undefined, '<description><![CDATA[<p>Cantora publicou fotos inéditas da viagem e agradeceu aos fãs</p><p>O post <a>T</a> apareceu primeiro em <a>Site de notícias dos famosos</a>.</p>]]></description>'), G1, AGORA);
+  a.equal(i.resumo, 'Cantora publicou fotos inéditas da viagem e agradeceu aos fãs');
+});
 test('Suno: tira o título colado no começo do resumo', () => {
   const r = d => leFeed(item('T', 'https://x.com/1', undefined, `<description>${d}</description>`), G1, AGORA)[0].resumo;
   a.equal(r('Ibovespa sobe 1,41%; CSN dispara mais de 10%O Ibovespa encerrou o pregão desta segunda em alta.'), 'O Ibovespa encerrou o pregão desta segunda em alta.');
@@ -66,6 +70,15 @@ test('filtro da fonte vale para o título e fonte sem nada no filtro não é fal
   const d = await coleta(c(''), null, busca, AGORA), cai = async () => { throw new Error('HTTP 500'); };
   a.equal((await coleta(c('turnês?'), d, cai, AGORA)).assuntos[0].itens.length, 1);
   a.deepEqual((await coleta(c('circo'), null, busca, AGORA)).falhas, []);
+});
+test('resumo do site vale para a mesma manchete do Google, também na coleta seguinte', async () => {
+  const c = { assuntos: [{ id: 'x', nome: 'X', fontes: [{ nome: 'S', url: 'u:s' }, GN] }] };
+  const google = item('Navio chega ao porto - S', 'https://news.google.com/1', 'Tue, 22 Dec 2026 14:00:00 GMT', '<source url="https://s.com">S</source>');
+  const site = item('Navio chega ao porto', 'https://s.com/1', undefined, '<description>O navio chegou ao porto de Santos na manhã desta terça-feira.</description>');
+  const d1 = await coleta(c, null, async u => u === 'u:s' ? site : google, AGORA);
+  a.deepEqual(d1.assuntos[0].itens.map(i => i.resumo), ['O navio chegou ao porto de Santos na manhã desta terça-feira.']);
+  const d2 = await coleta(c, d1, async u => u === 'u:s' ? item('Outra', 'https://s.com/2') : google, AGORA);
+  a.match(d2.assuntos[0].itens.find(i => /Navio/.test(i.titulo)).resumo, /^O navio chegou/);
 });
 test('procura ignora acento e exige todas as palavras; "nova" compara com a visita', () => {
   const l = [{ titulo: 'Praticagem em São Luís', resumo: '', veiculo: 'g1' }, { titulo: 'São Paulo', resumo: '', veiculo: 'g1' }];

@@ -9,10 +9,10 @@
     "b3.com.br", "investnews.com.br", "tecnoblog.net", "olhardigital.com.br", "canaltech.com.br",
     "tecmundo.com.br", "techtudo.com.br", "espn.com.br", "lance.com.br", "gazetaesportiva.com",
     "portosenavios.com.br", "atribuna.com.br", "agenciainfra.com", "petronoticias.com.br", "marinha.mil.br",
-    "gov.br", "ebc.com.br", "em.com.br", "correiobraziliense.com.br", "gauchazh.clicrbs.com.br",
-    "nsctotal.com.br", "gazetadopovo.com.br", "jc.uol.com.br", "correio24horas.com.br", "opovo.com.br",
-    "diariodonordeste.verdesmares.com.br", "tribunapr.com.br", "odia.ig.com.br", "otempo.com.br", "portalleodias.com",
-    "hugogloss.uol.com.br", "contigo.com.br", "caras.com.br"
+    "www.gov.br", "antaq.gov.br", "ebc.com.br", "em.com.br", "correiobraziliense.com.br",
+    "gauchazh.clicrbs.com.br", "nsctotal.com.br", "gazetadopovo.com.br", "jc.uol.com.br", "correio24horas.com.br",
+    "opovo.com.br", "diariodonordeste.verdesmares.com.br", "tribunapr.com.br", "odia.ig.com.br", "otempo.com.br",
+    "portalleodias.com", "hugogloss.uol.com.br", "contigo.com.br", "caras.com.br"
   ],
   "assuntos": [
     { "id": "brasil", "nome": "Brasil", "geral": 3, "fontes": [
@@ -26,11 +26,13 @@
       { "nome": "g1", "url": "https://g1.globo.com/rss/g1/economia/" },
       { "nome": "Agência Brasil", "url": "https://agenciabrasil.ebc.com.br/rss/economia/feed.xml" } ] },
     { "id": "acoes", "nome": "Ações", "geral": 1, "fontes": [
+      { "nome": "InfoMoney", "url": "https://www.infomoney.com.br/feed/", "filtro": "Ibovespa|(?<!\\p{L})(ações|dividendos?|JCP|B3)(?!\\p{L})|\\([A-Z]{4}\\d{1,2}\\)" },
       { "nome": "Money Times", "url": "https://www.moneytimes.com.br/feed/", "filtro": "Ibovespa|(?<!\\p{L})(ações|dividendos?|JCP|B3)(?!\\p{L})|\\([A-Z]{4}\\d{1,2}\\)" },
       { "nome": "Suno", "url": "https://www.suno.com.br/noticias/feed/", "filtro": "Ibovespa|(?<!\\p{L})(ações|dividendos?|JCP|B3)(?!\\p{L})|\\([A-Z]{4}\\d{1,2}\\)" },
       { "nome": "Google Notícias", "url": "https://news.google.com/rss/search?q=(Ibovespa%20OR%20%22a%C3%A7%C3%B5es%20da%20B3%22%20OR%20%22bolsa%20de%20valores%22)%20-bitcoin%20-cripto%20-FII%20when%3A3d&hl=pt-BR&gl=BR&ceid=BR:pt-419" },
       { "nome": "Google Notícias", "url": "https://news.google.com/rss/search?q=a%C3%A7%C3%B5es%20(dividendos%20OR%20JCP%20OR%20%22pre%C3%A7o-alvo%22)%20-bitcoin%20-cripto%20-FII%20-%22Cota%C3%A7%C3%A3o%20e%20Indicadores%22%20when%3A3d&hl=pt-BR&gl=BR&ceid=BR:pt-419" } ] },
     { "id": "fiis", "nome": "Fundos imobiliários", "dias": 7, "fontes": [
+      { "nome": "Fiis", "url": "https://fiis.com.br/noticias/feed/", "filtro": "(?<!\\p{L})(FIIs?|IFIX|fundos? imobiliários?)(?!\\p{L})|(?<!\\p{L})[A-Z]{4}11(?!\\d)" },
       { "nome": "Money Times", "url": "https://www.moneytimes.com.br/tag/fundos-imobiliarios/feed/" },
       { "nome": "Suno", "url": "https://www.suno.com.br/noticias/feed/", "filtro": "(?<!\\p{L})(FIIs?|IFIX|fundos? imobiliários?)(?!\\p{L})|(?<!\\p{L})[A-Z]{4}11(?!\\d)" },
       { "nome": "Google Notícias", "url": "https://news.google.com/rss/search?q=(%22fundos%20imobili%C3%A1rios%22%20OR%20%22fundo%20imobili%C3%A1rio%22%20OR%20FIIs%20OR%20IFIX)%20when%3A7d&hl=pt-BR&gl=BR&ceid=BR:pt-419" } ] },
@@ -43,13 +45,20 @@
       { "nome": "Google Notícias", "url": "https://news.google.com/rss/headlines/section/topic/SPORTS?hl=pt-BR&gl=BR&ceid=BR:pt-419" },
       { "nome": "Agência Brasil", "url": "https://agenciabrasil.ebc.com.br/rss/esportes/feed.xml" } ] },
     { "id": "maritimo", "nome": "Marítimo", "dias": 14, "fontes": [
+      { "nome": "Portos e Navios", "url": "https://www.portosenavios.com.br/feed", "filtro": "^(?!.*(LTDA|Associação Brasileira))(\\S+\\s+){5,}\\S" },
       { "nome": "Google Notícias", "url": "https://news.google.com/rss/search?q=(praticagem%20OR%20%22marinha%20mercante%22%20OR%20%22navega%C3%A7%C3%A3o%20mar%C3%ADtima%22%20OR%20%22apoio%20mar%C3%ADtimo%22)%20when%3A14d&hl=pt-BR&gl=BR&ceid=BR:pt-419" },
-      { "nome": "Google Notícias", "url": "https://news.google.com/rss/search?q=(site%3Aportosenavios.com.br)%20when%3A14d&hl=pt-BR&gl=BR&ceid=BR:pt-419", "filtro": "^(?!.*LTDA)(\\S+\\s+){5,}\\S" } ] },
+      { "nome": "Google Notícias", "url": "https://news.google.com/rss/search?q=(site%3Aportosenavios.com.br)%20when%3A14d&hl=pt-BR&gl=BR&ceid=BR:pt-419", "filtro": "^(?!.*(LTDA|Associação Brasileira))(\\S+\\s+){5,}\\S" } ] },
     { "id": "eventos", "nome": "Eventos", "dias": 7, "fontes": [
-      { "nome": "Google Notícias", "url": "https://news.google.com/rss/search?q=(%22agenda%20cultural%22%20OR%20%22programa%C3%A7%C3%A3o%20cultural%22%20OR%20%22o%20que%20fazer%22%20%22fim%20de%20semana%22%20OR%20%22turn%C3%AA%22%20ingressos%20OR%20%22festival%20de%20m%C3%BAsica%22)%20-Copa%20-Fifa%20-futebol%20-Paris%20when%3A7d&hl=pt-BR&gl=BR&ceid=BR:pt-419" },
-      { "nome": "g1", "url": "https://g1.globo.com/rss/g1/pop-arte/", "filtro": "(?<!\\p{L})(shows?|turnês?|festiva(l|is)|ingressos?|exposiç(ão|ões))(?!\\p{L})" } ] },
+      { "nome": "Google Notícias", "url": "https://news.google.com/rss/search?q=(r%C3%A9veillon%20OR%20%22ano%20novo%22)%20(shows%20OR%20programa%C3%A7%C3%A3o%20OR%20atra%C3%A7%C3%B5es)%20when%3A7d&hl=pt-BR&gl=BR&ceid=BR:pt-419", "filtro": "^(?!.*(Copa|Fifa|futebol|Paris|Disney|morre|processo|empresário|cancelad|reembolso|Procon|governo federal|jogo|partida|amistoso|Brasileirão|álbum|polêmica|Filho de|vive ano|revitaliza|serviços urbanos|Glamour))(?=.*(agenda|programação|o que fazer|ingressos?|turnê|festival|festivais|exposição|feira|atrações|shows? (gratuito|de|em|no|na)|réveillon|eventos?))" },
+      { "nome": "Google Notícias", "url": "https://news.google.com/rss/search?q=(%22agenda%20cultural%22%20OR%20%22programa%C3%A7%C3%A3o%20cultural%22)%20when%3A7d&hl=pt-BR&gl=BR&ceid=BR:pt-419", "filtro": "^(?!.*(Copa|Fifa|futebol|Paris|Disney|morre|processo|empresário|cancelad|reembolso|Procon|governo federal|jogo|partida|amistoso|Brasileirão|álbum|polêmica|Filho de|vive ano|revitaliza|serviços urbanos|Glamour))(?=.*(agenda|programação|o que fazer|ingressos?|turnê|festival|festivais|exposição|feira|atrações|shows? (gratuito|de|em|no|na)|réveillon|eventos?))" },
+      { "nome": "Google Notícias", "url": "https://news.google.com/rss/search?q=%22o%20que%20fazer%22%20%22fim%20de%20semana%22%20when%3A7d&hl=pt-BR&gl=BR&ceid=BR:pt-419", "filtro": "^(?!.*(Copa|Fifa|futebol|Paris|Disney|morre|processo|empresário|cancelad|reembolso|Procon|governo federal|jogo|partida|amistoso|Brasileirão|álbum|polêmica|Filho de|vive ano|revitaliza|serviços urbanos|Glamour))(?=.*(agenda|programação|o que fazer|ingressos?|turnê|festival|festivais|exposição|feira|atrações|shows? (gratuito|de|em|no|na)|réveillon|eventos?))" },
+      { "nome": "Google Notícias", "url": "https://news.google.com/rss/search?q=(show%20OR%20shows%20OR%20turn%C3%AA)%20(ingressos%20OR%20programa%C3%A7%C3%A3o%20OR%20%22confira%20a%20programa%C3%A7%C3%A3o%22)%20when%3A7d&hl=pt-BR&gl=BR&ceid=BR:pt-419", "filtro": "^(?!.*(Copa|Fifa|futebol|Paris|Disney|morre|processo|empresário|cancelad|reembolso|Procon|governo federal|jogo|partida|amistoso|Brasileirão|álbum|polêmica|Filho de|vive ano|revitaliza|serviços urbanos|Glamour))(?=.*(agenda|programação|o que fazer|ingressos?|turnê|festival|festivais|exposição|feira|atrações|shows? (gratuito|de|em|no|na)|réveillon|eventos?))" },
+      { "nome": "Google Notícias", "url": "https://news.google.com/rss/search?q=(festival%20OR%20exposi%C3%A7%C3%A3o%20OR%20feira)%20(gratuito%20OR%20gratuita%20OR%20ingressos%20OR%20programa%C3%A7%C3%A3o)%20when%3A7d&hl=pt-BR&gl=BR&ceid=BR:pt-419", "filtro": "^(?!.*(Copa|Fifa|futebol|Paris|Disney|morre|processo|empresário|cancelad|reembolso|Procon|governo federal|jogo|partida|amistoso|Brasileirão|álbum|polêmica|Filho de|vive ano|revitaliza|serviços urbanos|Glamour))(?=.*(agenda|programação|o que fazer|ingressos?|turnê|festival|festivais|exposição|feira|atrações|shows? (gratuito|de|em|no|na)|réveillon|eventos?))" },
+      { "nome": "g1", "url": "https://g1.globo.com/rss/g1/pop-arte/", "filtro": "^(?!.*(Copa|Fifa|futebol|Paris|Disney|morre|processo|empresário|cancelad|reembolso|Procon|governo federal|jogo|partida|amistoso|Brasileirão|álbum|polêmica|Filho de|vive ano|revitaliza|serviços urbanos|Glamour))(?=.*(agenda|programação|o que fazer|ingressos?|turnê|festival|festivais|exposição|feira|atrações|shows? (gratuito|de|em|no|na)|réveillon|eventos?))" } ] },
     { "id": "fofocas", "nome": "Fofocas", "fontes": [
+      { "nome": "Portal Leo Dias", "url": "https://portalleodias.com/feed", "filtro": "^(?!Horóscopo)" },
+      { "nome": "Hugo Gloss", "url": "https://hugogloss.uol.com.br/feed/" },
       { "nome": "Google Notícias", "url": "https://news.google.com/rss/search?q=(%22dos%20famosos%22%20OR%20celebridades%20OR%20fofoca%20OR%20%22ex-BBB%22)%20when%3A2d&hl=pt-BR&gl=BR&ceid=BR:pt-419" },
-      { "nome": "Google Notícias", "url": "https://news.google.com/rss/search?q=(site%3Aportalleodias.com)%20when%3A1d&hl=pt-BR&gl=BR&ceid=BR:pt-419" } ] }
+      { "nome": "Google Notícias", "url": "https://news.google.com/rss/search?q=(site%3Aportalleodias.com)%20when%3A1d&hl=pt-BR&gl=BR&ceid=BR:pt-419", "filtro": "^(?!Horóscopo)" } ] }
   ]
 }

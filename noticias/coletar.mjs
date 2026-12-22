@@ -20,7 +20,9 @@ const texto = h => entidades(h.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').r
 // primeiro parágrafo de verdade: pula título repetido e legenda de foto, que não terminam em ponto
 const paragrafo = h => {
   const l = h.replace(/<\/(p|div|h\d|li|figcaption)>|<br[^>]*>/gi, '\n').split('\n').map(x => texto(x).replace(/\s*\[(…|\.\.\.)\]$/, '…'));
-  const p = l.find(x => x.length >= 50 && !/^(O post|The post) .*(apareceu primeiro|appeared first)/i.test(x) && /[.!?…][)"”'’]*$/.test(x)) || '';
+  const boas = l.filter(x => x.length >= 50 && !/^(O post|The post) .*(apareceu primeiro|appeared first)/i.test(x));
+  // sem nenhuma linha com ponto final, é um subtítulo solto: vale o primeiro
+  const p = boas.find(x => /[.!?…][)"”'’]*$/.test(x)) || boas[0] || '';
   // a Suno cola o título no parágrafo, sem espaço: "…mais de 10%O Ibovespa encerrou"
   return p.replace(/^.{15,130}?[\p{Ll}\d%](?=(?:Os?|As?|Em|N[oa]s?) )/u, '');
 };
@@ -53,8 +55,10 @@ export function leFeed(xml, fonte, agora = Date.now(), confiaveis = null) {
 }
 
 export async function coleta(config, anterior, busca, agora = Date.now()) {
-  const antes = new Map(), falhas = [];
-  for (const a of anterior?.assuntos || []) for (const i of a.itens) antes.set(i.id, i);
+  const antes = new Map(), falhas = [], resumos = new Map();
+  // o mesmo título pode vir do site, com resumo, e do Google, sem: o resumo vale para os dois e fica para as próximas coletas
+  const anota = i => { if (i.resumo) resumos.set(chave(i.titulo), i.resumo); };
+  for (const a of anterior?.assuntos || []) for (const i of a.itens) { antes.set(i.id, i); anota(i); }
   // os assuntos gerais ficam por último: a notícia repetida vai para o mais específico
   const fila = [...config.assuntos].sort((a, b) => (a.geral || 0) - (b.geral || 0)), ids = new Set(), titulos = new Set(), pronto = new Map();
   for (const a of fila) {
@@ -69,6 +73,7 @@ export async function coleta(config, anterior, busca, agora = Date.now()) {
         return [...antes.values()].filter(i => i.fonte === f.url && serve(i)); // mantém as últimas que vieram desta fonte
       }
     }));
+    listas.flat().forEach(anota);
     const limite = agora - (a.dias || DIAS) * 864e5;
     const boas = listas.flat().sort((x, y) => y.quando.localeCompare(x.quando)).filter(i => {
       const k = chave(i.titulo);
@@ -79,7 +84,7 @@ export async function coleta(config, anterior, busca, agora = Date.now()) {
     const cota = Math.ceil(POR_ASSUNTO / a.fontes.length), conta = {}, dentro = i => (conta[i.fonte] = (conta[i.fonte] || 0) + 1) <= cota;
     const [sim, nao] = boas.reduce((r, i) => (r[dentro(i) ? 0 : 1].push(i), r), [[], []]);
     const escolhidas = [...sim, ...nao].slice(0, POR_ASSUNTO).sort((x, y) => y.quando.localeCompare(x.quando));
-    pronto.set(a.id, escolhidas.map(i => ({ ...i, visto: antes.get(i.id)?.visto || new Date(agora).toISOString() })));
+    pronto.set(a.id, escolhidas.map(i => ({ ...i, resumo: i.resumo || resumos.get(chave(i.titulo)) || '', visto: antes.get(i.id)?.visto || new Date(agora).toISOString() })));
   }
   return { gerado: new Date(agora).toISOString(), falhas, assuntos: config.assuntos.map(a => ({ id: a.id, nome: a.nome, itens: pronto.get(a.id) })) };
 }
