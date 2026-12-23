@@ -27,9 +27,6 @@ test('inverter os dois azimutais não dá tranco lateral', () => {
 test('corrente só atua fora do slip', () => {
   const amb = { ...calmo, corrente: .8 }; a.equal(C.correnteEm(cen, amb, -30, cen.alvo.eixo).e, 0); a.ok(C.correnteEm(cen, amb, 60, 50).e > .4);
 });
-test('retrátil só empurra depois de arriado', () => {
-  const c = F.comandoZero(); c.ret = { ang: Math.PI / 2, pot: 1 }; a.equal(roda(mar(), c, 20).ret.rot, 0); c.arriar = true; a.ok(roda(mar(), c, 40).ret.rot > .9);
-});
 test('defensa segura o navio e o toque é medido', () => {
   const x = cen.alvo, s = F.novoEstado({ n: -15, e: x.eixo, v: .2 }), av = new I.Avaliador(); let pen = 0;
   roda(s, F.comandoZero(), 60, calmo, undefined, cen, q => { av.passo(q, I.medir(q, cen), .05); pen = Math.max(pen, q.e + 9.5 - x.e1); });

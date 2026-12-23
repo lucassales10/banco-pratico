@@ -10,7 +10,7 @@ Simulador de atracação do **Posidonia Panther** nos slips do B-Port, no Termin
 
 - **Manobras**: seis, da entrada alinhada sem vento ao limite do porto, falha de propulsor e manobra livre.
 - **Ver demonstração**: o simulador atraca sozinho com orientação passo a passo. Dá para assumir o comando no meio.
-- **Comando**: manetes separadas, como no navio: azimutal BB, azimutal BE, bow thruster e bow azimutal retrátil. Cada azimutal tem coroa (direção) e alavanca (0 a 100%). O joystick com rumo automático é opcional.
+- **Comando**: manetes separadas, como no navio: azimutal BB, azimutal BE e bow thruster. O bow azimutal retrátil fica de fora porque no Açu não há profundidade para arriá-lo. Cada azimutal tem coroa (direção) e alavanca (0 a 100%). O joystick com rumo automático é opcional.
 - **Vista**: passadiço, asas, drone e planta com folgas e posição prevista em 30 e 60 s. Arraste a vista para olhar em volta.
 - **Medidas do slip**: rumo, largura, comprimento, píer e bacia são ajustáveis.
 

@@ -11,7 +11,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer;touch-actio
 :focus-visible{outline:3px solid #1f7fc4;outline-offset:2px}
 h1,h2{font-family:Barlow,"Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}p{margin:0}
 
-#sim{position:fixed;inset:0;display:grid;background:var(--con);grid-template:"barra barra" auto "hud hud" auto "vista vista" minmax(0,1fr) "guia guia" auto "modos modos" auto "a b" auto / 1fr 1fr;padding:0 var(--sar) var(--sab) var(--sal)}
+#sim{position:fixed;inset:0;display:grid;background:var(--con);grid-template:"barra barra" auto "hud hud" auto "vista vista" minmax(0,1fr) "guia guia" auto "modos modos" auto "a b" auto "c c" auto / 1fr 1fr;padding:0 var(--sar) var(--sab) var(--sal)}
 .barra{grid-area:barra;display:flex;align-items:center;gap:8px;padding:calc(var(--sat) + 4px) 8px 4px;background:#14222b;color:#fff;margin:0 calc(-1*var(--sar)) 0 calc(-1*var(--sal))}
 .barra b{flex:1;font:600 17px/1.1 Barlow,"Arial Narrow",sans-serif;text-align:center}
 .barra button{min-height:44px;min-width:52px;padding:0 10px;border:0;border-radius:6px;background:#2a3c47;color:#fff;font-weight:600;font-size:15px}
@@ -32,16 +32,16 @@ h1,h2{font-family:Barlow,"Arial Narrow",sans-serif;font-weight:700;line-height:1
 .modos span{display:block;font-size:13px;color:var(--fraca);white-space:nowrap}.modos b{font:700 16px/1.1 Barlow,"Arial Narrow",sans-serif;white-space:nowrap}
 .modos .zero{background:var(--casco);border-color:var(--casco);color:#fff}.modos .zero span{color:#fff}
 .lado{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px;touch-action:none;-webkit-user-select:none;user-select:none}
-.lado.a{grid-area:a}.lado.b{grid-area:b}.lado.vira{flex-direction:column-reverse}
-.disco{width:min(100%,152px,17dvh);touch-action:none;display:block;cursor:grab}.disco.p{width:min(104px,11dvh)}
+.lado.a{grid-area:a}.lado.b{grid-area:b}.lado.c{grid-area:c;padding-top:0}.lado.c:empty{display:none}.lado.c .trilho,.lado.c .bt{max-width:420px}
+#sim.vira{grid-template:"barra barra" auto "hud hud" auto "vista vista" minmax(0,1fr) "guia guia" auto "modos modos" auto "c c" auto "a b" auto / 1fr 1fr}.vira .lado.c{padding-top:8px}
+.disco{width:min(100%,152px,17dvh);touch-action:none;display:block;cursor:grab}
 .disco .aro{fill:var(--poco);stroke:var(--linha);stroke-width:2}.disco .marca{stroke:var(--fraca);stroke-width:2}.disco .nav{fill:none;stroke:var(--fraca);stroke-width:2}
 .disco .real{stroke:var(--forca);stroke-width:9;stroke-linecap:round}.disco .haste{stroke:var(--tinta);stroke-width:5;stroke-linecap:round}.disco .bola{fill:var(--tinta);stroke:var(--con2);stroke-width:4}
 .disco text{font:700 17px Barlow,"Arial Narrow",sans-serif;fill:var(--fraca);text-anchor:middle}
 .ctl{display:grid;justify-items:center;width:100%;gap:2px}
-.manete{width:min(100%,162px,19dvh);touch-action:none;display:block;cursor:grab}.manete.p{width:min(126px,14.5dvh)}
+.manete{width:min(100%,182px,23dvh);touch-action:none;display:block;cursor:grab}
 .manete .base{fill:#2b3235;stroke:#0d1112;stroke-width:2}.manete .tq{stroke:#e9e4d8;stroke-width:2}.manete .disc{fill:#6d7679;stroke:#1a1f21;stroke-width:3}.manete[data-modo=coroa] .disc{fill:#7f898c}
 .manete text{font:700 17px Barlow,"Arial Narrow",sans-serif;fill:#fff;text-anchor:middle}.manete .fenda{fill:#0d1112}.manete .punho rect:first-child{fill:#121617;stroke:#eee9dd;stroke-width:3}.manete .rAng{fill:var(--forca)}.manete .rPot{stroke:#ff9a4a;stroke-width:7;stroke-linecap:round;fill:none}[data-modo=dia] .manete .rAng{fill:#ff8a2b}
-.fora .manete{opacity:.5}
 .leit{font:600 15px/1.1 Barlow,"Arial Narrow",sans-serif;font-variant-numeric:tabular-nums;text-align:center;white-space:nowrap}
 .trilho{position:relative;width:100%;max-width:190px;height:46px;border-radius:23px;background:var(--poco);border:2px solid var(--linha);touch-action:none;cursor:grab}
 .trilho i{position:absolute;top:50%;left:50%;height:8px;margin-top:-4px;background:var(--forca);border-radius:4px}
@@ -82,12 +82,12 @@ dialog{border:0;border-radius:12px;background:var(--fundo);color:var(--tinta);pa
 
 @media (orientation:portrait) and (max-height:760px){#guia{min-height:44px;padding-block:4px;font-size:15px;line-height:1.2}#guia span{font-size:14px}.modos{padding-top:5px}.modos button{min-height:44px}.lado{gap:4px;padding:5px 8px}.hud b{font-size:19px}.mini{width:78px;height:96px}#carga{display:none}}
 @media (orientation:landscape) and (max-height:620px){
-  #sim{grid-template:"barra barra barra" auto "hud hud hud" auto "a vista b" minmax(0,1fr) "a guia b" auto "a modos b" auto / minmax(150px,200px) 1fr minmax(150px,200px)}
+  #sim,#sim.vira{grid-template:"barra barra barra" auto "hud hud hud" auto "a vista b" minmax(0,1fr) "c guia b" auto "c modos b" auto / minmax(150px,200px) 1fr minmax(150px,200px)}
   .barra{padding-block:calc(var(--sat) + 1px) 1px}.barra button{min-height:36px}.hud{grid-template-columns:repeat(6,1fr)}.hud b{font-size:18px}.hud span{font-size:12px}
-  #guia{min-height:38px;padding:4px 10px;font-size:15px}.modos{padding:4px 6px}.modos button{min-height:40px}.disco{width:min(100%,130px)}.manete{width:min(100%,33dvh,140px)}.manete.p{width:min(100%,27dvh,112px)}.leit{font-size:14px}.lado{gap:5px;padding:5px}.mini{width:84px;height:104px}.trilho{height:42px}.trilho u{width:32px;height:32px;margin-left:-16px}
+  #guia{min-height:38px;padding:4px 10px;font-size:15px}.modos{padding:4px 6px}.modos button{min-height:40px}.disco{width:min(100%,130px)}.manete{width:min(100%,46dvh,180px)}.leit{font-size:14px}.lado{gap:5px;padding:5px}.mini{width:84px;height:104px}.trilho{height:42px}.trilho u{width:32px;height:32px;margin-left:-16px}
   .capa{height:40dvh}.capa h1{font-size:38px}
 }
 @media (min-width:900px) and (min-height:621px){
-  #sim{grid-template:"barra barra barra" auto "hud hud hud" auto "a vista b" minmax(0,1fr) "a guia b" auto "a modos b" auto / 230px 1fr 230px}
-  .hud{grid-template-columns:repeat(6,1fr)}.disco,.manete{width:200px}.manete.p{width:160px}.modos{padding-bottom:8px}.mini{width:200px;height:240px}
+  #sim,#sim.vira{grid-template:"barra barra barra" auto "hud hud hud" auto "a vista b" minmax(0,1fr) "c guia b" auto "c modos b" auto / 230px 1fr 230px}
+  .hud{grid-template-columns:repeat(6,1fr)}.disco,.manete{width:200px}.modos{padding-bottom:8px}.mini{width:200px;height:240px}
 }

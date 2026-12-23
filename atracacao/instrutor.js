@@ -22,8 +22,9 @@ export function medir(s, cen) {
 const bordo = x => x > 0 ? 'BE' : 'BB';
 export function orientar(m, s, segurando = 0) {
   // como: o que fazer com cada propulsor
-  const R = (fase, texto, alerta, como = '') => ({ fase, texto, alerta, como });
+  const um = s.falha === 'bb' || s.falha === 'be', R = (fase, texto, alerta, como = '') => ({ fase, texto, alerta, como: um ? como.replace(/Os dois azimutais|Azimutais|azimutais/, 'azimutal que restou') : como });
   const lateral = b => `Azimutais e bow thruster para ${b}, juntos.`, girar = b => `Bow thruster para ${b}, azimutais para ${b === 'BE' ? 'BB' : 'BE'}.`;
+  if (s.falha === 'tunel') return m.boca < ABORTO ? R('abortar', `Sem bow thruster. Aborte: saia para vante até ${ABORTO} m da boca.`, true, `Azimutais para vante; governe com um pouco de través.`) : R('abortar', 'Fora do slip. Pare o navio na bacia.', false, 'Azimutais para ré até perder o seguimento.');
   if (m.dentro) {
     const falta = m.cabeceira - PARADA;
     if (s.contato) return R('entrar', `Encostado na defensa por ${bordo(s.contato.y)}. Alivie para ${bordo(-s.contato.y)}, devagar.`, true, lateral(bordo(-s.contato.y)));
@@ -51,6 +52,7 @@ export function orientar(m, s, segurando = 0) {
   return R('entrar', `Alinhado. Dê ré devagar: ${nf(m.boca, 0)} m até a boca do slip.`, false, 'Os dois azimutais para ré, 30 a 40%.');
 }
 
+export const ABORTO = 35; // sem reserva na proa, a saída segura é voltar para a bacia
 export class Avaliador {
   constructor() { this.toques = []; this.maxDentro = 0; this.velBoca = null; this.seg = 0; this.rastro = []; this.semToque = 9; this.fim = null; this.antes = null; }
   passo(s, m, dt) {
@@ -67,6 +69,7 @@ export class Avaliador {
     this.seg = ok ? this.seg + dt : 0;
     if (this.toques.some(t => grau(t.vel) === 'avaria')) this.fim = 'avaria';
     else if (this.seg >= CRITERIO.segurar) this.fim = 'atracado';
+    else if (s.falha === 'tunel' && m.boca >= ABORTO && abs(m.vel) < 0.3 && abs(m.giro) < 6) this.fim = 'abortado';
     return this.fim;
   }
   resultado(s, m) {
@@ -78,7 +81,8 @@ export class Avaliador {
     if (this.velBoca !== null) { const x = this.velBoca > CRITERIO.velBoca; tira(x ? 10 : 0, !x, `Cruzou a boca do slip a ${nf(this.velBoca)} nó${x ? ' (alvo: até 1,0)' : ''}`); }
     if (this.maxDentro) { const x = this.maxDentro > CRITERIO.velDentro + 0.35; tira(x ? 10 : 0, !x, `Máxima dentro do slip: ${nf(this.maxDentro)} nó${x ? ' (alvo: perto de 0,5)' : ''}`); }
     if (this.fim === 'atracado') tira(0, true, `Parou a ${nf(m.cabeceira)} m da cabeceira, rumo ${nf(m.erroRumo)}° fora do eixo`);
-    return { nota: this.fim === 'atracado' ? max(0, nota) : 0, itens: d, tempo: s.t, fim: this.fim };
+    if (this.fim === 'abortado') tira(0, true, `Abortou e parou a ${nf(m.boca, 0)} m da boca do slip`);
+    return { nota: this.fim === 'avaria' ? 0 : max(0, nota), itens: d, tempo: s.t, fim: this.fim };
   }
 }
 const cenL = m => m.cabeceira - m.boca;
@@ -90,6 +94,9 @@ export const tempo = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).pa
 export class Demo {
   constructor(cen, P) { this.c = cen; this.P = P; this.i = [0, 0]; this.mem = {}; this.fase = 'aproximar'; this.jog = { x: 0, y: 0, n: 0 }; }
   passo(s, m, cmd, dt) {
+    if (s.falha === 'tunel') { // aborta para vante, governando só com os azimutais
+      this.fase = 'abortar'; const v = lim((ABORTO + 8 - m.boca) * 0.03, -0.4, 0.6); alocar(s, cmd, lim((v - s.u) * 6e5, -MAXJ.x, MAXJ.x), 0, rumoAuto(s, this.P, 0, this.mem, dt)); return;
+    }
     const f = posFinal(this.c), espera = 22 + MEIA_LOA; let alvo, vmax = 0.7, giro = this.g0 ??= s.psi;
     const dm = s.e - this.c.alvo.eixo;
     if (this.fase === 'aproximar' && abs(dm) < 6 && abs(s.u) < 0.35) this.fase = 'girar';
@@ -103,7 +110,6 @@ export class Demo {
     const Fn = en * 6e5 + this.i[0], Fe = ee * 7e5 + this.i[1];
     const Fx = lim(Fn * c + Fe * d, -MAXJ.x, MAXJ.x), Fy = lim(-Fn * d + Fe * c, -MAXJ.y, MAXJ.y);
     const N = rumoAuto(s, this.P, giro, this.mem, dt);
-    if (m.boca < 14) cmd.arriar = false; // bow azimutal recolhido antes do slip
     alocar(s, cmd, Fx, Fy, N); this.jog = { x: Fx / MAXJ.x, y: Fy / MAXJ.y, n: N / MAXJ.n }; this.giro = giro;
   }
 }

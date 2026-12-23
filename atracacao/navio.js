@@ -2,19 +2,18 @@
 export const G = 9.81, RHO = 1025, RHO_AR = 1.225, NO = 0.5144;
 export const FICHA = {
   nome: 'POSIDONIA PANTHER', loa: 87.83, lpp: 79.32, boca: 19, pontal: 8, caladoMax: 6.3, tpb: 4573,
-  geradores: 6660, azimutal: 2200, tunel: 880, retratil: 800, velServico: 15, // kW, nós
+  geradores: 6660, azimutal: 2200, tunel: 880, velServico: 15, // kW, nós. O bow azimutal retrátil (800 kW) fica fora: no Açu não há profundidade para arriar
 };
 export const ESTIMADO = {
   cb: 0.76,             // coef. de bloco no calado máximo: dá ~7.400 t e ~2.800 t de navio leve
   tAz: 343e3,           // N por azimutal em bollard (~16 kgf/kW)
   tTunel: 120e3,        // N (~14 kgf/kW)
-  tRet: 130e3,          // N (~16,5 kgf/kW)
   giroAz: 12 * Math.PI / 180, // rad/s
-  rampaAz: 1 / 10, rampaTunel: 1 / 6, tempoRet: 20, // 1/s, 1/s, s
+  rampaAz: 1 / 10, rampaTunel: 1 / 6, // 1/s
   hotel: 350,           // kW de consumo de bordo
 };
 // Posições em metros: x para vante a partir da meia-nau, y para boreste
-export const POS = { bb: { x: -37, y: -5.5 }, be: { x: -37, y: 5.5 }, tunel: { x: 33, y: 0 }, ret: { x: 27, y: 0 } };
+export const POS = { bb: { x: -37, y: -5.5 }, be: { x: -37, y: 5.5 }, tunel: { x: 33, y: 0 } };
 export const SUPER = { re: 19, vante: 37 }; // superestrutura
 const ML = FICHA.loa / 2;
 export const MEIA_LOA = ML;

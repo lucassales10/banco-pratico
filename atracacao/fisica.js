@@ -21,10 +21,10 @@ export function parametros(calado, prof) {
 }
 export const novoEstado = o => ({
   n: 0, e: 0, psi: 0, u: 0, v: 0, r: 0, t: 0,
-  bb: { ang: 0, rot: 0 }, be: { ang: 0, rot: 0 }, tunel: { rot: 0 }, ret: { ang: 0, rot: 0, arriado: 0 },
+  bb: { ang: 0, rot: 0 }, be: { ang: 0, rot: 0 }, tunel: { rot: 0 },
   falha: null, contato: null, ...o,
 });
-export const comandoZero = () => ({ bb: { ang: 0, pot: 0 }, be: { ang: 0, pot: 0 }, tunel: 0, ret: { ang: PI / 2, pot: 0 }, arriar: false });
+export const comandoZero = () => ({ bb: { ang: 0, pot: 0 }, be: { ang: 0, pot: 0 }, tunel: 0 });
 export const paraMundo = (s, x, y) => { const c = cos(s.psi), d = sin(s.psi); return { n: s.n + x * c - y * d, e: s.e + x * d + y * c }; };
 
 // faixas do casco para vento e corrente: a proa pode estar no vento e a popa já abrigada no slip
@@ -32,37 +32,32 @@ const FAIXAS = Array.from({ length: 11 }, (_, i) => ({ x: (i - 5) * F.loa / 11, 
 const altura = (x, T) => (F.pontal - T) + (x > SUPER.re && x < SUPER.vante ? 17 : x >= SUPER.vante ? 6 : 2.2);
 
 function propulsores(s, dt, cmd) {
-  for (const k of ['bb', 'be', 'ret']) {
+  for (const k of ['bb', 'be']) {
     const p = s[k], c = cmd[k]; let d = norm(c.ang - p.ang);
-    if (k !== 'ret' && PI - abs(d) < 0.25) d = k === 'bb' ? -abs(d) : abs(d); // meia-volta: um por cada lado, para um anular o outro
+    if (PI - abs(d) < 0.25) d = k === 'bb' ? -abs(d) : abs(d); // meia-volta: um por cada lado, para um anular o outro
     if (c.pot > 0.01) p.ang = norm(p.ang + lim(d, -X.giroAz * dt, X.giroAz * dt));
-    const livre = s.falha !== k && (k !== 'ret' || s.ret.arriado >= 1);
-    const alvo = livre ? lim(c.pot, 0, 1) : 0;
+    const alvo = s.falha !== k ? lim(c.pot, 0, 1) : 0;
     p.rot += lim(alvo - p.rot, -X.rampaAz * dt, X.rampaAz * dt);
   }
   const alvoT = s.falha === 'tunel' ? 0 : lim(cmd.tunel, -1, 1);
   s.tunel.rot += lim(alvoT - s.tunel.rot, -X.rampaTunel * dt, X.rampaTunel * dt);
-  // só arria ou recolhe com a rotação zerada
-  if (s.ret.rot < 0.02) s.ret.arriado = lim(s.ret.arriado + (cmd.arriar ? 1 : -1) * dt / X.tempoRet, 0, 1);
 }
 export function empuxos(s) {
   const saida = {};
-  for (const k of ['bb', 'be', 'ret']) {
+  for (const k of ['bb', 'be']) {
     const p = s[k], o = POS[k], c = cos(p.ang), d = sin(p.ang);
-    let t = (k === 'ret' ? X.tRet : X.tAz) * p.rot ** 2;
+    let t = X.tAz * p.rot ** 2;
     t *= lim(1 - 0.065 * ((s.u) * c + (s.v + s.r * o.x) * d), 0.3, 1.2);
-    if (k !== 'ret') { // descarga de um azimutal batendo no outro
-      const outro = k === 'bb' ? 'be' : 'bb', a = s[outro];
-      const linha = atan2(POS[k].y - POS[outro].y, 0);
-      if (a.rot > 0.1 && abs(norm(a.ang + PI - linha)) < 0.35) t *= 0.8;
-    }
+    // descarga de um azimutal batendo no outro
+    const outro = k === 'bb' ? 'be' : 'bb', a = s[outro], linha = atan2(POS[k].y - POS[outro].y, 0);
+    if (a.rot > 0.1 && abs(norm(a.ang + PI - linha)) < 0.35) t *= 0.8;
     saida[k] = { fx: t * c, fy: t * d };
   }
   const w = s.tunel.rot;
   saida.tunel = { fx: 0, fy: X.tTunel * w * abs(w) * (1 - 0.5 * min(1, (s.u / 2.5) ** 2)) }; // perde força com seguimento
   return saida;
 }
-export const potencia = s => X.hotel + F.azimutal * (s.bb.rot ** 3 + s.be.rot ** 3) + F.tunel * abs(s.tunel.rot) ** 3 + F.retratil * s.ret.rot ** 3;
+export const potencia = s => X.hotel + F.azimutal * (s.bb.rot ** 3 + s.be.rot ** 3) + F.tunel * abs(s.tunel.rot) ** 3;
 
 export function passo(s, dt, cmd, P, cen, amb) {
   propulsores(s, dt, cmd);
@@ -130,14 +125,13 @@ function contatos(s, cen) {
 // ---- joystick: transforma o pedido (vante, boreste, giro) em ordens para cada propulsor
 export const MAXJ = { x: 420e3, y: 260e3, n: 5.5e6 };
 export function alocar(s, cmd, Fx, Fy, Mz) {
-  const temRet = s.ret.arriado >= 1 && s.falha !== 'ret', temT = s.falha !== 'tunel', xa = POS.bb.x, xf = POS.tunel.x;
-  const capF = (temT ? X.tTunel : 0) + (temRet ? X.tRet : 0);
+  const temT = s.falha !== 'tunel', xa = POS.bb.x, xf = POS.tunel.x;
+  const capF = temT ? X.tTunel : 0;
   let yf = (Mz - xa * Fy) / (xf - xa); yf = lim(yf, -capF, capF);
   let ya = (yf * xf - Mz) / -xa; // dá prioridade ao giro: a popa fecha o momento pedido
   if (!capF) ya = Mz / xa;
   const rz = f => sign(f) * Math.sqrt(min(1, abs(f)));
   cmd.tunel = temT && capF ? rz(yf / capF) : 0;
-  if (temRet) { cmd.ret.ang = yf >= 0 ? PI / 2 : -PI / 2; cmd.ret.pot = abs(rz(yf / capF)); } else cmd.ret.pot = 0;
   const vivos = ['bb', 'be'].filter(k => s.falha !== k);
   for (const k of ['bb', 'be']) {
     const fx = Fx / vivos.length, fy = ya / vivos.length, t = hypot(fx, fy), p = cmd[k];
