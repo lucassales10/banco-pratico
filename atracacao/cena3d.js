@@ -2,6 +2,7 @@
 import * as T from './vendor/three.min.js';
 import { FICHA, MEIA_LOA, SUPER, meiaBoca, POS } from './navio.js';
 import { empuxos } from './fisica.js';
+import { OCUPADOS } from './cenario.js';
 const { PI, sin, cos, max, min } = Math;
 
 // junta tudo num só desenho com cor por vértice (celular agradece)
@@ -109,42 +110,43 @@ export class Cena {
     if (this.lamp) for (const l of this.lamp) l.visible = modo === 'noite';
   }
   porto(cen, vento) {
-    this.u.forca.value = 0.25 + vento * 0.03; if (this.base) { this.c.remove(this.base); this.base.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); }
-    const B = this.base = new T.Group(), M = new Malha(), R = new Malha(), Lz = new Malha(), L = cen.L, aj = cen.aj, H = 2.6, cob = -(L - aj.cobertura), x0 = cen.oeste - 300, x1 = cen.fim + 900;
-    const con = '#b9b4a8', con2 = '#a39e92', areia = '#cdbb94', mato = '#77875a';
-    M.cx(con, x0, x1, -8, H, L, L + 60); M.cx(areia, x0, x1, -8, H - 0.1, L + 60, L + 600); M.cx(con, x0, 0, -8, H, 0, L); M.cx(con, cen.fim, x1, -8, H, 0, L);
-    M.cx(areia, x0, x1, -8, H - 0.4, -aj.bacia - 600, -aj.bacia - 14); M.cx(con2, x0, x1, -8, H - 0.6, -aj.bacia - 14, -aj.bacia); M.cx(areia, x0, cen.oeste, -8, H - 0.4, -aj.bacia, 0);
-    const piers = cen.obstaculos.filter(o => o.tipo === 'pier');
-    for (const p of piers) {
+    this.u.forca.value = 0.25 + vento * 0.03; if (this.base) { this.c.remove(this.base); this.base.children.forEach(o => { if (o.isMesh) { o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose(); } }); }
+    const B = this.base = new T.Group(), M = new Malha(), R = new Malha(), Lz = new Malha(), L = cen.L, aj = cen.aj, H = 2.6, x0 = cen.oeste, x1 = cen.fim + 900;
+    const con = '#b9b4a8', con2 = '#a39e92', areia = '#dcc9a0', mato = '#5f7a49', zc = aj.recuo, zf = 154, hh = 22, a = -aj.pier + 4, b = cen.fim + aj.pier - 4, az = '#d9cfbd';
+    M.cx(con, x0, x1, -8, H, L, zf + 60); M.cx(areia, x0, x1, -8, H - 0.1, zf + 60, zf + 700); M.cx(con, x0, -aj.pier, -8, H, 0, L); M.cx(con, cen.fim + aj.pier, x1, -8, H, 0, L);
+    // margem oposta: praia, restinga e estrada de terra
+    M.quad(areia, [x0, -1, -aj.bacia + 4], [x1, -1, -aj.bacia + 4], [x1, 2.4, -aj.bacia - 12], [x0, 2.4, -aj.bacia - 12]); M.cx(mato, x0, x1, -8, 2.4, -aj.bacia - 34, -aj.bacia - 12); M.cx('#c08a66', x0, x1, -8, 2.45, -aj.bacia - 42, -aj.bacia - 34); M.cx('#8d9163', x0, x1, -8, 2.4, -aj.bacia - 700, -aj.bacia - 42);
+    for (const p of cen.obstaculos.filter(o => o.tipo === 'pier')) {
       M.cx(con, p.e0, p.e1, -8, H, 0, L); M.cx('#e3b71f', p.e0, p.e1, H, H + 0.05, 0, 0.5);
-      for (const [x, l] of [[p.e0, -1], [p.e1, 1]]) { M.cx('#e3b71f', min(x, x - l * 0.5), max(x, x - l * 0.5), H, H + 0.05, 0, L);
-        for (let z = 1.5; z < L; z += 8) M.cx('#17191a', min(x, x - l * .5), max(x, x - l * .5), -0.8, H - 0.1, z - 0.7, z + 0.7); // face externa da defensa = linha do slip
-        for (let z = 5; z < L; z += 15) { M.cil('#2d3336', x - l * 1.3, H + 0.35, z, 0.32, 0.7); M.cil('#2d3336', x - l * 1.3, H + 0.72, z, 0.5, 0.16); } }
-      for (const x of [p.e0 + 0.6, p.e1 - 0.6]) M.cil('#17191a', x, 0.9, 0.5, 0.75, 4.4, 12); // quina
+      for (const [x, l] of [[p.e0, -1], [p.e1, 1]]) { if (x < 0 || x > cen.fim) continue; const f = (d0, d1, ...r) => M.cx(r[0], min(x - l * d0, x - l * d1), max(x - l * d0, x - l * d1), ...r.slice(1));
+        f(0, 0.5, '#e3b71f', H, H + 0.05, 0, L); for (let z = 1.5; z < L; z += 8) f(0, 0.5, '#17191a', -0.8, H - 0.1, z - 0.7, z + 0.7); // face externa da defensa = linha do slip
+        for (let z = 4; z < L; z += 12) { M.cil('#2d3336', x - l * 1.3, H + 0.35, z, 0.32, 0.7); M.cil('#2d3336', x - l * 1.3, H + 0.72, z, 0.5, 0.16); }
+        for (let z = zc + 0.6; z < L; z += 13) M.cx('#8f979a', x - l * 2.6 - 0.35, x - l * 2.6 + 0.35, H, hh, z - 0.35, z + 0.35);
+        M.cil('#17191a', x - l * 0.6, 0.9, 0.5, 0.75, 4.4, 12); }
     }
-    cen.slips.forEach(s => { for (let x = s.e0 + 3; x < s.e1 - 1; x += 6) M.cx('#17191a', x - 0.9, x + 0.9, -0.8, H - 0.1, L - 0.05, L + 0.5);
-      const zc = L - aj.cobertura, hh = 22, w = 8.2, a = s.e0 - w, b = s.e1 + w, m = s.eixo, az = '#e9e7df';
-      for (let z = zc + 0.6; z <= L; z += (aj.cobertura - 1.2) / 5) for (const x of [s.e0 - 2.6, s.e1 + 2.6]) M.cx('#8f979a', x - 0.35, x + 0.35, H, hh, z - 0.35, z + 0.35);
-      R.quad(az, [a, hh, zc], [m, hh + 5, zc], [m, hh + 5, L + 4], [a, hh, L + 4]); R.quad(az, [m, hh + 5, zc], [b, hh, zc], [b, hh, L + 4], [m, hh + 5, L + 4]);
-      R.tri('#28536b', [a, hh, zc], [b, hh, zc], [m, hh + 5, zc]); R.cx('#28536b', a, b, hh - 1.6, hh, zc - 0.15, zc + 0.15); R.cx('#d7d5cc', a, b, H, hh, L + 3.6, L + 4);
-      for (const x of [a, b]) R.cx('#d7d5cc', x - 0.12, x + 0.12, 9, hh, zc, L + 4);
-      for (const z of [zc + 14, zc + 38]) { M.cx('#e3b71f', s.e0 - 2.6, s.e1 + 2.6, hh - 2.6, hh - 1.4, z - 0.5, z + 0.5); M.cx('#39434a', m + 3, m + 6, hh - 3.2, hh - 2.4, z - 1, z + 1); }
-      for (const z of [zc + 6, zc + 26, zc + 48]) for (const l of [-1, 1]) Lz.cx('#fff0c0', m + l * 9 - 0.8, m + l * 9 + 0.8, hh - 1.2, hh - 1, z - 0.3, z + 0.3);
-      const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const q = cv.getContext('2d'); q.fillStyle = s === cen.alvo ? '#ffcf33' : '#28536b'; q.fillRect(0, 0, 256, 128); q.fillStyle = s === cen.alvo ? '#14222b' : '#fff'; q.font = '700 92px Barlow, Arial Narrow, sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(`SLIP ${s.num}`, 128, 68);
-      const tx = new T.CanvasTexture(cv); tx.colorSpace = T.SRGBColorSpace; const pl = new T.Mesh(new T.PlaneGeometry(9, 4.5), new T.MeshBasicMaterial({ map: tx, side: T.FrontSide })); pl.position.set(m, hh + 1.6, zc - 0.3); pl.rotation.y = PI; B.add(pl);
+    // cobertura única: slips na frente, armazém atrás
+    R.cx(az, a, b, hh, hh + 0.8, zc, zf); R.cx('#28536b', a, b, hh - 2.4, hh + 1.2, zc - 0.2, zc + 0.2); R.cx('#cfc6b5', a, b, H, hh, L + 18, L + 18.4); for (const x of [a, b]) R.cx('#cfc6b5', x - 0.15, x + 0.15, H, hh, zc + 8, zf);
+    for (let i = 0; i < 3; i++) for (const z of [24, 90]) R.cx('#8d877b', cen.fim * (i + 0.5) / 3 - 1, cen.fim * (i + 0.5) / 3 + 1, hh + 0.8, hh + 2, z, z + 44);
+    cen.slips.forEach(s => { const m = s.eixo; for (let x = s.e0 + 3; x < s.e1 - 1; x += 6) M.cx('#17191a', x - 0.9, x + 0.9, -0.8, H - 0.1, L - 0.05, L + 0.5);
+      for (const z of [zc + 14, zc + 40]) { M.cx('#e3b71f', s.e0 - 2.6, s.e1 + 2.6, hh - 2.6, hh - 1.4, z - 0.5, z + 0.5); M.cx('#39434a', m + 3, m + 6, hh - 3.2, hh - 2.4, z - 1, z + 1); }
+      for (const z of [zc + 4, zc + 24, zc + 46]) for (const l of [-1, 1]) Lz.cx('#fff0c0', m + l * 9 - 0.8, m + l * 9 + 0.8, hh - 0.4, hh - 0.1, z - 0.3, z + 0.3);
+      const cv = document.createElement('canvas'); cv.width = 256; cv.height = 96; const q = cv.getContext('2d'); q.fillStyle = s === cen.alvo ? '#ffcf33' : '#28536b'; q.fillRect(0, 0, 256, 96); q.fillStyle = s === cen.alvo ? '#14222b' : '#fff'; q.font = '700 84px Barlow, Arial Narrow, sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(`SLIP ${s.num}`, 128, 52);
+      const tx = new T.CanvasTexture(cv); tx.colorSpace = T.SRGBColorSpace; const pl = new T.Mesh(new T.PlaneGeometry(9, 3.4), new T.MeshBasicMaterial({ map: tx })); pl.position.set(m, hh - 0.6, zc - 0.35); pl.rotation.y = PI; B.add(pl);
     });
-    // retroárea, margem oposta e vegetação de restinga (sempre a mesma: semente fixa)
     let sm = 7; const rd = () => (sm = (sm * 16807) % 2147483647) / 2147483647, cores = ['#2b6a8f', '#c9772c', '#a83232', '#d8d5cc', '#4c7a55'];
-    for (let x = 0; x < cen.fim; x += 16) for (let k = 0; k < 3; k++) if (rd() > 0.35) { const h = 1 + Math.floor(rd() * 3), z = L + 16 + k * 10; for (let i = 0; i < h; i++) M.cx(cores[Math.floor(rd() * 5)], x, x + 12, H + i * 2.6, H + (i + 1) * 2.55, z, z + 2.5); }
-    for (const [x, w, h] of [[-120, 80, 14], [20, 110, 16], [190, 90, 12], [330, 120, 18]]) { M.cx('#c8cbc6', x, x + w, H, H + h, L + 95, L + 140); M.cx('#28536b', x, x + w, H + h - 2, H + h, L + 94.6, L + 140.2); }
-    for (const [x, w, h] of [[-60, 70, 12], [90, 60, 16], [260, 110, 11], [430, 70, 15]]) { M.cx('#bfc2bc', x, x + w, H, H + h, -aj.bacia - 120, -aj.bacia - 80); M.cx('#7d3a2a', x, x + w, H + h, H + h + 0.8, -aj.bacia - 121, -aj.bacia - 79); }
-    for (let x = -140; x < 700; x += 70) { M.cil('#8b9296', x, H + 12, -aj.bacia - 20, 0.3, 24, 6); Lz.cx('#fff0c0', x - 1.2, x + 1.2, H + 24, H + 24.5, -aj.bacia - 20.4, -aj.bacia - 19.6); M.cil('#8b9296', x, H + 12, L + 12, 0.3, 24, 6); Lz.cx('#fff0c0', x - 1.2, x + 1.2, H + 24, H + 24.5, L + 11.6, L + 12.4); }
-    const moita = new T.IcosahedronGeometry(1, 0); for (let i = 0; i < 260; i++) { const f = rd() > 0.5, z = f ? L + 170 + rd() * 300 : -aj.bacia - 40 - rd() * 380, r = 1.5 + rd() * 3.5; M.geo(moita, rd() > .5 ? mato : '#66774d', -260 + rd() * 1100, H + r * 0.3, z, rd() * 3); }
-    const tel = R.fim(fosco()); tel.receiveShadow = false; B.add(M.fim(fosco()), tel); const lz = Lz.fim(new T.MeshBasicMaterial({ vertexColors: true })); lz.castShadow = lz.receiveShadow = false; B.add(lz);
-    // vizinhos atracados
-    this.viz ??= navio({ casco: '#d96a1f', faixa: '#d96a1f', casa: '#efe6cf' }); this.viz2 ??= navio({ casco: '#24476b', faixa: '#24476b', casa: '#f1efe8' });
-    cen.slips.forEach((s, i) => { if (s === cen.alvo || [0, 4, 7].includes(i) && Math.abs(s.num - cen.alvo.num) !== 1) return; const o = (i % 3 ? this.viz : this.viz2).clone(); o.position.set(s.eixo, -5.2, L - 3 - MEIA_LOA); B.add(o); });
-    this.lamp = [[cob + 12, 260], [cob - 22, 260], [20, 120]].map(([n, f]) => { const l = new T.PointLight('#ffe2a8', f * 3, 90, 1.6); l.position.set(cen.alvo.eixo, 18, -n); B.add(l); return l; });
+    // pátios dos cais retos e dique flutuante ao norte
+    for (const [e0, e1] of [[-100, -20], [cen.fim + 24, cen.fim + 190]]) for (let x = e0; x < e1; x += 15) for (let k = 0; k < 5; k++) if (rd() > 0.45) { const h = 1 + Math.floor(rd() * 2.4), z = 34 + k * 12; for (let i = 0; i < h; i++) M.cx(cores[Math.floor(rd() * 5)], x, x + 6, H + i * 2.6, H + (i + 1) * 2.55, z, z + 2.5); }
+    for (const z of [-26, 26]) M.cx('#b8433f', -190 + z - 2, -190 + z + 2, 0, 17, -14, 84); M.cx('#9c3531', -214, -166, -4, 3, -14, 84);
+    for (const [x, w, z, d, h] of [[-330, 80, 60, 60, 12], [cen.fim + 210, 60, 70, 50, 13], [cen.fim + 330, 120, 60, 110, 16], [cen.fim + 520, 110, 70, 90, 15]]) { M.cx('#e4e3dc', x, x + w, H, H + h, z, z + d); M.cx('#b9beba', x - 0.5, x + w + 0.5, H + h, H + h + 0.6, z - 0.5, z + d + 0.5); }
+    for (const e of [-30, cen.fim + 30, cen.fim + 118]) { M.cil('#d98a1e', e, H + 6, 9, 1.1, 12); M.geo(new T.BoxGeometry(1.2, 1.2, 26), '#d98a1e', e + 6, H + 20, 14, 0.5, 0.75); M.cx('#d98a1e', e - 2, e + 2, H + 11, H + 14, 7, 12); }
+    for (let x = -300; x < 900; x += 60) if (x < -20 || x > cen.fim + 10) { M.cil('#8b9296', x, H + 12, 28, 0.3, 24, 6); Lz.cx('#fff0c0', x - 1.2, x + 1.2, H + 24, H + 24.5, 27.6, 28.4); }
+    const moita = new T.IcosahedronGeometry(1, 0); for (let i = 0; i < 420; i++) { const perto = i % 2, z = -aj.bacia - (perto ? 14 + rd() * 18 : 44 + rd() * 350), r = perto ? 1.2 + rd() * 2.2 : 1.5 + rd() * 3; M.geo(moita, rd() > .5 ? '#4f6d3c' : '#6b8450', -500 + rd() * 1500, 2.3 + r * 0.3, z, rd() * 3); }
+    B.add(M.fim(fosco())); const tel = R.fim(fosco()); tel.receiveShadow = false; B.add(tel); const lz = Lz.fim(new T.MeshBasicMaterial({ vertexColors: true })); lz.castShadow = lz.receiveShadow = false; B.add(lz);
+    // navios nos slips e nos cais retos
+    this.viz ??= navio({ casco: '#d96a1f', faixa: '#d96a1f', casa: '#efe6cf' }); this.viz2 ??= navio({ casco: '#2f7a5c', faixa: '#2f7a5c', casa: '#f1efe8' });
+    for (const i of OCUPADOS) { const s = cen.slips[i]; if (s === cen.alvo) continue; const o = (i % 4 ? this.viz : this.viz2).clone(); o.position.set(s.eixo, -5.2, L - 3 - MEIA_LOA); B.add(o); }
+    cen.cais.forEach((c, i) => { const o = (i === 1 ? this.viz2 : this.viz).clone(); o.position.set(c.e, -5.2, -10.4); o.rotation.y = -c.psi * PI / 2; B.add(o); });
+    this.lamp = [[-14, 260], [-44, 260], [16, 120]].map(([n, f]) => { const l = new T.PointLight('#ffe2a8', f * 3, 90, 1.6); l.position.set(cen.alvo.eixo, 18, -n); B.add(l); return l; });
     this.c.add(B); this.luz(this.modo || 'dia');
   }
   tamanho(w, h) { if (w === this.w && h === this.h && this.dd === this.dpr) return; this.w = w; this.h = h; this.dd = this.dpr; this.r.setPixelRatio(this.dpr); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }

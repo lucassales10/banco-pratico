@@ -32,7 +32,7 @@
     <div class="vento"><svg viewBox="-12 -12 24 24" id="seta"><path d="M0 9V-8M-5-3L0-9L5-3"/></svg><span id="hVento"></span></div>
     <p id="carga"></p>
   </div>
-  <p id="guia" role="status"></p>
+  <p id="guia" role="status"><b></b><span></span></p>
   <div class="modos">
     <button id="bModo"><span>Comando</span><b></b></button><button id="bFrente"><span>Olhar para</span><b></b></button><button id="bVista"><span>Vista</span><b></b></button><button id="bZero" class="zero"><span>Todos</span><b>Zerar</b></button>
   </div>
@@ -46,22 +46,24 @@
     <div id="licoes" role="radiogroup" aria-label="Manobras"></div>
     <details id="dCond"><summary>Condições</summary><div class="campos" id="cond"></div><p id="avisoCal" class="nota"></p></details>
     <details id="dSlip"><summary>Medidas do slip</summary>
-      <p class="nota">A largura de 25,2 m é a divulgada para os slips do B-Port. Rumo, comprimento, píer e bacia são suposições: corrija com o que você conhece do local.</p>
+      <p class="nota">Rumo, largura, píer e canal foram medidos em imagem de satélite. O comprimento é estimado pela proa dos barcos atracados, e a ordem dos números é suposição. Corrija com o que você conhece do local.</p>
       <div class="campos" id="medidas"></div><button id="padrao" class="sec">Voltar às medidas iniciais</button></details>
     <details><summary>Como comandar</summary>
       <ul>
-        <li><b>Joystick:</b> empurre para onde o navio deve ir. Soltou, zerou. O rumo automático segura a proa.</li>
-        <li><b>Manual:</b> no azimutal, arraste para o lado em que ele deve empurrar o navio. Mais longe do centro, mais rotação. A ordem fica onde você deixar.</li>
-        <li><b>Traço laranja:</b> o que o propulsor está fazendo agora. O azimutal leva 15 s para virar meia-volta e 10 s para ir a 100%.</li>
+        <li><b>Manete do azimutal:</b> arraste a borda para girar; a ponta colorida mostra para onde ele empurra o navio. Arraste a alavanca no trilho para dar de 0 a 100%. A ordem fica onde você deixar.</li>
+        <li><b>Bow thruster:</b> alavanca para BB ou BE, de 0 a 100%, com encaixe no zero.</li>
+        <li><b>Laranja:</b> o que o propulsor está fazendo agora. O azimutal leva 15 s para dar meia-volta e 10 s para ir de 0 a 100%. Os kW também são os reais do momento: com 50% de alavanca saem só 12,5% da potência e 25% da força.</li>
+        <li><b>Joystick:</b> opção em Comando. Empurre para onde o navio deve ir; soltou, zerou. O rumo automático segura a proa.</li>
         <li><b>Olhando para a popa</b>, os comandos viram junto: BB fica à sua direita.</li>
         <li><b>Planta:</b> os contornos tracejados são o navio daqui a 30 e 60 s. Os números são as folgas até a defensa, em metros.</li>
-        <li><b>Retrátil:</b> dobra a força na proa, mas aumenta o calado. Confira a profundidade antes de usar no slip.</li>
+        <li><b>Bow azimutal:</b> começa arriado. Dobra a força na proa, mas aumenta o calado. Confira a profundidade antes de usar no slip.</li>
       </ul></details>
     <details><summary>O que é real e o que é estimado</summary>
       <ul>
-        <li><b>Da ficha do navio:</b> dimensões, calado, porte bruto, potência dos propulsores e velocidade.</li>
-        <li><b>Do porto:</b> largura dos slips, LOA de 100 m, boca de 20 m, calado de 6,3 m nos slips 1 a 4, vento de 20 nós com rajada de 25 e corrente de 0,8 nó.</li>
-        <li><b>Estimado:</b> deslocamento, empuxo em toneladas, tempos de resposta, arrasto, desenho do porto e profundidade de 10 m.</li>
+        <li><b>Da ficha do navio:</b> dimensões, calado, porte bruto, velocidade e potências: dois azimutais de 2200 kW, bow thruster de 880 kW, bow azimutal retrátil de 800 kW e geradores de 6660 kW.</li>
+        <li><b>Do porto (agosto de 2026):</b> LOA de 100 m, boca de 20 m, calado de 6,3 m nos slips 1 a 4, vento de 20 nós com rajada de 25, corrente de 0,8 nó e onda de 1,6 m.</li>
+        <li><b>Do satélite:</b> nove slips, píeres, rumo 061°, largura do canal, cobertura e navios nos cais.</li>
+        <li><b>Estimado:</b> deslocamento, empuxo em toneladas, tempos de resposta, arrasto, comprimento do slip, altura da cobertura e profundidade de 10 m.</li>
         <li><b>Critérios de nota:</b> didáticos, não são norma. Toque leve até 0,10 m/s; colisão a partir de 0,25 m/s.</li>
         <li><b>Uso:</b> treino de raciocínio. Não substitui simulador certificado nem os parâmetros em vigor do porto.</li>
       </ul></details>

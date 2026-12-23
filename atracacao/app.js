@@ -5,16 +5,16 @@ import * as C from './cenario.js';
 import * as I from './instrutor.js';
 import { desenharPlanta } from './planta.js';
 const VERSAO = '1.0.0', $ = i => document.getElementById(i), PI = Math.PI, DT = 0.05, nf = I.nf;
-const NOMES = { bb: 'azimutal de BB', be: 'azimutal de BE', tunel: 'thruster de proa' };
+const NOMES = { bb: 'azimutal de BB', be: 'azimutal de BE', tunel: 'bow thruster' };
 const DIR = [['0', 'N'], ['45', 'NE'], ['90', 'E'], ['135', 'SE'], ['180', 'S'], ['225', 'SO'], ['270', 'O'], ['315', 'NO']];
 
 // ---- preferências (só neste aparelho)
-const PAD = { licao: 'comandos', slip: 3, calado: 5, ventoDe: 45, vento: 10, rajada: 14, corrente: 0.2, correntePara: 'L', modo: 'dia', aj: { ...C.AJUSTE_PADRAO }, notas: {}, comando: 'joy' };
+const PAD = { licao: 'comandos', slip: 3, calado: 5, ventoDe: 45, vento: 10, rajada: 14, corrente: 0.2, correntePara: 'L', modo: 'dia', aj: { ...C.AJUSTE_PADRAO }, notas: {}, comando: 'man' };
 let O = structuredClone(PAD);
 try { const g = JSON.parse(localStorage.getItem('at-opcoes') || '{}'); O = { ...O, ...g, aj: { ...PAD.aj, ...g.aj } }; } catch { /* sem armazenamento */ }
 const salva = () => { try { localStorage.setItem('at-opcoes', JSON.stringify(O)); } catch { /* idem */ } };
 
-let cen, P, s, cmd, m, amb, av, demo, licao, cena, prev = [], rodando = false, tVel = 1, acum = 0, frente = 'popa', vista = 'passadico', trocado = false, segGuia = 0;
+let cen, P, s, cmd, m, amb, av, demo, licao, cena, prev = [], rodando = false, tVel = 1, acum = 0, frente = 'popa', vista = 'passadico', trocado = false, tRet = 0;
 const joy = { x: 0, y: 0, n: 0 }, auto = { on: true, alvo: 0, mem: {} };
 
 // ---- comandos na tela. Tudo acompanha para onde se olha: o que é arrastado na tela é o que acontece na vista.
@@ -41,8 +41,30 @@ function disco(id, rotulo, peq) {
   };
   return e;
 }
+// Manete de azimutal: a coroa gira a cabeça (direção do empuxo); a alavanca, no trilho, dá de 0 a 100%. Um movimento não mexe no outro.
+function manete(rotulo, cor, peq) {
+  const e = document.createElement('div'); e.className = 'ctl'; const T0 = 34, TR = 84; // trilho: 0 em y=34, 100% em y=-50
+  let esc = ''; for (let g = 0; g < 360; g += 10) esc += `<path class="tq" d="M0-97V${g % 30 ? -92 : -88}" transform="rotate(${g})"/>`;
+  let reg = ''; for (let i = 0; i <= 10; i++) reg += `<path class="tq" d="M${i % 5 ? 12 : 9} ${T0 - i * TR / 10}H17M-${i % 5 ? 12 : 9} ${T0 - i * TR / 10}H-17"/>`;
+  e.innerHTML = `<svg class="manete${peq ? ' p' : ''}" viewBox="-100 -100 200 200" role="slider" tabindex="0" aria-label="${rotulo}" aria-valuemin="0" aria-valuemax="100"><circle class="base" r="99"/><g class="esc">${esc}</g><path class="rAng" d="M-8-99L0-84L8-99Z"/><g class="cab"><circle class="disc" r="82"/><path class="ponta" d="M-11-66L0-81L11-66Z" fill="${cor}"/><rect class="fenda" x="-6" y="-56" width="12" height="96" rx="6"/>${reg}<text x="-40" y="-40">100</text><text x="-32" y="40">0</text><path class="rPot"/><g class="punho"><rect x="-27" y="-12" width="54" height="24" rx="11"/><rect x="-27" y="-4" width="54" height="8" fill="${cor}"/></g></g></svg><span class="leit"></span>`;
+  const v = e.firstChild, q = c => e.querySelector(c), cab = q('.cab'), pun = q('.punho'), rA = q('.rAng'), rP = q('.rPot'), sc = q('.esc'), l = q('.leit'); let pid = null, modo, ini, pot = 0, ang = 0;
+  const giro = () => frente === 'popa' ? PI : 0, pos = ev => { const r = v.getBoundingClientRect(), k = 200 / r.width; return [(ev.clientX - r.left) * k - 100, (ev.clientY - r.top) * k - 100]; };
+  v.addEventListener('pointerdown', ev => {
+    const [x, y] = pos(ev), a = ang - giro(), hx = x * Math.cos(a) + y * Math.sin(a), hy = -x * Math.sin(a) + y * Math.cos(a);
+    modo = Math.abs(hx) < 32 && hy > -66 && hy < 56 ? 'alavanca' : 'coroa'; pid = ev.pointerId; v.setPointerCapture(pid); ini = { x, y, pot, ang, a: Math.atan2(x, -y), eixo: a, soma: 0 }; v.dataset.modo = modo; ev.preventDefault();
+  });
+  v.addEventListener('pointermove', ev => { if (ev.pointerId !== pid) return; const [x, y] = pos(ev);
+    if (modo === 'alavanca') { let p = F.lim(ini.pot + ((x - ini.x) * Math.sin(ini.eixo) - (y - ini.y) * Math.cos(ini.eixo)) / TR, 0, 1); if (p < 0.04) p = 0; e.def(p, ang); }
+    else { const a = Math.atan2(x, -y); ini.soma += F.norm(a - ini.a); ini.a = a; let n = F.norm(ini.ang + ini.soma); const c = Math.round(n / (PI / 2)) * PI / 2; if (Math.abs(n - c) < 0.05) n = F.norm(c); e.def(pot, n); } });
+  for (const t of ['pointerup', 'pointercancel']) v.addEventListener(t, ev => { if (ev.pointerId === pid) { pid = null; delete v.dataset.modo; } });
+  v.addEventListener('keydown', ev => { const t = { ArrowUp: [0.05, 0], ArrowDown: [-0.05, 0], ArrowLeft: [0, -PI / 36], ArrowRight: [0, PI / 36] }[ev.key]; if (t) { e.def(F.lim(pot + t[0], 0, 1), F.norm(ang + t[1])); ev.preventDefault(); ev.stopPropagation(); } });
+  e.mostra = (p, a, rp, ra, txt, falha) => { pot = p; ang = a; const g = giro() * 180 / PI, d = x => x * 180 / PI - g; sc.setAttribute('transform', `rotate(${g})`); cab.setAttribute('transform', `rotate(${d(a)})`); pun.setAttribute('transform', `translate(0,${T0 - p * TR})`); rA.setAttribute('transform', `rotate(${d(ra)})`); rP.setAttribute('d', rp > 0.02 ? `M0 ${T0}V${T0 - rp * TR}` : '');
+    l.textContent = txt; l.classList.toggle('falha', !!falha); v.setAttribute('aria-valuenow', Math.round(p * 100)); v.setAttribute('aria-valuetext', txt); };
+  return e;
+}
+// Alavanca transversal do bow thruster: 100-0-100%, com encaixe no zero. Com mola, serve de giro no joystick.
 function trilho(rotulo, mola) {
-  const e = document.createElement('div'); e.style.cssText = 'display:grid;justify-items:center;width:100%;gap:2px'; e.innerHTML = `<div class="trilho" role="slider" tabindex="0" aria-label="${rotulo}" aria-valuemin="-100" aria-valuemax="100"><em></em><em></em><i></i><u></u></div><span class="leit"></span>`;
+  const e = document.createElement('div'); e.style.cssText = 'display:grid;justify-items:center;width:100%;gap:2px'; e.innerHTML = `<div class="trilho${mola ? '' : ' alav'}" role="slider" tabindex="0" aria-label="${rotulo}" aria-valuemin="-100" aria-valuemax="100"><em></em><em></em><i></i><u></u></div><span class="leit"></span>`;
   const v = e.firstChild, [a, b] = v.querySelectorAll('em'), i = v.querySelector('i'), u = v.querySelector('u'), l = e.lastChild; let pid = null;
   const move = ev => { const r = v.getBoundingClientRect(); let x = F.lim((ev.clientX - r.left - r.width / 2) / (r.width / 2 - 22), -1, 1); if (Math.abs(x) < 0.08) x = 0; e.def(x); };
   v.addEventListener('pointerdown', ev => { pid = ev.pointerId; v.setPointerCapture(pid); move(ev); ev.preventDefault(); });
@@ -57,32 +79,33 @@ const ui = {};
 function montaComandos() {
   ui.joy = disco('joy', 'Joystick: avanço e lateral'); ui.joy.def = (k, a) => { joy.x = k * Math.cos(a); joy.y = k * Math.sin(a); }; ui.joy.solta = () => { joy.x = joy.y = 0; };
   ui.giro = trilho('Giro da proa', true); ui.giro.def = x => { if (joy.n && !x) { auto.alvo = F.norm(s.psi + s.r * 9); auto.mem = {}; } joy.n = x; };
-  for (const k of ['bb', 'be']) { const d = ui[k] = disco(k, NOMES[k]); d.def = (p, a) => { cmd[k].pot = p; if (p) cmd[k].ang = a; }; d.tecla = (x, y) => { if (y) cmd[k].pot = F.lim(cmd[k].pot + y * 0.05, 0, 1); else cmd[k].ang = F.norm(cmd[k].ang + x * PI / 12); }; }
-  ui.tun = trilho('Thruster de proa'); ui.tun.def = x => { cmd.tunel = x * vira(); }; ui.tun.tecla = k => { cmd.tunel = F.lim(cmd.tunel + k * vira() * 0.1, -1, 1); };
-  ui.ret = disco('ret', 'Azimutal retrátil de proa', true); ui.ret.def = (p, a) => { cmd.ret.pot = p; if (p) cmd.ret.ang = a; };
-  ui.bRet = botao('bt', '', () => { cmd.arriar = !cmd.arriar; if (!cmd.arriar) cmd.ret.pot = 0; layout(); });
+  for (const [k, c] of [['bb', '#c8322b'], ['be', '#1e8a4c']]) { const d = ui[k] = manete(NOMES[k], c); d.def = (p, a) => { if (!demo) Object.assign(cmd[k], { pot: p, ang: a }); }; }
+  ui.tun = trilho('Bow thruster'); ui.tun.def = x => { cmd.tunel = x * vira(); }; ui.tun.tecla = k => { cmd.tunel = F.lim(cmd.tunel + k * vira() * 0.1, -1, 1); };
+  ui.ret = manete('Bow azimutal', '#d9a514', true); ui.ret.def = (p, a) => { if (!demo) Object.assign(cmd.ret, { pot: p, ang: a }); };
+  ui.bRet = botao('bt', '', () => { cmd.arriar = !cmd.arriar; if (!cmd.arriar) cmd.ret.pot = 0; });
   ui.ra = document.createElement('div'); ui.ra.className = 'ra'; const passo = g => () => { auto.on = true; auto.alvo = F.norm(auto.alvo + g * PI / 180); };
   ui.bAuto = botao('', '', () => { auto.on = !auto.on; auto.alvo = s.psi; auto.mem = {}; }); ui.ra.append(botao('', '−1°', passo(-1)), ui.bAuto, botao('', '+1°', passo(1))); ui.ra.children[0].setAttribute('aria-label', 'Rumo menos 1 grau'); ui.ra.children[2].setAttribute('aria-label', 'Rumo mais 1 grau');
   ui.bSlip = botao('bt', '', () => { auto.on = true; auto.alvo = 0; auto.mem = {}; });
 }
 function layout() {
-  const A = $('ladoA'), B = $('ladoB'), man = O.comando === 'man' && !demo; A.classList.toggle('vira', man && frente === 'proa'); B.classList.toggle('vira', man && frente === 'proa');
-  if (man) { const [e, d] = frente === 'popa' ? ['be', 'bb'] : ['bb', 'be']; A.replaceChildren(ui[e], ui.tun, ui.bRet); B.replaceChildren(ui[d], ...(cmd.arriar ? [ui.ret] : [])); }
-  else { A.replaceChildren(ui.joy); B.replaceChildren(ui.giro, ui.ra, ui.bSlip, ui.bRet); if (demo) B.replaceChildren(ui.giro, ui.bAssume); }
-  $('bModo').lastChild.textContent = demo ? 'Demo' : man ? 'Manual' : 'Joystick'; $('bFrente').lastChild.textContent = frente === 'popa' ? 'Popa' : 'Proa'; $('bVista').lastChild.textContent = { passadico: 'Passadiço', asabb: 'Asa BB', asabe: 'Asa BE', drone: 'Drone' }[vista];
+  const A = $('ladoA'), B = $('ladoB'), man = O.comando === 'man' || !!demo; for (const x of [A, B]) x.classList.toggle('vira', man && frente === 'proa');
+  if (man) { const [e, d] = frente === 'popa' ? ['be', 'bb'] : ['bb', 'be']; A.replaceChildren(ui[e], ui.tun, demo ? ui.bAssume : ui.bRet); B.replaceChildren(ui[d], ui.ret); }
+  else { A.replaceChildren(ui.joy); B.replaceChildren(ui.giro, ui.ra, ui.bSlip, ui.bRet); }
+  $('bModo').lastChild.textContent = demo ? 'Demo' : man ? 'Manetes' : 'Joystick'; $('bFrente').lastChild.textContent = frente === 'popa' ? 'Popa' : 'Proa'; $('bVista').lastChild.textContent = { passadico: 'Passadiço', asabb: 'Asa BB', asabe: 'Asa BE', drone: 'Drone' }[vista];
   document.body.toggleAttribute('data-demo', !!demo);
 }
-ui.bAssume = botao('bt', 'Assumir o comando', () => { demo = null; auto.on = true; auto.alvo = s.psi; auto.mem = {}; O.comando = 'joy'; if (tVel > 2) velocidade(1); av.ajuda = true; layout(); });
+ui.bAssume = botao('bt', 'Assumir o comando', () => { demo = null; auto.on = true; auto.alvo = s.psi; auto.mem = {}; if (tVel > 2) velocidade(1); av.ajuda = true; layout(); });
 const graus = r => { let g = Math.round((r * 180 / PI + O.aj.rumo) % 360); g = (g + 360) % 360; return String(g).padStart(3, '0') + '°'; };
-const relativo = a => { const g = Math.round(a * 180 / PI), x = Math.abs(g); return x < 3 ? 'vante' : x > 177 ? 'ré' : `${x}° ${g > 0 ? 'BE' : 'BB'}`; };
 function mostraComandos() {
-  const j = demo ? demo.jog : joy, fal = k => s.falha === k && Math.abs(s[k].rot) < 0.02;
+  const j = joy, fal = k => s.falha === k && Math.abs(s[k].rot) < 0.02;
   ui.joy.mostra(Math.min(1, Math.hypot(j.x, j.y)), Math.atan2(j.y, j.x), 0, 0, 'Avanço e lateral'); ui.giro.mostra(F.lim(j.n, -1, 1), 0, 'Giro da proa', 'BB', 'BE');
   ui.bAuto.textContent = auto.on ? `Rumo ${graus(auto.alvo)}` : 'Rumo auto'; ui.bAuto.setAttribute('aria-pressed', auto.on); ui.bSlip.textContent = `Rumo do slip: ${graus(0)}`; ui.bRet.setAttribute('aria-pressed', cmd.arriar);
-  ui.bRet.textContent = 'Retrátil: ' + (s.ret.arriado >= 1 ? 'arriado' : s.ret.arriado <= 0 && !cmd.arriar ? 'recolhido' : cmd.arriar ? 'arriando' : 'recolhendo');
-  for (const k of ['bb', 'be']) ui[k].mostra(cmd[k].pot, cmd[k].ang, s[k].rot, s[k].ang, `${k.toUpperCase()} ${Math.round(s[k].rot * 100)}% ${relativo(s[k].ang)}`, fal(k) && cmd[k].pot > .1);
-  ui.ret.mostra(cmd.ret.pot, cmd.ret.ang, s.ret.rot, s.ret.ang, `Retrátil ${Math.round(s.ret.rot * 100)}%`);
-  const v = vira(); ui.tun.mostra(cmd.tunel * v, s.tunel.rot * v, `Proa ${Math.round(Math.abs(s.tunel.rot) * 100)}%${Math.abs(s.tunel.rot) > .02 ? (s.tunel.rot > 0 ? ' BE' : ' BB') : ''}`, v < 0 ? 'BE' : 'BB', v < 0 ? 'BB' : 'BE', fal('tunel') && Math.abs(cmd.tunel) > .1);
+  ui.bRet.textContent = 'Bow azimutal: ' + (s.ret.arriado >= 1 ? 'arriado' : s.ret.arriado <= 0 && !cmd.arriar ? 'recolhido' : cmd.arriar ? 'arriando' : 'recolhendo');
+  const pc = x => Math.round(Math.abs(x) * 100) + '%', kw = (P, r) => Math.round(P * Math.abs(r) ** 3) + ' kW'; // rotação ao cubo: 50% de alavanca = 12,5% da potência
+  const az = a => String((Math.round(a * 180 / PI) + 360) % 360).padStart(3, '0') + '°';
+  for (const k of ['bb', 'be']) ui[k].mostra(cmd[k].pot, cmd[k].ang, s[k].rot, s[k].ang, `${k.toUpperCase()} ${pc(cmd[k].pot)} ${az(cmd[k].ang)} ${kw(FICHA.azimutal, s[k].rot)}`, fal(k) && cmd[k].pot > .1);
+  ui.ret.mostra(cmd.ret.pot, cmd.ret.ang, s.ret.rot, s.ret.ang, s.ret.arriado >= 1 ? `Bow ${pc(cmd.ret.pot)} ${az(cmd.ret.ang)} ${kw(FICHA.retratil, s.ret.rot)}` : cmd.arriar ? 'Arriando' : 'Bow azim. recolhido'); ui.ret.classList.toggle('fora', s.ret.arriado < 1);
+  const v = vira(); ui.tun.mostra(cmd.tunel * v, s.tunel.rot * v, `Bow thruster ${pc(cmd.tunel)}${cmd.tunel ? (cmd.tunel > 0 ? ' BE' : ' BB') : ''} ${kw(FICHA.tunel, s.tunel.rot)}`, v < 0 ? 'BE' : 'BB', v < 0 ? 'BB' : 'BE', fal('tunel') && Math.abs(cmd.tunel) > .1);
 }
 
 // ---- instrumentos
@@ -96,17 +119,17 @@ function hud() {
   $('carga').textContent = `${I.tempo(s.t)}, carga ${Math.round(F.potencia(s) / FICHA.geradores * 100)}%`;
 }
 function guia() {
-  const g = I.orientar(m, s, av.seg); let t = g.texto, al = g.alerta;
+  const g = I.orientar(m, s, av.seg); let t = g.texto, al = g.alerta, c = O.comando === 'man' || demo ? g.como : '';
   if (s.falha && s.t - s.tFalha < 12) { t = 'Alarme: um propulsor falhou. Veja qual não responde e segure o navio.'; al = true; }
-  else if (s.ret.arriado > 0.1 && m.boca < 15) { t = 'Retrátil arriado perto do slip. Confirme a profundidade ou recolha.'; al = true; }
-  const e = $('guia'); if (e.textContent !== t) e.textContent = t; e.classList.toggle('alerta', !!al);
+  else if (cmd.arriar && !demo && m.boca < 15 && s.t - (tRet ||= s.t) < 15) { t = 'Bow azimutal arriado perto do slip. Confirme a profundidade ou recolha.'; al = true; }
+  if (t !== g.texto) c = ''; const e = $('guia'), [p, q] = e.children; if (p.textContent !== t) p.textContent = t; if (q.textContent !== c) q.textContent = c; e.classList.toggle('alerta', !!al);
 }
 
 // ---- ciclo
 function preparar() {
   licao = C.LICOES.find(l => l.id === O.licao) || C.LICOES[0]; cen = C.montar(O.aj, O.slip); P = F.parametros(O.calado, 10);
   amb = { vento: O.vento, rajada: Math.max(O.vento, O.rajada), corrente: O.corrente, ...licao.amb, ventoDe: +O.ventoDe, correntePara: O.correntePara, fase: Math.random() * 6 };
-  s = F.novoEstado(C.inicio(cen, licao)); cmd = F.comandoZero(); av = new I.Avaliador(); m = I.medir(s, cen); prev = []; demo = null; acum = 0; joy.x = joy.y = joy.n = 0; Object.assign(auto, { on: true, alvo: s.psi, mem: {} }); cena?.porto(cen, amb.vento); cena?.luz(O.modo); document.body.dataset.modo = O.modo;
+  s = F.novoEstado({ ...C.inicio(cen, licao), ret: { ang: PI / 2, rot: 0, arriado: 1 } }); cmd = { ...F.comandoZero(), arriar: true }; tRet = 0; av = new I.Avaliador(); m = I.medir(s, cen); prev = []; demo = null; acum = 0; joy.x = joy.y = joy.n = 0; Object.assign(auto, { on: true, alvo: s.psi, mem: {} }); cena?.porto(cen, amb.vento); cena?.luz(O.modo); document.body.dataset.modo = O.modo;
 }
 function iniciar(comDemo) {
   preparar(); if (comDemo) demo = new I.Demo(cen, P); velocidade(comDemo ? 4 : 1); document.body.dataset.tela = 'sim'; $('tit').textContent = licao.nome; frente = 'popa'; vista = 'passadico'; if (cena) cena.olhar = { y: 0, p: 0 }; pausa(false); rodando = true; layout(); mostraComandos(); navigator.wakeLock?.request('screen').catch(() => {});
@@ -139,7 +162,7 @@ function terminar() {
   $('fTit').textContent = r.fim === 'avaria' ? 'Colisão: manobra encerrada' : foiDemo ? 'Demonstração concluída' : `Atracado: nota ${r.nota}`;
   $('fSub').textContent = `${licao.nome}, slip ${O.slip}, ${I.tempo(r.tempo)} de manobra${s.falha ? `. Falhou o ${NOMES[s.falha]}` : ''}`;
   $('fIt').replaceChildren(...r.itens.map(i => { const l = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span'); a.textContent = i.txt; b.className = 'p'; b.textContent = i.p ? '−' + i.p : ''; l.append(a, b); return l; }));
-  $('fDica').textContent = dica(r); $('fRep').textContent = foiDemo ? 'Manobrar' : 'Repetir'; $('fim').showModal(); desenharPlanta($('fPl'), { s, cen, m, modo: O.modo, rastro: av.rastro, fixa: true });
+  $('fDica').textContent = dica(r); $('fRep').textContent = foiDemo ? 'Manobrar' : 'Repetir'; $('fim').showModal(); $('fim').scrollTop = 0; desenharPlanta($('fPl'), { s, cen, m, modo: O.modo, rastro: av.rastro, fixa: true });
 }
 function dica(r) {
   const T = av.toques.filter(t => t.vel >= 0.1);
@@ -147,7 +170,7 @@ function dica(r) {
   if (T.some(t => t.x < -MEIA_LOA + 1 && Math.abs(t.y) < 8)) return 'A popa chegou com seguimento. Os azimutais levam de 10 a 15 s para virar e dar força: comece a parar uns 15 m antes.';
   if (T.length) return 'Entre só com a popa no eixo e a deriva zerada. São 3,1 m de folga de cada lado: um grau de proa aberta já consome 0,8 m.';
   if (av.maxDentro > 0.95 || av.velBoca > 1) return 'Boa posição, mas rápido. Metade da velocidade é um quarto da energia na defensa.';
-  return 'Manobra limpa. Repita no modo manual ou aumente o vento.';
+  return 'Manobra limpa. Aumente o vento ou tente com vento de sudeste, que pega o navio de través no slip.';
 }
 
 // ---- menu
@@ -155,14 +178,14 @@ function desenhaMenu() {
   $('licoes').replaceChildren(...C.LICOES.map(l => { const b = document.createElement('button'); b.className = 'lic'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', l.id === O.licao); b.innerHTML = '<i></i><b></b><span></span><em></em>'; b.children[1].textContent = l.nome; b.children[2].textContent = l.resumo; b.children[3].textContent = O.notas[l.id] ?? ''; if (O.notas[l.id] != null) b.children[3].setAttribute('aria-label', 'melhor nota ' + O.notas[l.id]); b.addEventListener('click', () => { O.licao = l.id; salva(); if (l.livre) $('dCond').open = true; desenhaMenu(); }); return b; }));
   const livre = O.licao === 'livre';
   campos($('cond'), [
-    ['slip', 'Slip', Array.from({ length: 10 }, (_, i) => [i + 1, i === 9 ? '10 (carga pesada)' : i + 1])], ['calado', 'Calado', [4.5, 6.3, 0.1, v => nf(v) + ' m']], ['ventoDe', 'Vento de', DIR], ['modo', 'Luz', [['dia', 'Dia'], ['noite', 'Noite']]],
-    ...(livre ? [['vento', 'Vento', [0, 30, 1, v => v + ' nós']], ['rajada', 'Rajada', [0, 40, 1, v => v + ' nós']], ['corrente', 'Corrente na bacia', [0, 1.5, 0.1, v => nf(v) + ' nó']]] : []), ['correntePara', 'Corrente puxa para', [['L', 'BE do slip'], ['O', 'BB do slip']]],
+    ['slip', 'Slip', Array.from({ length: 9 }, (_, i) => [i + 1, i + 1])], ['calado', 'Calado', [4.5, 6.3, 0.1, v => nf(v) + ' m']], ['ventoDe', 'Vento de', DIR], ['modo', 'Luz', [['dia', 'Dia'], ['noite', 'Noite']]],
+    ...(livre ? [['vento', 'Vento', [0, 30, 1, v => v + ' nós']], ['rajada', 'Rajada', [0, 40, 1, v => v + ' nós']], ['corrente', 'Corrente na bacia', [0, 1.5, 0.1, v => nf(v) + ' nó']]] : []), ['correntePara', 'Corrente puxa para', [['L', 'Sul'], ['O', 'Norte']]],
   ], O);
-  campos($('medidas'), [['rumo', 'Rumo da proa atracado', [0, 355, 5, v => String(v).padStart(3, '0') + '°']], ['largura', 'Largura livre', [21, 40, 0.1, v => nf(v) + ' m']], ['comprimento', 'Comprimento', [90, 130, 1, v => v + ' m']], ['pier', 'Largura do píer', [8, 50, 1, v => v + ' m']], ['bacia', 'Largura da bacia', [160, 400, 10, v => v + ' m']]], O.aj);
+  campos($('medidas'), [['rumo', 'Rumo da proa atracado', [0, 359, 1, v => String(v).padStart(3, '0') + '°']], ['largura', 'Largura livre', [21, 40, 0.1, v => nf(v) + ' m']], ['sentido', 'Slip 1 fica', [['N', 'No lado norte'], ['S', 'No lado sul']]], ['comprimento', 'Comprimento', [55, 110, 1, v => v + ' m']], ['pier', 'Largura do píer', [8, 30, 0.5, v => nf(v) + ' m']], ['bacia', 'Largura do canal', [160, 400, 10, v => v + ' m']]], O.aj);
   aviso();
 }
 function aviso() {
-  const l = C.LIMITES, t = []; if (O.slip < 10 && O.calado > l.calado(O.slip)) t.push('Calado acima do máximo do slip.'); else if (O.slip <= 4 && O.calado >= 6.2) t.push('Calado no máximo dos slips 1 a 4 (6,3 m): sem margem para trim ou banda.');
+  const l = C.LIMITES, t = []; if (O.calado > l.calado(O.slip)) t.push('Calado acima do máximo do slip.'); else if (O.slip <= 4 && O.calado >= 6.2) t.push('Calado no máximo dos slips 1 a 4 (6,3 m): sem margem para trim ou banda.');
   if (O.licao === 'livre') { if (O.vento > l.vento || O.rajada > l.rajada) t.push('Vento acima do limite publicado (20 nós, rajada de 25).'); if (O.corrente > l.corrente) t.push('Corrente acima do limite publicado (0,8 nó).'); }
   $('avisoCal').textContent = t.join(' '); $('avisoCal').className = 'nota' + (t.length ? ' ruim' : '');
 }
@@ -170,7 +193,7 @@ function campos(alvo, L, obj) {
   alvo.replaceChildren(...L.map(([k, nome, op]) => {
     const l = document.createElement('label'); l.className = 'campo'; const a = document.createElement('span'); a.textContent = nome; l.append(a); let e;
     if (typeof op[3] === 'function') { const o = document.createElement('output'); e = document.createElement('input'); e.type = 'range'; [e.min, e.max, e.step] = op; e.value = obj[k]; o.textContent = op[3](+e.value); e.addEventListener('input', () => { obj[k] = +e.value; o.textContent = op[3](+e.value); salva(); aviso(); }); l.append(o, e); }
-    else { l.classList.add('s'); e = document.createElement('select'); for (const [v, t] of op) e.add(new Option(t, v)); e.value = obj[k]; e.addEventListener('change', () => { obj[k] = typeof PAD[k] === 'number' ? +e.value : e.value; salva(); aviso(); }); l.append(e); }
+    else { l.classList.add('s'); e = document.createElement('select'); for (const [v, t] of op) e.add(new Option(t, v)); e.value = obj[k]; e.addEventListener('change', () => { obj[k] = typeof (PAD[k] ?? PAD.aj[k]) === 'number' ? +e.value : e.value; salva(); aviso(); }); l.append(e); }
     e.addEventListener('change', () => preparar()); e.id = 'c-' + k; return l;
   }));
 }

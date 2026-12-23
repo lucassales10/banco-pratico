@@ -10,7 +10,7 @@ Simulador de atracação do **Posidonia Panther** nos slips do B-Port, no Termin
 
 - **Manobras**: seis, da entrada alinhada sem vento ao limite do porto, falha de propulsor e manobra livre.
 - **Ver demonstração**: o simulador atraca sozinho com orientação passo a passo. Dá para assumir o comando no meio.
-- **Comando**: joystick com rumo automático, ou manual (dois azimutais, thruster de proa e retrátil).
+- **Comando**: manetes separadas, como no navio: azimutal BB, azimutal BE, bow thruster e bow azimutal retrátil. Cada azimutal tem coroa (direção) e alavanca (0 a 100%). O joystick com rumo automático é opcional.
 - **Vista**: passadiço, asas, drone e planta com folgas e posição prevista em 30 e 60 s. Arraste a vista para olhar em volta.
 - **Medidas do slip**: rumo, largura, comprimento, píer e bacia são ajustáveis.
 
@@ -19,11 +19,12 @@ Simulador de atracação do **Posidonia Panther** nos slips do B-Port, no Termin
 | Dado | Origem |
 |---|---|
 | Dimensões, calado, porte bruto, potências, velocidade | Ficha do navio |
-| Slips com 25,2 m de largura e um com 38,4 m | Anúncio do B-Port (2014), pode diferir do construído |
-| LOA 100 m, boca 20 m, calado 6,3 m (slips 1 a 4), 7,2 m (5) e 7,6 m (6 a 9) | Parâmetros Operacionais do Porto do Açu, versão de 2023 |
-| Vento de 20 nós, rajada de 25 nós, corrente de 0,8 nó | Mesmo documento, limites de PSV/PLSV; confirmar se valem para os slips |
+| LOA 100 m, boca 20 m, calado 6,3 m (slips 1 a 4), 7,2 m (5) e 7,6 m (6 a 9); vento 20 nós, rajada 25 nós, corrente 0,8 nó, onda 1,6 m | Parâmetros Operacionais do Porto do Açu, agosto de 2026, item 6.8 (B-Port) |
+| Nove slips a cada 37,7 m, píeres de 12,5 m, proa atracada no rumo 061°, canal de cerca de 265 m, cobertura recuada 8 m, navios nos cais retos | Medido em imagem de satélite (Esri World Imagery), cerca de ±1 m |
+| Largura livre de 25,2 m | Anúncio do B-Port (2014), confere com a imagem |
+| Comprimento do slip (65 m) | Estimado pela proa dos barcos atracados, supondo cerca de 88 m de LOA |
+| Ordem da numeração, altura da cobertura, profundidade (10 m) | Suposição |
 | Empuxos, tempos de resposta, deslocamento, arrasto | Estimativa, em `navio.js` e `fisica.js` |
-| Rumo e comprimento do slip, píer, bacia, cobertura, profundidade | Suposição, em `cenario.js` |
 | Critérios de nota | Didáticos, em `instrutor.js` |
 
 ## Desenvolver

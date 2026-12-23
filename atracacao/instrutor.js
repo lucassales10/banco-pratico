@@ -10,7 +10,7 @@ export const CRITERIO = { velBoca: 1.0, velDentro: 0.6, leve: 0.10, forte: 0.25,
 export function medir(s, cen) {
   const popa = paraMundo(s, -MEIA_LOA, 0), proa = paraMundo(s, MEIA_LOA - 12, 0), x = cen.alvo;
   const canto = (px, py) => { const p = paraMundo(s, px, py); return { ...p, dentro: p.n < 0 && p.n > -cen.L }; };
-  const q = { popaBB: canto(-MEIA_LOA + 2, -9.5), popaBE: canto(-MEIA_LOA + 2, 9.5), proaBB: canto(20, -9.5), proaBE: canto(20, 9.5) };
+  const q = { popaBB: canto(-MEIA_LOA + 2, -9.5), popaBE: canto(-MEIA_LOA + 2, 9.5), proaBB: canto(10, -9.5), proaBE: canto(10, 9.5) };
   return {
     popa, proa, cantos: q, foraEixoPopa: popa.e - x.eixo, foraEixoProa: proa.e - x.eixo, erroRumo: gr(norm(s.psi)),
     boca: popa.n, cabeceira: popa.n + cen.L, vel: s.u / NO, giro: gr(s.r) * 60,
@@ -21,17 +21,19 @@ export function medir(s, cen) {
 }
 const bordo = x => x > 0 ? 'BE' : 'BB';
 export function orientar(m, s, segurando = 0) {
-  const R = (fase, texto, alerta) => ({ fase, texto, alerta });
+  // como: o que fazer com cada propulsor
+  const R = (fase, texto, alerta, como = '') => ({ fase, texto, alerta, como });
+  const lateral = b => `Azimutais e bow thruster para ${b}, juntos.`, girar = b => `Bow thruster para ${b}, azimutais para ${b === 'BE' ? 'BB' : 'BE'}.`;
   if (m.dentro) {
     const falta = m.cabeceira - PARADA;
-    if (s.contato) return R('entrar', `Encostado na defensa por ${bordo(s.contato.y)}. Alivie para ${bordo(-s.contato.y)}, devagar.`, true);
-    if (abs(m.vel) > CRITERIO.velDentro + (falta > 40 ? 0.3 : 0)) return R('entrar', `Rápido demais: ${nf(m.vel)} nó. Dê vante para cair a ${falta < 15 ? '0,3' : '0,5'} nó.`, true);
-    if (abs(falta) <= CRITERIO.parada) return R('parar', abs(m.vel) < 0.1 && hypot(m.latProa, m.latPopa) < 0.12 ? `Mantenha a posição: ${max(0, Math.ceil(CRITERIO.segurar - segurando))} s para passar os cabos.` : 'Na posição. Tire todo o seguimento.');
-    if (falta < -CRITERIO.parada) return R('parar', 'Passou do ponto. Um toque de vante.', true);
-    if (abs(m.erroRumo) > 2) return R('entrar', `Proa ${nf(m.erroRumo)}° para ${bordo(m.erroRumo)}. Corrija só com a proa, para ${bordo(-m.erroRumo)}.`);
-    if (abs(m.foraEixoPopa) > 1.2) return R('entrar', `Popa ${nf(m.foraEixoPopa)} m a ${bordo(m.foraEixoPopa)} do eixo. Leve para ${bordo(-m.foraEixoPopa)}.`);
-    if (falta < 15) return R('parar', `Faltam ${nf(falta, 0)} m. Venha quebrando o seguimento até parar.`);
-    return R('entrar', `Entrando. Faltam ${nf(falta, 0)} m; mantenha cerca de 0,5 nó.`);
+    if (s.contato) return R('entrar', `Encostado na defensa por ${bordo(s.contato.y)}. Alivie para ${bordo(-s.contato.y)}, devagar.`, true, lateral(bordo(-s.contato.y)));
+    if (abs(m.vel) > CRITERIO.velDentro + (falta > 25 ? 0.3 : 0)) return R('entrar', `Rápido demais: ${nf(m.vel)} nó. Reduza para ${falta < 15 ? '0,3' : '0,5'} nó.`, true, 'Os dois azimutais para vante.');
+    if (abs(falta) <= CRITERIO.parada) return R('parar', abs(m.vel) < 0.1 && hypot(m.latProa, m.latPopa) < 0.12 ? `Mantenha a posição: ${max(0, Math.ceil(CRITERIO.segurar - segurando))} s para passar os cabos.` : 'Na posição. Tire todo o seguimento.', false, 'Toques curtos, contra o movimento.');
+    if (falta < -CRITERIO.parada) return R('parar', 'Passou do ponto. Um toque de vante.', true, 'Os dois azimutais para vante, 20 a 30%.');
+    if (abs(m.erroRumo) > 2) return R('entrar', `Proa ${nf(m.erroRumo)}° para ${bordo(m.erroRumo)}. Corrija para ${bordo(-m.erroRumo)}.`, false, `Bow thruster para ${bordo(-m.erroRumo)}; a popa fica no eixo.`);
+    if (abs(m.foraEixoPopa) > 1.2) return R('entrar', `Popa ${nf(m.foraEixoPopa)} m a ${bordo(m.foraEixoPopa)} do eixo. Leve para ${bordo(-m.foraEixoPopa)}.`, false, lateral(bordo(-m.foraEixoPopa)));
+    if (falta < 15) return R('parar', `Faltam ${nf(falta, 0)} m. Venha quebrando o seguimento até parar.`, false, 'Azimutais para vante, dosando.');
+    return R('entrar', `Entrando. Faltam ${nf(falta, 0)} m; mantenha cerca de 0,5 nó.`, false, 'Azimutais para ré, bem fracos; proa no bow thruster.');
   }
   if (abs(m.erroRumo) > 4) {
     const de = -(m.foraEixoPopa + MEIA_LOA * sin(s.psi)), longe = abs(de); // do meio do navio ao eixo do slip
@@ -40,13 +42,13 @@ export function orientar(m, s, segurando = 0) {
       return R('aproximar', `Leve o meio do navio até a frente do slip: faltam ${nf(longe, 0)} m para ${abs(ax) > abs(de) * 0.7 ? (ax > 0 ? 'vante' : 'ré') : bordo(de * cos(s.psi))}.`);
     }
     if (m.boca < 6 && abs(m.erroRumo) < 60) return R('girar', 'Popa perto demais do cais para girar. Ganhe água para vante.', true);
-    return R('girar', `Gire para ${bordo(-m.erroRumo)}: faltam ${nf(m.erroRumo, 0)}°. ${abs(m.erroRumo) < 20 ? 'Já comece a quebrar o giro.' : 'Pare o avanço enquanto gira.'}`);
+    return R('girar', `Gire para ${bordo(-m.erroRumo)}: faltam ${nf(m.erroRumo, 0)}°. ${abs(m.erroRumo) < 20 ? 'Já comece a quebrar o giro.' : 'Pare o avanço enquanto gira.'}`, false, abs(m.erroRumo) < 20 ? girar(bordo(m.erroRumo)) : girar(bordo(-m.erroRumo)));
   }
   if (m.boca < 0) return R('alinhar', 'Popa fora da boca do slip. Dê vante e alinhe de novo.', true);
-  if (abs(m.foraEixoPopa) > CRITERIO.eixo) return R('alinhar', `Popa ${nf(m.foraEixoPopa)} m a ${bordo(m.foraEixoPopa)} do eixo. Leve o navio para ${bordo(-m.foraEixoPopa)}${m.boca < 25 ? ' antes de dar ré' : ''}.`);
-  if (abs(m.erroRumo) > CRITERIO.rumo) return R('alinhar', `Ajuste a proa ${nf(m.erroRumo)}° para ${bordo(-m.erroRumo)}.`);
-  if (m.vel < -CRITERIO.velBoca) return R('entrar', `Ré de ${nf(m.vel)} nós. Chegue à boca do slip com no máximo 1 nó.`, m.boca < 25);
-  return R('entrar', `Alinhado. Dê ré devagar: ${nf(m.boca, 0)} m até a boca do slip.`);
+  if (abs(m.foraEixoPopa) > CRITERIO.eixo) return R('alinhar', `Popa ${nf(m.foraEixoPopa)} m a ${bordo(m.foraEixoPopa)} do eixo. Leve o navio para ${bordo(-m.foraEixoPopa)}${m.boca < 25 ? ' antes de dar ré' : ''}.`, false, lateral(bordo(-m.foraEixoPopa)));
+  if (abs(m.erroRumo) > CRITERIO.rumo) return R('alinhar', `Ajuste a proa ${nf(m.erroRumo)}° para ${bordo(-m.erroRumo)}.`, false, `Bow thruster para ${bordo(-m.erroRumo)}.`);
+  if (m.vel < -CRITERIO.velBoca) return R('entrar', `Ré de ${nf(m.vel)} nós. Chegue à boca do slip com no máximo 1 nó.`, m.boca < 25, 'Azimutais para vante para quebrar.');
+  return R('entrar', `Alinhado. Dê ré devagar: ${nf(m.boca, 0)} m até a boca do slip.`, false, 'Os dois azimutais para ré, 30 a 40%.');
 }
 
 export class Avaliador {
@@ -101,6 +103,7 @@ export class Demo {
     const Fn = en * 6e5 + this.i[0], Fe = ee * 7e5 + this.i[1];
     const Fx = lim(Fn * c + Fe * d, -MAXJ.x, MAXJ.x), Fy = lim(-Fn * d + Fe * c, -MAXJ.y, MAXJ.y);
     const N = rumoAuto(s, this.P, giro, this.mem, dt);
+    if (m.boca < 14) cmd.arriar = false; // bow azimutal recolhido antes do slip
     alocar(s, cmd, Fx, Fy, N); this.jog = { x: Fx / MAXJ.x, y: Fy / MAXJ.y, n: N / MAXJ.n }; this.giro = giro;
   }
 }
