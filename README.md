@@ -32,3 +32,5 @@ Altere os arquivos e aumente a versão em `sw.js` (`const V = 'bp-x.y.z'`). O ap
 **Minha Rotina**, em [`rotina/`](rotina/README.md): hábitos, tarefas e contas, com ícone e dados próprios.
 
 **Notícias**, em [`noticias/`](noticias/README.md): manchetes por assunto, atualizadas de hora em hora.
+
+**Maré de Luz**, em [`arraia/`](arraia/README.md): jogo 3D para iPhone, em que uma arraia de luz atravessa a noite surfando ondas.

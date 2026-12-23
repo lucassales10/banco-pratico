@@ -1,0 +1,99 @@
+@font-face{font-family:Shrikhand;src:url(fontes/shrikhand-latin-400-normal.woff2) format('woff2');font-display:block}
+@font-face{font-family:Figtree;src:url(fontes/figtree-latin-wght-normal.woff2) format('woff2');font-weight:300 900;font-display:block}
+:root{color-scheme:dark;--roxo:#1b1140;--roxo2:#2c1d5e;--pele:#ffd9bd;--sol:#ff9d5c;--luz:#4fe6ff;--branco:#fff8f0;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--topo:calc(max(var(--t),6px) + 4px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;margin:0}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--roxo);position:fixed;inset:0;width:100%}
+body{color:var(--branco);font:500 16px/1.4 Figtree,system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+#tela,#toque{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--luz);outline-offset:3px}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+[hidden]{display:none!important}
+
+/* placar em volta da Dynamic Island */
+#painel{position:absolute;left:0;right:0;top:0;text-align:center;pointer-events:none;transition:opacity .4s}
+#ilha{position:absolute;left:50%;top:var(--topo);width:140px;height:51px;margin-left:-70px;display:grid;place-items:center}
+#ilha::before{content:"";position:absolute;inset:7px;border-radius:19px;background:#000}
+#ilha svg{position:absolute;inset:0;width:100%;height:100%}
+.trilho{stroke:#fff3;stroke-width:4}
+.vida{stroke:var(--luz);stroke-width:4.500;stroke-dasharray:var(--v,100) 200;transition:stroke .3s}
+.perigo .vida{stroke:#ff5a4d}.perigo #ilha svg{animation:pulsa .5s infinite alternate}
+.febre .vida{stroke:#fff}
+#metros{position:relative;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+#placar{position:absolute;top:calc(var(--topo) + 58px);left:0;right:0;font:400 46px/1 Shrikhand,Georgia,serif;text-shadow:0 2px 14px #0007}
+#mult{position:absolute;margin:4px 0 0 10px;font-size:25px;font-style:normal;color:var(--sol);text-shadow:0 1px 8px #000a}
+#mult.pula{animation:pula .35s}
+#onde{position:absolute;top:calc(var(--topo) + 108px);left:0;right:0;font-size:15px;font-weight:600;text-shadow:0 1px 8px #000a;display:none}
+/* instalado no iPhone com a ilha: o anel abraça a ilha de verdade */
+.ilha-real #ilha{top:7px}.ilha-real #ilha::before,.ilha-real #metros{display:none}
+.ilha-real #placar{top:66px}.ilha-real #onde{display:block;top:116px}
+#pausar{position:absolute;right:max(14px,env(safe-area-inset-right,0px));top:calc(var(--topo) + 3px);width:46px;height:46px;border-radius:50%;background:#1b114066;display:grid;place-items:center}
+.ilha-real #pausar{top:64px}
+#pausar svg{width:22px;stroke-width:3}
+.menu #painel,.menu #pausar,.parado #pausar,.menu #dica{opacity:0;pointer-events:none}
+
+#grito{position:absolute;left:0;right:0;top:31%;text-align:center;pointer-events:none}
+#grito div{position:absolute;left:0;right:0;font:400 38px/1 Shrikhand,Georgia,serif;text-shadow:0 2px 18px #0008;animation:grito 1.050s cubic-bezier(.2,1.4,.4,1) forwards}
+#grito small{display:block;font:700 18px/1.500 Figtree,sans-serif;color:var(--pele)}
+#grito .ruim{color:#ff8a78}#grito .forte{font-size:56px;color:#fff}
+#etapa{position:absolute;left:0;right:0;top:20%;text-align:center;font:400 44px/1.050 Shrikhand,Georgia,serif;text-shadow:0 2px 20px #0009;pointer-events:none;opacity:0}
+#etapa.vai{animation:etapa 3.200s ease forwards}
+#etapa small{display:block;font:600 17px/1.400 Figtree,sans-serif;margin-top:6px}
+#dica{position:absolute;left:24px;right:24px;bottom:calc(var(--b) + 5%);display:grid;justify-items:center;gap:4px;text-align:center;pointer-events:none;opacity:0;transition:opacity .3s}
+#dica.vai{opacity:1}
+#dica p{font-size:21px;font-weight:700;line-height:1.250;max-width:17em;text-wrap:balance;text-shadow:0 1px 10px #000c}
+#dica svg{width:96px;overflow:visible;filter:drop-shadow(0 2px 8px #0008)}
+#dica .dedo{fill:var(--branco);stroke:var(--roxo);stroke-width:3}#dica .dedo circle{fill:#fff4;stroke:none}
+#dica .seta{stroke:var(--sol);stroke-width:6;transform-origin:60px 64px}
+#dica.baixo .seta{transform:rotate(180deg)}#dica.lado .seta{transform:rotate(90deg)}
+#dica.cima .dedo{animation:cima 1.100s infinite}#dica.baixo .dedo{animation:baixo 1.300s infinite}#dica.lado .dedo{animation:lado 1.500s infinite alternate ease-in-out}#dica.nada svg{display:none}
+
+/* capa */
+#capa{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;pointer-events:none;padding:calc(var(--t) + 8.500vh) 16px calc(var(--b) + 14px);transition:opacity .35s,transform .35s}
+body:not(.menu) #capa,.aberta #capa{opacity:0;transform:translateY(-14px)}
+body:not(.menu) #capa *,.aberta #capa *{pointer-events:none}
+h1{font:400 clamp(64px,22vw,104px)/.82 Shrikhand,Georgia,serif;color:var(--branco);text-shadow:0 3px 0 #7d1f5a55,0 6px 34px #35105a99;transform:rotate(-5deg);letter-spacing:-.01em}
+h1 span{padding-left:.55em}
+#chamada{margin-top:auto;font-size:23px;font-weight:700;text-shadow:0 1px 12px #000a;animation:respira 1.600s infinite alternate ease-in-out}
+#recorde{min-height:1.400em;font-size:16px;font-weight:600;margin:4px 0 18px;text-shadow:0 1px 10px #000a}
+nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:min(100%,440px)}
+nav button{pointer-events:auto;display:grid;justify-items:center;align-content:center;gap:3px;height:72px;border-radius:26px;background:#1b1140b8;font-size:15px;font-weight:700;transition:transform .12s}
+nav svg{width:27px;height:27px}button:active{transform:scale(.95)}
+
+/* folhas */
+#folha{position:absolute;left:8px;right:8px;bottom:8px;max-width:520px;margin-inline:auto;max-height:calc(100% - var(--t) - 70px);overflow-y:auto;touch-action:pan-y;padding:24px 20px max(20px,calc(var(--b) - 4px));border-radius:46px;background:var(--roxo);box-shadow:0 -8px 50px #0a052080;animation:entra .4s cubic-bezier(.2,1,.3,1)}
+#folha header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+h2{font:400 33px/1.050 Shrikhand,Georgia,serif}
+.saldo{display:flex;align-items:center;gap:7px;font-weight:800;font-size:19px;font-variant-numeric:tabular-nums}
+.saldo::before,.preco::before{content:"";width:15px;height:15px;border-radius:50%;background:radial-gradient(#fff 25%,#ffd070 45%,#ff9d5c00 72%);flex:none}
+.fecha{width:46px;height:46px;border-radius:50%;background:var(--roxo2);display:grid;place-items:center;flex:none}.fecha svg{width:22px}
+.grande{display:block;width:100%;height:64px;border-radius:32px;background:var(--sol);color:#2a0f2e;font-size:21px;font-weight:800;margin-top:16px;transition:transform .12s}
+.grande[disabled]{background:var(--roxo2);color:#cbbfe8}
+.par{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.par button{height:54px;border-radius:27px;background:var(--roxo2);font-weight:700;font-size:17px}
+ul{list-style:none;padding:0;display:grid;gap:15px}
+.m b{display:flex;justify-content:space-between;gap:12px;font-weight:600;font-size:17px;line-height:1.300}.m b span{flex:none;font-weight:700;color:var(--pele);font-variant-numeric:tabular-nums}
+.m div{height:8px;border-radius:4px;background:var(--roxo2);margin-top:7px;overflow:hidden}.m i{display:block;height:100%;border-radius:4px;background:var(--luz);width:var(--w)}
+.m.ok b{color:#fff}.m.ok i{background:var(--sol)}.m.ok b span{color:var(--sol)}
+.nota{color:#cfc3ea;font-size:15px;margin-top:14px;text-wrap:pretty}
+.carr{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px;padding:2px 20px 6px;touch-action:pan-x;scrollbar-width:none}.carr::-webkit-scrollbar{display:none}
+.carr button{flex:0 0 118px;scroll-snap-align:center;height:142px;border-radius:28px;background:var(--roxo2);display:grid;justify-items:center;align-content:center;gap:4px;font-weight:700;font-size:15px;line-height:1.150;border:3px solid transparent}
+.carr [aria-pressed=true]{border-color:var(--luz)}
+.carr svg{width:76px;height:62px;stroke:none}
+.preco{display:flex;align-items:center;gap:5px;font-size:15px;color:var(--pele);font-variant-numeric:tabular-nums}
+.total{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}.total strong{font:400 clamp(50px,17vw,74px)/1 Shrikhand,Georgia,serif}
+.selo{background:var(--sol);color:#2a0f2e;font-weight:800;border-radius:20px;padding:5px 14px;transform:rotate(-3deg)}
+dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0 20px}dt{font-size:14px;color:#cfc3ea;line-height:1.200}dd{font-size:21px;font-weight:800;font-variant-numeric:tabular-nums}
+.op{display:flex;justify-content:space-between;align-items:center;min-height:58px;width:100%;font-size:18px;font-weight:600;text-align:left}
+.op i{width:58px;height:34px;border-radius:17px;background:var(--roxo2);padding:3px;transition:background .2s;flex:none}.op i::after{content:"";display:block;width:28px;height:28px;border-radius:50%;background:#fff;transition:transform .2s}
+.op[aria-checked=true] i{background:#17a9c4}.op[aria-checked=true] i::after{transform:translateX(24px)}
+#falha{position:absolute;inset:auto 24px 40%;font-size:20px;text-align:center;background:var(--roxo);padding:24px;border-radius:30px}
+.vibra{position:absolute;left:-99px;top:0;opacity:0;pointer-events:none}
+
+@keyframes pulsa{to{opacity:.35}}@keyframes pula{40%{transform:scale(1.500)}}
+@keyframes grito{0%{opacity:0;transform:translateY(26px) scale(.6)}18%{opacity:1;transform:none}70%{opacity:1;transform:none}to{opacity:0;transform:translateY(-34px)}}
+@keyframes etapa{0%{opacity:0;transform:translateY(14px)}18%,75%{opacity:1;transform:none}to{opacity:0;transform:translateY(-10px)}}
+@keyframes respira{to{opacity:.55}}@keyframes entra{from{transform:translateY(60%);opacity:0}}
+@keyframes cima{0%,15%{transform:translateY(34px)}55%,to{transform:translateY(-30px)}}@keyframes baixo{0%,10%{transform:translateY(-26px)}45%,85%{transform:translateY(30px)}}@keyframes lado{from{transform:translateX(-34px)}to{transform:translateX(34px)}}
+@media (display-mode:standalone){html,body{height:100vh}}
+@media (max-height:700px){h1{font-size:64px}#capa{padding-top:calc(var(--t) + 4vh)}}
+@media (prefers-reduced-motion:reduce){#chamada,.perigo #ilha svg{animation:none}#folha{animation-duration:.01s}}
