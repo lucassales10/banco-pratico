@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Atracação no slip</title>
+<meta name="claude:search" content="Simulador de atracação do PSV Posidonia Panther nos slips do B-Port, no Porto do Açu. A pessoa comanda azimutais, thruster de proa e joystick numa vista 3D do passadiço, com planta, folgas e orientação passo a passo, e recebe uma avaliação no fim. Também chamado de simulador de manobra, ship docking simulator.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14222b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Atracação">
+<meta name="description" content="Treino de atracação do Posidonia Panther nos slips do Porto do Açu. Funciona offline.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body data-tela="menu" data-modo="dia">
+<div id="sim">
+  <header class="barra">
+    <button id="bMenu">Sair</button><b id="tit"></b>
+    <button id="bPausa" aria-pressed="false">Pausar</button><button id="bVel" aria-label="Velocidade do tempo">1×</button>
+  </header>
+  <div class="hud" aria-label="Instrumentos">
+    <div><span>Rumo</span><b id="hRumo"></b></div><div><span>Giro</span><b id="hGiro"></b></div><div><span>Avanço</span><b id="hVel"></b></div>
+    <div><span>Lateral proa</span><b id="hLP"></b></div><div><span>Lateral popa</span><b id="hLR"></b></div><div><span id="hDT">Popa à boca</span><b id="hDist"></b></div>
+  </div>
+  <div class="vista">
+    <div class="grande" id="grande"><canvas id="c3"></canvas></div>
+    <button class="mini" id="mini" aria-label="Trocar a vista grande pela pequena"><canvas id="cp"></canvas></button>
+    <div class="vento"><svg viewBox="-12 -12 24 24" id="seta"><path d="M0 9V-8M-5-3L0-9L5-3"/></svg><span id="hVento"></span></div>
+    <p id="carga"></p>
+  </div>
+  <p id="guia" role="status"></p>
+  <div class="modos">
+    <button id="bModo"><span>Comando</span><b></b></button><button id="bFrente"><span>Olhar para</span><b></b></button><button id="bVista"><span>Vista</span><b></b></button><button id="bZero" class="zero"><span>Todos</span><b>Zerar</b></button>
+  </div>
+  <div class="lado a" id="ladoA"></div>
+  <div class="lado b" id="ladoB"></div>
+</div>
+<main id="menu">
+  <div class="capa"><h1>Atracação no slip</h1><p>Posidonia Panther, de popa, no B&#8209;Port do Porto do Açu</p></div>
+  <div class="folha">
+    <h2>Escolha a manobra</h2>
+    <div id="licoes" role="radiogroup" aria-label="Manobras"></div>
+    <details id="dCond"><summary>Condições</summary><div class="campos" id="cond"></div><p id="avisoCal" class="nota"></p></details>
+    <details id="dSlip"><summary>Medidas do slip</summary>
+      <p class="nota">A largura de 25,2 m é a divulgada para os slips do B-Port. Rumo, comprimento, píer e bacia são suposições: corrija com o que você conhece do local.</p>
+      <div class="campos" id="medidas"></div><button id="padrao" class="sec">Voltar às medidas iniciais</button></details>
+    <details><summary>Como comandar</summary>
+      <ul>
+        <li><b>Joystick:</b> empurre para onde o navio deve ir. Soltou, zerou. O rumo automático segura a proa.</li>
+        <li><b>Manual:</b> no azimutal, arraste para o lado em que ele deve empurrar o navio. Mais longe do centro, mais rotação. A ordem fica onde você deixar.</li>
+        <li><b>Traço laranja:</b> o que o propulsor está fazendo agora. O azimutal leva 15 s para virar meia-volta e 10 s para ir a 100%.</li>
+        <li><b>Olhando para a popa</b>, os comandos viram junto: BB fica à sua direita.</li>
+        <li><b>Planta:</b> os contornos tracejados são o navio daqui a 30 e 60 s. Os números são as folgas até a defensa, em metros.</li>
+        <li><b>Retrátil:</b> dobra a força na proa, mas aumenta o calado. Confira a profundidade antes de usar no slip.</li>
+      </ul></details>
+    <details><summary>O que é real e o que é estimado</summary>
+      <ul>
+        <li><b>Da ficha do navio:</b> dimensões, calado, porte bruto, potência dos propulsores e velocidade.</li>
+        <li><b>Do porto:</b> largura dos slips, LOA de 100 m, boca de 20 m, calado de 6,3 m nos slips 1 a 4, vento de 20 nós com rajada de 25 e corrente de 0,8 nó.</li>
+        <li><b>Estimado:</b> deslocamento, empuxo em toneladas, tempos de resposta, arrasto, desenho do porto e profundidade de 10 m.</li>
+        <li><b>Critérios de nota:</b> didáticos, não são norma. Toque leve até 0,10 m/s; colisão a partir de 0,25 m/s.</li>
+        <li><b>Uso:</b> treino de raciocínio. Não substitui simulador certificado nem os parâmetros em vigor do porto.</li>
+      </ul></details>
+  </div>
+  <div class="ir"><button id="bDemo" class="sec">Ver demonstração</button><button id="bIr" class="pri">Manobrar</button></div>
+</main>
+<dialog id="fim"><h2 id="fTit"></h2><p id="fSub"></p><canvas id="fPl"></canvas><ul id="fIt"></ul><p id="fDica"></p><div class="ir"><button id="fMenu" class="sec">Outra manobra</button><button id="fRep" class="pri">Repetir</button></div></dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -2,7 +2,7 @@
    Dados ficam no aparelho (IndexedDB). Formato dos arquivos: ver FORMATO.md. */
 'use strict';
 {
-const VERSAO = '1.9.2';
+const VERSAO = '1.9.3';
 const INTERVALOS = [1, 3, 7, 15, 30];           // dias por caixa (Leitner)
 const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 const LETRAS = 'ABCDE';

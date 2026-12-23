@@ -1,6 +1,6 @@
 // Banco Prático — service worker (funcionamento offline)
 // Para publicar uma atualização do app, aumente a versão abaixo.
-const V = 'bp-1.9.2';
+const V = 'bp-1.9.3';
 const FILES = [
   './', 'index.html', 'app.css', 'app.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
@@ -26,8 +26,8 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url);
   if (u.origin !== location.origin) return;
-  // Minha Rotina e Notícias moram em subpastas e têm o próprio service worker
-  if (['rotina/', 'noticias/'].some(p => u.pathname.startsWith(new URL(p, self.registration.scope).pathname))) return;
+  // Minha Rotina, Notícias e Atracação moram em subpastas e têm o próprio service worker
+  if (['rotina/', 'noticias/', 'atracacao/'].some(p => u.pathname.startsWith(new URL(p, self.registration.scope).pathname))) return;
   // o próprio sw.js (checagem de versão) nunca sai do cache
   if (u.pathname.endsWith('/sw.js')) { e.respondWith(fetch(e.request, { cache: 'no-store' })); return; }
   // lotes de questões: sempre tenta a rede primeiro (para ver os lotes novos)
