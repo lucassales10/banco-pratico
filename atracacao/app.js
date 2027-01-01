@@ -5,7 +5,7 @@ import * as C from './cenario.js';
 import * as I from './instrutor.js';
 import { desenharPlanta } from './planta.js';
 import { Som } from './som.js';
-const VERSAO = '2.1.0', $ = i => document.getElementById(i), PI = Math.PI, DT = 0.05, nf = I.nf;
+const VERSAO = '2.1.1', $ = i => document.getElementById(i), PI = Math.PI, DT = 0.05, nf = I.nf;
 const NOMES = { bb: 'azimutal de BB', be: 'azimutal de BE', tunel: 'bow thruster' };
 const DIR = [['0', 'N'], ['45', 'NE'], ['90', 'E'], ['135', 'SE'], ['180', 'S'], ['225', 'SO'], ['270', 'O'], ['315', 'NO']];
 
@@ -253,6 +253,11 @@ try {
   const [{ Cena }, { perfilDoAparelho }, pas] = await Promise.all([import('./cena3d.js'), import('./materiais.js'), import('./passadico.js')]); conning = pas.conning;
   const pedido = new URLSearchParams(location.search).get('q') || O.qualidade; cena = new Cena($('c3'), pedido && pedido !== 'auto' ? pedido : perfilDoAparelho());
 } catch (e) { console.warn('Sem 3D:', e); cena = null; }
+if (cena) { // diz com que placa o navegador está desenhando, para conferir que é a de vídeo e não a emulação
+  const gl = cena.r.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'), bruto = String(x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+  const nome = (bruto.match(/ANGLE \([^,]*, ([^,]+)/)?.[1] || bruto).replace(/ (Direct3D|OpenGL|Vulkan|\(0x).*$/, '').trim(), soft = /swiftshader|llvmpipe|software|basic render/i.test(bruto);
+  $('gpu').textContent = `Placa de vídeo em uso: ${nome}. Qualidade da imagem: ${cena.q.nome}.${soft ? ' O navegador está desenhando sem a placa de vídeo: ligue a aceleração gráfica nas configurações dele.' : ''}`; $('gpu').classList.toggle('ruim', soft);
+}
 if (!O.comando || (O.comando === 'con' && !cena?.q.interior)) O.comando = cena?.q.interior ? 'con' : 'man';
 menu(); if (!cena) { $('bIr').addEventListener('click', () => !trocado && trocar()); $('bDemo').addEventListener('click', () => !trocado && trocar()); }
 // ---- óculos de VR: o que a prancheta mostra e o que os botões dela fazem
