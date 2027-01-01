@@ -6,7 +6,7 @@ import { obra, placa } from './materiais.js';
 import { lim, norm } from './fisica.js';
 const { PI, sin, cos, atan2, asin, hypot, min, max, abs, round } = Math;
 const LEN = 0.105, BR = '#e6e3da', CZ = '#7c878d', TMAX = 55 * PI / 180, TMAXT = 42 * PI / 180, COR = { bb: '#c8322b', be: '#1e8a4c' };
-const ORDEM = ['bb', 'be', 'tunel'], NOME = { bb: 'AZ BB', be: 'AZ BE', tunel: 'BOW THR' }, HT = .88, GR = '#8d9398', ESC = '#1c1f22', FONTE = 'Barlow, "Arial Narrow", sans-serif';
+const NOME = { bb: 'AZ BB', be: 'AZ BE', tunel: 'BOW THR' }, HT = .88, GR = '#8d9398', ESC = '#1c1f22', FONTE = 'Barlow, "Arial Narrow", sans-serif';
 const escreve = (t, cor = '#1d2124') => (q, a, b) => { q.clearRect(0, 0, a, b); q.fillStyle = cor; q.font = `700 ${b * .78}px ${FONTE}`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(t, a / 2, b * .55); };
 const deitar = (p, x, y, z) => { p.rotation.set(-PI / 2, 0, PI); p.position.set(x, y, z); return p; }; // texto de frente para o operador
 const emPe = (p, x, y, z, inc) => { p.rotation.set(inc, PI, 0); p.position.set(x, y, z); return p; }; // tela virada para o operador, reclinada
@@ -41,6 +41,7 @@ export class Console extends T.Group {
     for (const x of [.06, .115, .17, .225]) M.liso.cil('#3a3d40', -x, Y + .02, .5, .02, .02, 14).cil('#c3271f', -x, Y + .04, .5, .016, .024, 14); // paradas de emergência
     M.liso.cil('#20272e', .1, Y + .06, .52, .035, .1, 14).cr('#141618', .012, -.045, .005, Y + .015, Y + .05, -.32, -.12); // porta-canetas e telefone
     M.metal.cil('#2b2f33', -.1, Y + .03, -.42, .014, .05, 10); M.liso.esf('#15171a', -.1, Y + .06, -.42, .022, 12); // joystick
+    for (const l of [-1, 1]) M.liso.cr(GR, .02, l * 1.38 - .16, l * 1.38 + .16, 0, Y + .012, -.16, .3); // pedestal do azimutal de fora
     // cadeiras dos dois lados do console
     for (const l of [-1, 1]) { const x = l * .88, z = -.55; M.metal.cil('#9aa0a4', x, .26, z, .065, .48, 16).cil('#8b9195', x, .02, z, .32, .04, 24); M.liso.cr('#1b1c1e', .05, x - .27, x + .27, .5, .62, z - .26, z + .28).cr('#1b1c1e', .05, x - .26, x + .26, .58, 1.22, z - .36, z - .24).cr('#1b1c1e', .04, x - .15, x + .15, 1.2, 1.42, z - .37, z - .27); for (const k of [-1, 1]) M.liso.cr('#9da3a7', .02, x + k * .31 - .045, x + k * .31 + .045, .62, .8, z - .3, z - .2).cr('#232527', .02, x + k * .31 - .05, x + k * .31 + .05, .8, .85, z - .3, z + .24); }
     // console de teto: relógio, rádio, radar à esquerda e câmeras à direita de quem olha
@@ -52,32 +53,39 @@ export class Console extends T.Group {
     const grade = placa(.9, .5, 600, (q, w, h) => { q.clearRect(0, 0, w, h); for (let j = 0; j < 3; j++) for (let i = 0; i < 7; i++) rr(q, 26 + i * 72, 120 + j * 56, 52, 20, 10, '#6d7378'); }, { alfa: true }); grade.rotation.y = PI; grade.position.set(0, .42, -.782); this.add(grade);
     this.add(emPe(placa(.37, .3, 700, radar, { luz: true }), .72, 2.155, -.037, -.3), emPe(placa(.37, .3, 700, cftv, { luz: true }), -.72, 2.155, -.037, -.3));
     this.relogio = emPe(placa(.36, .13, 900, null, { luz: true }), 0, 2.38, -.282, 0); this.add(this.relogio, emPe(placa(.22, .06, 900, (q, w, h) => { rr(q, 0, 0, w, h, 6, '#0c0d0f'); rr(q, 8, 8, 60, h - 16, 4, '#e23a5a'); rr(q, 80, 12, 90, h - 24, 3, '#2d5bd6'); }, { luz: true }), 0, 2.15, -.282, 0));
-    // duas estações iguais, uma coluna para cada cadeira. ORDEM vai da janela para o operador
-    this.us = [-.36, .36].flatMap((x, j) => ORDEM.map((k, i) => ({ k, id: k + j, ...this.unidade(x, .39 - i * .16, k) })));
-    this.telas = [emPe(placa(.41, .3, 1700, null, { luz: true, viva: true }), 0, Y + .206, .6635, .22), emPe(placa(.26, .19, 2300, null, { luz: true, viva: true }), -.36, Y + .1116, .5876, .75)]; this.add(...this.telas);
-    this.avisos = emPe(placa(.26, .19, 1200, null, { luz: true }), .36, Y + .1116, .5876, .75); this.add(this.avisos);
+    // Duas estações, uma por cadeira. Sentado, cada mão tem o azimutal do seu bordo: o de fora num pedestal ao lado da cadeira,
+    // o de dentro na coluna do console, junto com o bow thruster e o bow azimutal (sem uso no Açu). +x é a esquerda do operador.
+    const U = (m, j, x, z, lx, lz) => ({ m, id: m + j, ...this.unidade(x, z, m, lx, lz) });
+    this.us = [U('esq', 0, 1.38, .07, 0, -.11), U('dir', 0, .36, .07, -.135, 0), U('tunel', 0, .36, .23, -.135, 0), U('dir', 1, -1.38, .07, 0, -.11), U('esq', 1, -.36, .07, .135, 0), U('tunel', 1, -.36, .23, .135, 0)];
+    this.unidade(.36, .39, null, -.135, 0); this.unidade(-.36, .39, null, .135, 0);
+    // telas pequenas: manobra (as duas iguais); monitor central: posição do navio no porto
+    this.telas = [emPe(placa(.26, .19, 2300, null, { luz: true, viva: true }), .36, Y + .1116, .5876, .75), emPe(placa(.41, .3, 1700, null, { luz: true, viva: true }), 0, Y + .206, .6635, .22)];
+    const gemea = new T.Mesh(this.telas[0].geometry, this.telas[0].material); emPe(gemea, -.36, Y + .1116, .5876, .75); this.add(...this.telas, gemea);
     this.halo = new T.Mesh(new T.SphereGeometry(.05, 16, 10), new T.MeshBasicMaterial({ color: '#ffcf33', transparent: true, opacity: .35, depthWrite: false })); this.halo.visible = false; this.add(this.halo);
     this.luz = new T.PointLight('#ffd9a0', 0, 2.6, 1.5); this.luz.position.set(0, 1.7, .1); this.add(this.luz);
     this.colocar(0, 0, 0);
   }
   // manete em esfera: o pé fica no console, o garfo gira (direção) e a esfera tomba (0 a 100%)
-  unidade(x, z, tipo) {
-    const u = new T.Group(), cab = new T.Group(), alav = new T.Group(), real = new T.Group(), punho = new T.Object3D(), B = obra(.2), C = obra(.2), A = obra(.2), d = -Math.sign(x);
+  unidade(x, z, tipo, lx, lz) {
+    const u = new T.Group(), cab = new T.Group(), alav = new T.Group(), real = new T.Group(), punho = new T.Object3D(), B = obra(.2), C = obra(.2), A = obra(.2);
     u.position.set(x, HT + .012, z); this.add(u);
     B.liso.cil(BR, 0, .013, 0, .074, .026, 40, 0, 0, .064).cil(BR, 0, .034, 0, .048, .018, 32, 0, 0, .042); B.fechar(u);
-    const anel = new T.Mesh(new T.BoxGeometry(.05, .007, .01), new T.MeshBasicMaterial({ color: COR[tipo] || '#e0b21a' })); anel.position.set(0, .017, -.071); anel.rotation.x = .35; u.add(anel); // visor do pé: vermelho = BB, verde = BE
-    if (tipo !== 'tunel') {
+    const anel = new T.Mesh(new T.BoxGeometry(.05, .007, .01), new T.MeshBasicMaterial({ color: tipo === 'tunel' ? '#e0b21a' : '#5b6166' })); anel.position.set(0, .017, -.071); anel.rotation.x = .35; u.add(anel); // visor do pé: vermelho = BB, verde = BE
+    if (tipo && tipo !== 'tunel') {
       u.add(deitar(placa(.172, .172, 2600, (q, w) => { q.clearRect(0, 0, w, w); q.translate(w / 2, w / 2); q.strokeStyle = '#23272a'; for (let g = 0; g < 360; g += 10) { q.save(); q.rotate(g * PI / 180); q.lineWidth = g % 90 ? 3 : 7; q.beginPath(); q.moveTo(0, -w * .485); q.lineTo(0, -w * (g % 30 ? .455 : .44)); q.stroke(); q.restore(); } }, { alfa: true }), 0, .0022, 0));
       const seta = new T.Mesh(new T.ConeGeometry(.009, .02, 3), new T.MeshBasicMaterial({ color: '#ff8a2b' })); seta.rotation.x = -PI / 2; seta.position.set(0, .005, -.09); real.add(seta);
-    } else { const m = new T.Mesh(new T.BoxGeometry(.012, .006, .012), new T.MeshBasicMaterial({ color: '#ff8a2b' })); m.position.set(0, .004, -.09); real.add(m); cab.rotation.y = PI / 2; }
+    } else if (tipo) { const m = new T.Mesh(new T.BoxGeometry(.012, .006, .012), new T.MeshBasicMaterial({ color: '#ff8a2b' })); m.position.set(0, .004, -.09); real.add(m); cab.rotation.y = PI / 2; }
     u.add(real);
     for (const l of [-1, 1]) C.liso.cr(BR, .006, l * .063 - .007, l * .063 + .007, -.045, .012, -.024, .024); C.fechar(cab); // garfo que segura a esfera
     A.liso.esf(BR, 0, 0, 0, .055, 28).cil('#565c61', -.052, 0, 0, .033, .012, 24, 0, PI / 2).cil('#565c61', .052, 0, 0, .033, .012, 24, 0, PI / 2).cil(CZ, 0, .06, 0, .012, .02, 12).cr(CZ, .007, -.038, .038, .068, .118, -.009, .009).cx('#e0b21a', -.024, .024, -.004, .004, -.0562, -.0535);
     A.fechar(alav); punho.position.y = LEN; alav.add(punho); alav.position.y = .05; cab.add(alav); cab.position.y = .04; u.add(cab);
-    const rot = placa(.1, .026, 2400, escreve(NOME[tipo]), { alfa: true }); u.add(deitar(rot, d * .135, .0022, 0));
+    const rot = placa(.1, .026, 2400, escreve(tipo === 'tunel' ? NOME.tunel : tipo ? '' : 'BOW AZ', tipo ? '#1d2124' : '#656b70'), { alfa: true }); u.add(deitar(rot, lx, .0022, lz));
     return { u, cab, alav, real, anel, punho, rot };
   }
-  colocar(x, z, giro, y = 0) { this.position.set(x, y, z); this.rotation.y = giro; }
+  colocar(x, z, giro, y = 0) {
+    this.position.set(x, y, z); this.rotation.y = giro; const re = cos(giro) > 0; // virado para a popa, a esquerda do operador é boreste
+    for (const U of this.us) if (U.m !== 'tunel') { U.k = (U.m === 'esq') === re ? 'be' : 'bb'; U.anel.material.color.set(COR[U.k]); U.rot.tela(escreve(NOME[U.k])); } else U.k = 'tunel';
+  }
   atualizar(cmd, s) {
     const c = this.rotation.y, k = cos(c);
     for (const U of this.us) {
@@ -86,15 +94,14 @@ export class Console extends T.Group {
     }
     const h = new Date(), hora = `${h.getHours()}:${String(h.getMinutes()).padStart(2, '0')}`; // relógio do teto e painel de avisos: só redesenha quando muda
     if (hora !== this.hora) { this.hora = hora; this.relogio.tela((q, a, b) => { rr(q, 0, 0, a, b, 8, '#07090a'); q.fillStyle = '#4dff7a'; q.font = `700 ${b * .8}px ui-monospace, Menlo, Consolas, monospace`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(hora, a / 2, b * .54); }); }
-    const f = s.falha || ''; if (f !== this.falha) { this.falha = f; this.avisos.tela((q, a, b) => { q.fillStyle = '#05090c'; q.fillRect(0, 0, a, b); q.textAlign = 'center'; q.textBaseline = 'middle'; q.font = `700 ${b * .1}px ${FONTE}`; q.fillStyle = '#7d98a1'; q.fillText('ALARMES', a / 2, b * .13); q.font = `700 ${b * .15}px ${FONTE}`; if (f) { q.fillStyle = '#b3201c'; q.fillRect(a * .06, b * .34, a * .88, b * .36); q.fillStyle = '#fff'; q.fillText('FALHA ' + ({ bb: 'AZ BB', be: 'AZ BE', tunel: 'BOW THR' })[f], a / 2, b * .53); } else { q.fillStyle = '#7dff9b'; q.fillText('SEM ALARMES', a / 2, b * .53); } }); }
   }
   alvos() { return this.us; }
   // p = onde a mão quer o punho, no referencial do navio (x boreste, z ré). Devolve true se passou por um encaixe.
-  arrastar(id, p, cmd) {
+  arrastar(id, p, cmd, enc = .06) {
     const v = new T.Vector3(), U = this.us.find(u => u.id === id); U.alav.getWorldPosition(v); this.parent.worldToLocal(v); const dx = p.x - v.x, dz = p.z - v.z;
     if (U.k === 'tunel') { let t = lim(asin(lim(dx / LEN, -1, 1)) / TMAXT, -1, 1); if (abs(t) < .07) t = 0; const e = !t && !!cmd.tunel; cmd.tunel = t; return e; }
     const o = cmd[U.k], h = hypot(dx, dz), antes = o.pot; let pot = lim(asin(min(1, h / LEN)) / TMAX, 0, 1); if (pot < .05) pot = 0;
-    if (h > .022) { let a = atan2(dx, -dz); const q = round(a / (PI / 2)) * PI / 2; if (abs(norm(a - q)) < .06) a = norm(q); o.ang = a; }
+    if (h > .022) { let a = atan2(dx, -dz); const q = round(a / (PI / 2)) * PI / 2; if (abs(norm(a - q)) < enc) a = norm(q); o.ang = a; }
     o.pot = pot; return !pot && !!antes;
   }
 }

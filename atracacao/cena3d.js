@@ -32,8 +32,8 @@ function estacao(vista, frente, interior) {
   const re = frente === 'popa', lado = vista === 'asabb' ? -1 : vista === 'asabe' ? 1 : 0, a = re ? PI : 0, f = re ? 1 : -1;
   if (!interior) { const p = lado ? [lado * 9, re ? -21.75 : -24.95] : [0, re ? -21.75 : -30.8]; return { p, a, o: [lado ? -lado * f * 1.2 : 0, -1.3], h: 1.95, y0: 0, pit: lado ? -.3 : re ? -.27 : -.1, con: [p[0], p[1] + f * .75, re ? 0 : PI] }; }
   // o console vai de uma ponta a outra de 1,56 m; o operador senta numa das cadeiras ao lado dele, fica em pé atrás, ou vai para a asa
-  const c = lado ? [lado * 8.75, re ? -21.5 : -25.2] : [0, re ? -21.3 : -31.2], cad = vista === 'cadbb' ? -1 : vista === 'cadbe' ? 1 : 0, con = [c[0], c[1], re ? 0 : PI];
-  if (cad) return { p: [cad * .88, c[1] - f * .5], a, o: [0, 0], h: 1.36, y0: -cad * f * .4, pit: -.3, con };
+  const c = lado ? [lado * 8.75, re ? -21.5 : -25.2] : [0, re ? -21.3 : -30.75], cad = vista === 'cadbb' ? -1 : vista === 'cadbe' ? 1 : 0, con = [c[0], c[1], re ? 0 : PI];
+  if (cad) return { p: [cad * .88, c[1] - f * .5], a, o: [0, 0], h: 1.36, y0: 0, pit: -.34, con };
   if (lado) return { p: [lado * 9.85, c[1] - f * .75], a, o: [0, 0], h: 1.7, y0: lado * f * .25, pit: -.3, con };
   return { p: [0, c[1] - f * 1.02], a, o: [0, 0], h: 1.7, y0: 0, pit: re ? -.3 : -.2, con };
 }
@@ -179,11 +179,15 @@ export class Cena {
   pegar(x, y) {
     if (!this.console.visible || this.chave.startsWith('drone')) return null; const r = this.mira(x, y), p = new T.Vector3(); let m = null;
     for (const a of this.console.alvos()) { a.punho.getWorldPosition(p); const d = r.distanceToPoint(p), l = p.distanceTo(r.origin); if (d < .055 && (!m || l < m.l)) m = { id: a.id, l, h: p.y, k0: this.nav.worldToLocal(p.clone()) }; }
-    if (m) m.p0 = this.noPlano(r, m.h); return m && m.p0 ? m : null;
+    if (m) { m.p0 = this.noPlano(r, m.h); m.x0 = x; m.y0 = y; } return m && m.p0 ? m : null;
   }
   noPlano(r, h) { if (abs(r.direction.y) < .05) return null; const t = (h - r.origin.y) / r.direction.y; return t < 0 || t > 4 ? null : this.nav.worldToLocal(r.at(t, new T.Vector3())); }
-  // o punho anda 60% do que o mouse anda sobre o console: dá precisão sem perder o gesto
-  arrastar(g, x, y, cmd) { const p = this.noPlano(this.mira(x, y), g.h); return p ? this.console.arrastar(g.id, p.sub(g.p0).multiplyScalar(.6).add(g.k0), cmd) : false; }
+  // A direção é a do mouse sobre o console (encaixa a 7° de vante, ré e través). O curso vem do caminho na tela:
+  // um quinto da altura leva de 0 a 100%, porque a manete é vista quase de lado e a profundidade enganaria.
+  arrastar(g, x, y, cmd) {
+    const p = this.noPlano(this.mira(x, y), g.h); if (!p) return false; const d = p.sub(g.p0), l = hypot(d.x, d.z), f = min(1, hypot((x - g.x0) * this.cam.aspect, y - g.y0) / .4);
+    return this.console.arrastar(g.id, l > 1e-4 ? d.multiplyScalar(.105 * sin(f * .96) / l).add(g.k0) : g.k0.clone(), cmd, .12);
+  }
   // baixa a resolução se o aparelho não acompanhar
   ritmo(ms) { if (this.r.xr.isPresenting) return; this.med.push(ms); if (this.med.length < 90) return; const m = this.med.sort((a, b) => a - b)[60]; this.med = []; if (m > 30 && this.dpr > .9) this.dpr = max(.85, this.dpr - .3); else if (m > 36 && this.rt) { this.rt.dispose(); this.rt = null; } } // sem folga: desliga o espelho d'água
 }
