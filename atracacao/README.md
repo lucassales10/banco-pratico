@@ -42,6 +42,13 @@ Simulador de atracação do **Posidonia Panther** nos slips do B-Port, no Termin
 - Testes: `node --test atracacao/testes/*.test.mjs`. Eles incluem a demonstração atracando em todas as manobras.
 - Para publicar uma versão, aumente o número em `sw.js` (`V`) e em `app.js` (`VERSAO`). Os caches daqui começam com `at-`.
 
-### Caminho para o óculos de VR
+### Óculos de VR (Quest)
 
-A cena já está pronta para isso: a câmera mora num "rig" preso ao navio, o console existe em 3D na escala real e `Console.arrastar()` recebe a posição de uma mão. Falta abrir a sessão WebXR, ligar controles e mãos às manetes e pôr o menu e o instrutor em painéis dentro do passadiço.
+`vr.js` abre a sessão WebXR no botão **Manobrar em VR** (menu) ou **VR** (barra de cima), que só aparecem se o navegador tiver VR. O óculos precisa do site em https; dentro de uma página embutida o navegador costuma recusar.
+
+- Ao entrar, a posição da sua cabeça vira o ponto do olho na cadeira. O botão **Centrar** refaz isso.
+- **Manetes**: leve a mão ou o controle até a esfera (ela acende) e aperte o gatilho, o botão de pegar ou faça a pinça com os dedos. Mover a mão na horizontal aponta e dá potência; soltar deixa a ordem onde está.
+- **Prancheta** à sua frente: instrutor, instrumentos e botões (pausar, instrutor, vista, proa/popa, zerar, centrar, sair). Aperta-se encostando a ponta do dedo ou do controle.
+- **Controles**: A ou X pausa, B ou Y liga o instrutor, apertar o direcional troca a vista. Direcional direito vira de 30 em 30 graus; o esquerdo ajusta a cadeira.
+- Se o óculos não mantiver o ritmo, a sombra do sol é desligada sozinha.
+- Testado só no emulador de Quest 3 da Meta (IWER), com controles e com mãos. Falta a prova no aparelho.

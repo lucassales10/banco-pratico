@@ -5,7 +5,7 @@ import * as C from './cenario.js';
 import * as I from './instrutor.js';
 import { desenharPlanta } from './planta.js';
 import { Som } from './som.js';
-const VERSAO = '2.0.0', $ = i => document.getElementById(i), PI = Math.PI, DT = 0.05, nf = I.nf;
+const VERSAO = '2.1.0', $ = i => document.getElementById(i), PI = Math.PI, DT = 0.05, nf = I.nf;
 const NOMES = { bb: 'azimutal de BB', be: 'azimutal de BE', tunel: 'bow thruster' };
 const DIR = [['0', 'N'], ['45', 'NE'], ['90', 'E'], ['135', 'SE'], ['180', 'S'], ['225', 'SO'], ['270', 'O'], ['315', 'NO']];
 
@@ -15,7 +15,7 @@ let O = structuredClone(PAD);
 try { const g = JSON.parse(localStorage.getItem('at-opcoes') || '{}'); O = { ...O, ...g, aj: { ...PAD.aj, ...g.aj } }; } catch { /* sem armazenamento */ }
 const salva = () => { try { localStorage.setItem('at-opcoes', JSON.stringify(O)); } catch { /* idem */ } };
 
-let cen, P, s, cmd, m, amb, av, demo, licao, cena, prev = [], rodando = false, tVel = 1, acum = 0, frente = 'popa', vista = 'passadico', trocado = false, ant = null, tVis = 0, conning = null, pega = null;
+let cen, P, s, cmd, m, amb, av, demo, licao, cena, prev = [], rodando = false, tVel = 1, acum = 0, frente = 'popa', vista = 'passadico', trocado = false, ant = null, tVis = 0, conning = null, pega = null, vr = null, ultimoR = null;
 const som = new Som(), ajuda = () => O.ajudas !== 'nao', modoTela = () => O.modo === 'noite' ? 'noite' : 'dia';
 const joy = { x: 0, y: 0, n: 0 }, auto = { on: true, alvo: 0, mem: {} };
 
@@ -130,7 +130,7 @@ function preparar() {
   s = F.novoEstado(C.inicio(cen, licao)); cmd = F.comandoZero(); av = new I.Avaliador(licao.sair); m = I.medir(s, cen); prev = []; demo = null; acum = 0; ant = null; joy.x = joy.y = joy.n = 0; Object.assign(auto, { on: true, alvo: s.psi, mem: {} }); cena?.porto(cen, amb.vento); cena?.luz(O.modo); document.body.dataset.modo = modoTela();
 }
 function iniciar(comDemo) {
-  preparar(); if (comDemo) demo = new I.Demo(cen, P, licao.sair); velocidade(comDemo ? 4 : 1); document.body.dataset.tela = 'sim'; $('tit').textContent = licao.nome; frente = 'popa'; vista = cena?.q.interior ? 'cadbe' : 'passadico'; if (cena) cena.olhar = { y: 0, p: 0 }; pausa(false); rodando = true; layout(); mostraComandos(); som.ligar(); som.volume(O.som === 'nao' ? 0 : .7); navigator.wakeLock?.request('screen').catch(() => {});
+  ultimoR = null; preparar(); if (comDemo) demo = new I.Demo(cen, P, licao.sair); velocidade(comDemo ? 4 : 1); document.body.dataset.tela = 'sim'; $('tit').textContent = licao.nome; frente = 'popa'; vista = cena?.q.interior ? 'cadbe' : 'passadico'; if (cena) cena.olhar = { y: 0, p: 0 }; pausa(false); rodando = true; layout(); mostraComandos(); som.ligar(); som.volume(O.som === 'nao' ? 0 : .7); navigator.wakeLock?.request('screen').catch(() => {});
 }
 function menu() { rodando = false; som.volume(0); vista = 'drone'; frente = 'proa'; preparar(); if (trocado) trocar(); document.body.dataset.tela = 'menu'; desenhaMenu(); }
 const velocidade = v => { tVel = v; $('bVel').textContent = v + '×'; };
@@ -172,7 +172,7 @@ function teclasManete(dt) {
   um(e, 'w', 's', 'a', 'd'); um(d, 'i', 'k', 'j', 'l'); const x = (h('arrowright') - h('arrowleft')) * vira(); if (x) cmd.tunel = F.lim(cmd.tunel + x * 0.5 * fino * dt, -1, 1);
 }
 function terminar() {
-  rodando = false; const r = av.resultado(s, m), foiDemo = !!demo; if (!foiDemo && !av.ajuda && r.fim !== 'avaria') { O.notas[licao.id] = Math.max(O.notas[licao.id] ?? 0, r.nota); salva(); }
+  rodando = false; const r = ultimoR = av.resultado(s, m), foiDemo = !!demo; if (!foiDemo && !av.ajuda && r.fim !== 'avaria') { O.notas[licao.id] = Math.max(O.notas[licao.id] ?? 0, r.nota); salva(); }
   $('fTit').textContent = r.fim === 'avaria' ? 'Colisão: manobra encerrada' : foiDemo ? 'Demonstração concluída' : r.fim === 'abortado' ? `Abortou certo: nota ${r.nota}` : r.fim === 'saiu' ? `Desatracou: nota ${r.nota}` : `Atracado: nota ${r.nota}`;
   $('fSub').textContent = `${licao.nome}, slip ${O.slip}, ${I.tempo(r.tempo)} de manobra${s.falha ? `. Falhou o ${NOMES[s.falha]}` : ''}`;
   $('fIt').replaceChildren(...r.itens.map(i => { const l = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span'); a.textContent = i.txt; b.className = 'p'; b.textContent = i.p ? '−' + i.p : ''; l.append(a, b); return l; }));
@@ -230,7 +230,7 @@ $('bIr').addEventListener('click', () => iniciar(false)); $('bDemo').addEventLis
 $('bPausa').addEventListener('click', () => pausa(!pausado())); $('bVel').addEventListener('click', () => { const L = demo ? [1, 2, 4, 8] : [1, 2, 4]; velocidade(L[(L.indexOf(tVel) + 1) % L.length]); });
 $('bModo').addEventListener('click', () => { if (demo) return; const L = cena?.q.interior ? ['con', 'man', 'joy'] : ['man', 'joy']; O.comando = L[(L.indexOf(O.comando) + 1) % L.length]; if (O.comando === 'joy') Object.assign(auto, { on: true, alvo: s.psi, mem: {} }); joy.x = joy.y = joy.n = 0; salva(); layout(); });
 $('bFrente').addEventListener('click', () => { frente = frente === 'popa' ? 'proa' : 'popa'; if (cena) cena.olhar = { y: 0, p: 0 }; layout(); });
-$('bVista').addEventListener('click', () => { const V = cena?.q.interior ? ['cadbe', 'cadbb', 'passadico', 'asabb', 'asabe', 'drone'] : ['passadico', 'asabb', 'asabe', 'drone']; vista = V[(V.indexOf(vista) + 1) % V.length]; if (cena) cena.olhar = { y: 0, p: 0 }; if (trocado) trocar(); layout(); });
+$('bVista').addEventListener('click', () => { const V = cena?.q.interior ? ['cadbe', 'cadbb', 'passadico', 'asabb', 'asabe', 'drone'] : ['passadico', 'asabb', 'asabe', 'drone']; if (vr?.ativo) V.pop(); vista = V[(V.indexOf(vista) + 1) % V.length]; if (cena) cena.olhar = { y: 0, p: 0 }; if (trocado) trocar(); layout(); });
 $('bAjuda').addEventListener('click', () => { O.ajudas = ajuda() ? 'nao' : 'sim'; salva(); layout(); guia(); });
 $('bTela').addEventListener('click', async () => { try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen(); } catch { /* a página não deixa: siga na janela */ } });
 $('bZero').addEventListener('click', () => { if (demo) return; Object.assign(cmd, F.comandoZero()); for (const k of ['bb', 'be']) cmd[k].ang = s[k].ang; joy.x = joy.y = joy.n = 0; });
@@ -255,6 +255,28 @@ try {
 } catch (e) { console.warn('Sem 3D:', e); cena = null; }
 if (!O.comando || (O.comando === 'con' && !cena?.q.interior)) O.comando = cena?.q.interior ? 'con' : 'man';
 menu(); if (!cena) { $('bIr').addEventListener('click', () => !trocado && trocar()); $('bDemo').addEventListener('click', () => !trocado && trocar()); }
+// ---- óculos de VR: o que a prancheta mostra e o que os botões dela fazem
+const NOMEVISTA = () => ({ passadico: 'Em pé', cadbe: 'Cadeira BE', cadbb: 'Cadeira BB', asabb: 'Asa BB', asabe: 'Asa BE', drone: 'Drone' })[vista];
+const PARAVR = {
+  cmd: () => cmd, pode: () => rodando && !demo && !pausado(),
+  acao(n) {
+    if (n === 'entrou') { if (document.body.dataset.tela !== 'sim') iniciar(false); if (O.comando !== 'con') O.comando = 'con'; if (vista === 'drone') vista = 'cadbe'; layout(); $('bVR').textContent = 'Sair do VR'; }
+    else if (n === 'saiu') { if (rodando) pausa(true); $('bVR').textContent = 'VR'; layout(); }
+    else if (n === 'repetir') $('fRep').click(); else $({ pausa: 'bPausa', ajuda: 'bAjuda', vista: 'bVista', frente: 'bFrente', zero: 'bZero' }[n])?.click();
+  },
+  painel() {
+    if (!rodando && ultimoR) return { fim: true, tit: $('fTit').textContent, linhas: [[$('fSub').textContent, '#8fb0bb', .052, 1], ...ultimoR.itens.slice(0, 4).map(i => [i.txt + (i.p ? ` (−${i.p})` : ''), '#fff', .052, 1])] };
+    const [p, q] = $('guia').children, inst = `Rumo ${$('hRumo').textContent} · giro ${$('hGiro').textContent} · ${$('hVel').textContent} · ${$('hDT').textContent.toLowerCase()} ${$('hDist').textContent}`;
+    return { tit: `${licao.nome} · ${I.tempo(s.t)}${demo ? ' · demonstração' : ''}`, dir: `${NOMEVISTA()}, ${frente}`, alerta: $('guia').classList.contains('alerta') && !$('guia').hidden, ligado: { pausa: pausado(), ajuda: ajuda() }, nomes: { pausa: pausado() ? 'Continuar' : 'Pausar' },
+      linhas: [...($('guia').hidden ? [] : [[p.textContent, '#fff', .072, 2], [q.textContent, '#ffd23d', .058, 2]]), [inst, '#8fb0bb', .05, 2]] };
+  },
+};
+if (cena?.q.interior) try {
+  const { VR } = await import('./vr.js'); if (await VR.suporta()) {
+    vr = new VR(cena, PARAVR); const abre = () => vr.entrar().catch(e => { console.warn('VR não abriu:', e); alert('Não foi possível entrar em VR neste navegador.'); });
+    $('bVR').hidden = $('bIrVR').hidden = false; $('bVR').addEventListener('click', () => vr.ativo ? vr.sair() : abre()); $('bIrVR').addEventListener('click', () => { iniciar(false); abre(); });
+  }
+} catch (e) { console.warn('Sem VR:', e); }
 if (cena) cena.r.setAnimationLoop(quadro); else requestAnimationFrame(quadro);
-self.sim = { get s() { return s; }, get m() { return m; }, get cmd() { return cmd; }, get av() { return av; }, get cena() { return cena; }, get O() { return O; }, quadro, versao: VERSAO, avancar(t) { for (let i = 0; i < t / DT && rodando; i++) passo(); } };
+self.sim = { get s() { return s; }, get m() { return m; }, get cmd() { return cmd; }, get av() { return av; }, get cena() { return cena; }, get O() { return O; }, get vr() { return vr; }, quadro, versao: VERSAO, avancar(t) { for (let i = 0; i < t / DT && rodando; i++) passo(); } };
 try { navigator.serviceWorker?.register('sw.js').catch(() => {}); } catch { /* página sem permissão: roda só com internet */ }

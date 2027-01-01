@@ -20,7 +20,7 @@
 <div id="sim">
   <header class="barra">
     <button id="bMenu">Sair</button><b id="tit"></b>
-    <button id="bTela" aria-label="Tela cheia">Tela cheia</button><button id="bPausa" aria-pressed="false">Pausar</button><button id="bVel" aria-label="Velocidade do tempo">1×</button>
+    <button id="bTela" aria-label="Tela cheia">Tela cheia</button><button id="bVR" hidden>VR</button><button id="bPausa" aria-pressed="false">Pausar</button><button id="bVel" aria-label="Velocidade do tempo">1×</button>
   </header>
   <div class="hud" aria-label="Instrumentos">
     <div><span>Rumo</span><b id="hRumo"></b></div><div><span>Giro</span><b id="hGiro"></b></div><div><span>Avanço</span><b id="hVel"></b></div>
@@ -57,6 +57,7 @@
         <li><b>Telas do console:</b> a da esquerda mostra rumo, giro, velocidades e a resposta de cada propulsor. A da direita é a planta.</li>
         <li><b>Laranja:</b> o que o propulsor está fazendo agora. O azimutal leva 15 s para dar meia-volta e 10 s para ir de 0 a 100%. Com 50% de alavanca saem só 12,5% da potência e 25% da força.</li>
         <li><b>Instrutor:</b> diz o próximo passo e o que fazer com cada manete, mostra a planta com as folgas e a posição prevista em 30 e 60 s. Desligado, fica só o que um passadiço tem.</li>
+        <li><b>No óculos de VR:</b> abra esta página no navegador do óculos e toque em Manobrar em VR. Leve a mão ou o controle até a esfera e aperte o gatilho (ou faça a pinça com os dedos) para pegar. A prancheta à sua frente tem o instrutor e os botões: encoste a ponta do dedo para apertar. Centrar ajusta a cadeira à sua posição.</li>
         <li><b>No celular (Painel):</b> as manetes aparecem desenhadas embaixo da vista. Arraste a borda para girar e a alavanca para dar potência.</li>
         <li><b>Joystick:</b> opção em Comando. Empurre para onde o navio deve ir; soltou, zerou. O rumo automático segura a proa.</li>
         <li><b>Olhando para a popa</b>, BB fica à sua direita, como no navio.</li>
@@ -71,7 +72,7 @@
         <li><b>Uso:</b> treino de raciocínio. Não substitui simulador certificado nem os parâmetros em vigor do porto.</li>
       </ul></details>
   </div>
-  <div class="ir"><button id="bDemo" class="sec">Ver demonstração</button><button id="bIr" class="pri">Manobrar</button></div>
+  <div class="ir"><button id="bDemo" class="sec">Ver demonstração</button><button id="bIrVR" class="sec" hidden>Manobrar em VR</button><button id="bIr" class="pri">Manobrar</button></div>
 </main>
 <dialog id="fim"><h2 id="fTit"></h2><p id="fSub"></p><canvas id="fPl"></canvas><ul id="fIt"></ul><p id="fDica"></p><div class="ir"><button id="fMenu" class="sec">Outra manobra</button><button id="fRep" class="pri">Repetir</button></div></dialog>
 <script type="module" src="app.js"></script>

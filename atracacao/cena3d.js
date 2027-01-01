@@ -159,10 +159,10 @@ export class Cena {
       const a = -s.psi + (frente === 'popa' ? PI : 0) + this.olhar.y, d = 105, h = 62 + this.olhar.p * 90; R.position.set(0, 0, 0); R.rotation.set(0, 0, 0); C.position.set(s.e + sin(a) * d, max(8, h), -s.n + cos(a) * d); C.lookAt(s.e, 4, -s.n); C.near = 1;
     } else {
       const J = this.ajuste, a = e.a + J.a, c = cos(e.a), d = sin(e.a); v.set(e.p[0] + J.x * c + J.z * d, PISO, e.p[1] - J.x * d + J.z * c).applyMatrix4(N.matrixWorld); R.position.copy(v); R.rotation.set(0, -s.psi + a, 0); C.near = .08;
-      if (!xr) { C.position.set(e.o[0], e.h, e.o[1]); C.rotation.set(e.pit + this.olhar.p, e.y0 + this.olhar.y, 0); }
+      if (!xr) { C.position.set(e.o[0], e.h, e.o[1]); C.rotation.set(e.pit + this.olhar.p, e.y0 + this.olhar.y, 0); } else this.vr?.assenta(R, e, vista);
     }
     if (!xr) { const ret = this.h > this.w, f = (vista === 'drone' ? (ret ? 62 : 48) : ret ? 78 : 62) / this.zoom; if (C.fov !== f || C.ultimoNear !== C.near) { C.fov = f; C.ultimoNear = C.near; C.updateProjectionMatrix(); } }
-    R.updateMatrixWorld(true);
+    R.updateMatrixWorld(true); if (xr) this.vr?.quadro(cmd);
     const t = this.sol.target.position.set(floor(s.e / 4) * 4, 0, floor(-s.n / 4) * 4); this.sol.position.copy(t).addScaledVector(this.uc.sol.value, 300);
     this.ua.uRefl.value = 0; if (this.rt && !xr && this.sol.shadow.map) this.espelho(); // só depois que a sombra do sol existe
     this.r.render(this.c, C);
