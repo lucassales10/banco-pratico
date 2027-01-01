@@ -9,7 +9,7 @@ Simulador de atracação do **Posidonia Panther** nos slips do B-Port, no Termin
 ## Usar
 
 - **Manobras**: sete. Atracação da entrada alinhada sem vento ao limite do porto, desatracação (sai atracado do fundo do slip e para na bacia), falha de propulsor e manobra livre.
-- **Console 3D (computador)**: você senta na cadeira do console de ré, de frente para a popa. O console segue a foto do navio: pedestal cinza, monitor central, manetes em esfera em duas estações, uma por cadeira. Sentado, olhando para a popa, a mão esquerda fica no azimutal BE e a direita no azimutal BB: o do bordo de fora num pedestal ao lado da cadeira, o outro na coluna do console, seguido do bow thruster e do bow azimutal (sem uso). Clique e arraste cada uma, ou use o teclado (W S A D, I K J L, setas, X, 0). O bow azimutal retrátil fica de fora porque no Açu não há profundidade para arriá-lo.
+- **Console 3D (computador)**: você senta na cadeira do console de ré, de frente para a popa. O console segue a foto do navio: pedestal cinza, monitor central, manetes em esfera em duas estações, uma por cadeira. Sentado, olhando para a popa, a mão esquerda fica no azimutal BE e a direita no azimutal BB: o do bordo de fora num pedestal ao lado da cadeira, o outro na coluna do console. Nessa coluna o bow thruster é a esfera mais perto da cadeira, quase ao lado; depois vêm o azimutal e o bow azimutal (sem uso). O visor no pé de cada manete dá o número da ordem e uma barra de 0 a 100 com a carga entregue. O monitor central traz a rate of turn; o radar do teto traz vante/ré e o caimento lateral; o instrutor fala (`voz.js`, voz do próprio navegador). Clique e arraste cada uma, ou use o teclado (W S A D, I K J L, setas, X, 0). O bow azimutal retrátil fica de fora porque no Açu não há profundidade para arriá-lo.
 - **Painel (celular)**: as mesmas manetes desenhadas embaixo da vista. O joystick com rumo automático é opcional.
 - **Instrutor**: liga e desliga no menu, no botão Instrutor ou na tecla H. Ligado, diz o próximo passo e o que fazer com cada manete, mostra as folgas e a posição prevista em 30 e 60 s. Desligado, fica só o que um passadiço tem.
 - **Ver demonstração**: o simulador atraca sozinho. Dá para assumir o comando no meio.
@@ -29,7 +29,7 @@ Simulador de atracação do **Posidonia Panther** nos slips do B-Port, no Termin
 | Ordem da numeração, altura da cobertura, profundidade (10 m) | Suposição |
 | Empuxos, tempos de resposta, deslocamento, arrasto | Estimativa, em `navio.js` e `fisica.js` |
 | Critérios de nota | Didáticos, em `instrutor.js` |
-| Formas do casco, arranjo do convés e do passadiço, console e telas | Aproximação de um PSV desta classe, em `modelo.js` e `passadico.js`. O console de ré segue uma foto do navio, mas as medidas são estimadas e a ordem das três esferas em cada coluna e a posição do pedestal de fora são suposição |
+| Formas do casco, arranjo do convés e do passadiço, console e telas | Aproximação de um PSV desta classe, em `modelo.js` e `passadico.js`. O console de ré segue uma foto do navio, mas as medidas são estimadas e a posição do pedestal de fora e o desenho do visor das manetes, do radar e das telas são suposição |
 
 ## Desenvolver
 
@@ -37,7 +37,7 @@ Simulador de atracação do **Posidonia Panther** nos slips do B-Port, no Termin
 - `fisica.js`: movimento em 3 graus de liberdade, propulsores e defensas. Não depende da tela.
 - `instrutor.js`: medidas, orientação, avaliação e demonstração.
 - `materiais.js`: materiais físicos e texturas calculadas ao abrir (nada é baixado). `modelo.js`: navio e passadiço. `passadico.js`: console, manetes e tela de manobra. `cena3d.js`: céu, água com reflexo, porto, câmera. Tudo em three.js.
-- `som.js`: som de bordo sintetizado. `planta.js` e `app.js`: planta e tela.
+- `som.js`: som de bordo sintetizado. `voz.js`: fala do instrutor (voz do navegador). `planta.js` e `app.js`: planta e tela.
 - Qualidade: `?q=alta`, `?q=media`, `?q=quest` ou `?q=leve` no endereço força um perfil (`PERFIS`, em `materiais.js`).
 - Testes: `node --test atracacao/testes/*.test.mjs`. Eles incluem a demonstração atracando em todas as manobras.
 - Para publicar uma versão, aumente o número em `sw.js` (`V`) e em `app.js` (`VERSAO`). Os caches daqui começam com `at-`.

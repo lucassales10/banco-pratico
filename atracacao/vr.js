@@ -37,7 +37,7 @@ export class VR {
   // a cabeça de quem entrou passa a ser o ponto do olho na cadeira; a prancheta fica à frente, abaixo do olhar
   centrar() { const p = this.cena.cam.position; if (p.y < .3) return; this.h0.copy(p); this.tab.position.set(p.x, p.y - .43, p.z - .47); }
   // chamado pela cena depois de pôr o rig na estação: leva a cabeça calibrada para o olho da estação
-  assenta(R, e, vista) { const h = this.h0; R.translateX(-h.x); R.translateY(e.h - h.y); R.translateZ(-h.z - (vista.startsWith('cad') ? .25 : 0)); }
+  assenta(R, e, vista) { const h = this.h0; R.translateX(-h.x); R.translateY(e.h - h.y); R.translateZ(-h.z - (vista.startsWith('cad') ? .3 : 0)); } // no óculos a cadeira chega mais perto: o bow thruster fica quase ao lado
   // ponta que pega e aperta, no referencial do rig: dedo indicador se a mão é rastreada, senão o bico do controle
   ponta(m, v) { const j = m.h.joints?.['index-finger-tip']; if (j && m.h.visible && j.visible) return v.copy(j.position); return m.c.visible ? v.copy(m.c.position) : null; }
   // ponto firme para arrastar: na mão, a base do indicador (a ponta se mexe ao fechar a pinça)

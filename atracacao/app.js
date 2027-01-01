@@ -5,18 +5,19 @@ import * as C from './cenario.js';
 import * as I from './instrutor.js';
 import { desenharPlanta } from './planta.js';
 import { Som } from './som.js';
-const VERSAO = '2.1.1', $ = i => document.getElementById(i), PI = Math.PI, DT = 0.05, nf = I.nf;
+import { Voz } from './voz.js';
+const VERSAO = '2.2.0', $ = i => document.getElementById(i), PI = Math.PI, DT = 0.05, nf = I.nf;
 const NOMES = { bb: 'azimutal de BB', be: 'azimutal de BE', tunel: 'bow thruster' };
 const DIR = [['0', 'N'], ['45', 'NE'], ['90', 'E'], ['135', 'SE'], ['180', 'S'], ['225', 'SO'], ['270', 'O'], ['315', 'NO']];
 
 // ---- preferências (só neste aparelho)
-const PAD = { licao: 'comandos', slip: 3, calado: 5, ventoDe: 45, vento: 10, rajada: 14, corrente: 0.2, correntePara: 'L', modo: 'dia', aj: { ...C.AJUSTE_PADRAO }, notas: {}, comando: null, ajudas: 'sim', som: 'sim', qualidade: 'auto' };
+const PAD = { licao: 'comandos', slip: 3, calado: 5, ventoDe: 45, vento: 10, rajada: 14, corrente: 0.2, correntePara: 'L', modo: 'dia', aj: { ...C.AJUSTE_PADRAO }, notas: {}, comando: null, ajudas: 'sim', voz: 'sim', som: 'sim', qualidade: 'auto' };
 let O = structuredClone(PAD);
 try { const g = JSON.parse(localStorage.getItem('at-opcoes') || '{}'); O = { ...O, ...g, aj: { ...PAD.aj, ...g.aj } }; } catch { /* sem armazenamento */ }
 const salva = () => { try { localStorage.setItem('at-opcoes', JSON.stringify(O)); } catch { /* idem */ } };
 
 let cen, P, s, cmd, m, amb, av, demo, licao, cena, prev = [], rodando = false, tVel = 1, acum = 0, frente = 'popa', vista = 'passadico', trocado = false, ant = null, tVis = 0, conning = null, pega = null, vr = null, ultimoR = null;
-const som = new Som(), ajuda = () => O.ajudas !== 'nao', modoTela = () => O.modo === 'noite' ? 'noite' : 'dia';
+const som = new Som(), voz = new Voz(), ajuda = () => O.ajudas !== 'nao', modoTela = () => O.modo === 'noite' ? 'noite' : 'dia';
 const joy = { x: 0, y: 0, n: 0 }, auto = { on: true, alvo: 0, mem: {} };
 
 // ---- comandos na tela. Tudo acompanha para onde se olha: o que é arrastado na tela é o que acontece na vista.
@@ -121,6 +122,7 @@ function guia() {
   const g = I.orientar(m, s, av.seg, licao.sair); let t = g.texto, al = g.alerta, c = O.comando !== 'joy' || demo ? g.como : '';
   if (s.falha && s.t - s.tFalha < 12) { t = 'Alarme: um propulsor falhou. Veja qual não responde e segure o navio.'; al = true; }
   if (t !== g.texto) c = ''; if (!ajuda()) { t = al && s.falha ? t : ''; c = ''; } const e = $('guia'), [p, q] = e.children; if (p.textContent !== t) p.textContent = t; if (q.textContent !== c) q.textContent = c; e.classList.toggle('alerta', !!al && !!t); e.hidden = !t;
+  if (t && O.voz !== 'nao' && rodando && !pausado()) voz.ouvir(t === g.texto ? g.fase + (al ? '!' : '') : 'falha', t, c, al); else if (!t || pausado()) voz.calar();
 }
 
 // ---- ciclo
@@ -132,7 +134,7 @@ function preparar() {
 function iniciar(comDemo) {
   ultimoR = null; preparar(); if (comDemo) demo = new I.Demo(cen, P, licao.sair); velocidade(comDemo ? 4 : 1); document.body.dataset.tela = 'sim'; $('tit').textContent = licao.nome; frente = 'popa'; vista = cena?.q.interior ? 'cadbe' : 'passadico'; if (cena) cena.olhar = { y: 0, p: 0 }; pausa(false); rodando = true; layout(); mostraComandos(); som.ligar(); som.volume(O.som === 'nao' ? 0 : .7); navigator.wakeLock?.request('screen').catch(() => {});
 }
-function menu() { rodando = false; som.volume(0); vista = 'drone'; frente = 'proa'; preparar(); if (trocado) trocar(); document.body.dataset.tela = 'menu'; desenhaMenu(); }
+function menu() { rodando = false; voz.calar(); som.volume(0); vista = 'drone'; frente = 'proa'; preparar(); if (trocado) trocar(); document.body.dataset.tela = 'menu'; desenhaMenu(); }
 const velocidade = v => { tVel = v; $('bVel').textContent = v + '×'; };
 const pausa = p => { som.volume(p || O.som === 'nao' || !rodando ? 0 : .7); $('bPausa').setAttribute('aria-pressed', p); $('bPausa').textContent = p ? 'Continuar' : 'Pausar'; }, pausado = () => $('bPausa').getAttribute('aria-pressed') === 'true';
 function passo() {
@@ -159,8 +161,9 @@ function quadro(t) {
   if (t - tHud > 90) {
     tHud = t; hud(); guia(); mostraComandos(); desenharPlanta($('cp'), { s, cen, m, previsao: prev, frente, modo: modoTela(), mini: !trocado });
     const K = cena?.console; if (K?.visible && conning && vista !== 'drone') {
-      const w = ventoNoNavio(); K.telas[0].tela((q, a, b) => conning(q, a, b, { rumo: graus(s.psi), giro: `${Math.abs(m.giro) < 0.5 ? '' : m.giro > 0 ? 'BE ' : 'BB '}${nf(m.giro, 0)}`, vento: w.v < 0.5 ? 'calmo' : `${DIR.find(d => +d[0] === +O.ventoDe)[1]} ${Math.round(w.v)} nós`, carga: Math.round(F.potencia(s) / FICHA.geradores * 100), vel: m.vel, latProa: m.latProa, latPopa: m.latPopa, s, cmd, frente }));
-      K.telas[1].tela((q, a, b) => desenharPlanta(K.telas[1].canvas, { s, cen, m, previsao: prev, frente, modo: 'noite', tam: [a / 1.6, b / 1.6], semFolgas: !ajuda() }));
+      const w = ventoNoNavio(), D = { rumo: graus(s.psi), giro: `${Math.abs(m.giro) < 0.5 ? '' : m.giro > 0 ? 'BE ' : 'BB '}${nf(m.giro, 0)}`, giroN: m.giro, vento: w.v < 0.5 ? 'calmo' : `${DIR.find(d => +d[0] === +O.ventoDe)[1]} ${Math.round(w.v)} nós`, carga: Math.round(F.potencia(s) / FICHA.geradores * 100), vel: m.vel, latProa: m.latProa, latPopa: m.latPopa, s, cmd, frente };
+      K.telas[0].tela((q, a, b) => conning(q, a, b, D));
+      K.telas[1].tela((q, a, b) => desenharPlanta(K.telas[1].canvas, { s, cen, m, frente: 'proa', modo: 'noite', tam: [a / 1.5, b / 1.5], semFolgas: true })); K.painel(D);
     }
   }
 }
@@ -176,7 +179,7 @@ function terminar() {
   $('fTit').textContent = r.fim === 'avaria' ? 'Colisão: manobra encerrada' : foiDemo ? 'Demonstração concluída' : r.fim === 'abortado' ? `Abortou certo: nota ${r.nota}` : r.fim === 'saiu' ? `Desatracou: nota ${r.nota}` : `Atracado: nota ${r.nota}`;
   $('fSub').textContent = `${licao.nome}, slip ${O.slip}, ${I.tempo(r.tempo)} de manobra${s.falha ? `. Falhou o ${NOMES[s.falha]}` : ''}`;
   $('fIt').replaceChildren(...r.itens.map(i => { const l = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span'); a.textContent = i.txt; b.className = 'p'; b.textContent = i.p ? '−' + i.p : ''; l.append(a, b); return l; }));
-  $('fDica').textContent = dica(r); $('fRep').textContent = foiDemo ? 'Manobrar' : 'Repetir'; $('fim').showModal(); $('fim').scrollTop = 0; desenharPlanta($('fPl'), { s, cen, m, modo: modoTela(), rastro: av.rastro, fixa: true });
+  $('fDica').textContent = dica(r); if (O.voz !== 'nao' && ajuda()) voz.dizer(`${$('fTit').textContent}. ${dica(r)}`); else voz.calar(); $('fRep').textContent = foiDemo ? 'Manobrar' : 'Repetir'; $('fim').showModal(); $('fim').scrollTop = 0; desenharPlanta($('fPl'), { s, cen, m, modo: modoTela(), rastro: av.rastro, fixa: true });
 }
 function dica(r) {
   if (r.fim === 'saiu') return av.toques.some(t => t.vel >= 0.1) ? 'Na saída a proa pega vento antes da popa. Corrija com o bow thruster cedo e mantenha a popa no eixo até ela livrar a boca.' : 'Saída limpa. Tente com vento de sudeste ou no limite do porto, em Manobra livre.';
@@ -195,7 +198,7 @@ function desenhaMenu() {
   $('licoes').replaceChildren(...C.LICOES.map(l => { const b = document.createElement('button'); b.className = 'lic'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', l.id === O.licao); b.innerHTML = '<i></i><b></b><span></span><em></em>'; b.children[1].textContent = l.nome; b.children[2].textContent = l.resumo; b.children[3].textContent = O.notas[l.id] ?? ''; if (O.notas[l.id] != null) b.children[3].setAttribute('aria-label', 'melhor nota ' + O.notas[l.id]); b.addEventListener('click', () => { O.licao = l.id; salva(); if (l.livre) $('dCond').open = true; desenhaMenu(); }); return b; }));
   const livre = O.licao === 'livre';
   campos($('cond'), [
-    ['slip', 'Slip', Array.from({ length: 9 }, (_, i) => [i + 1, i + 1])], ['calado', 'Calado', [4.5, 6.3, 0.1, v => nf(v) + ' m']], ['ventoDe', 'Vento de', DIR], ['modo', 'Luz', [['dia', 'Dia'], ['tarde', 'Fim de tarde'], ['noite', 'Noite']]], ['ajudas', 'Instrutor', [['sim', 'Ligado'], ['nao', 'Desligado']]], ['som', 'Som', [['sim', 'Ligado'], ['nao', 'Desligado']]], ['qualidade', 'Qualidade da imagem', [['auto', 'Automática'], ['alta', 'Alta'], ['media', 'Média'], ['leve', 'Leve']]],
+    ['slip', 'Slip', Array.from({ length: 9 }, (_, i) => [i + 1, i + 1])], ['calado', 'Calado', [4.5, 6.3, 0.1, v => nf(v) + ' m']], ['ventoDe', 'Vento de', DIR], ['modo', 'Luz', [['dia', 'Dia'], ['tarde', 'Fim de tarde'], ['noite', 'Noite']]], ['ajudas', 'Instrutor', [['sim', 'Ligado'], ['nao', 'Desligado']]], ['voz', 'Voz do instrutor', [['sim', 'Ligada'], ['nao', 'Desligada']]], ['som', 'Som', [['sim', 'Ligado'], ['nao', 'Desligado']]], ['qualidade', 'Qualidade da imagem', [['auto', 'Automática'], ['alta', 'Alta'], ['media', 'Média'], ['leve', 'Leve']]],
     ...(livre ? [['vento', 'Vento', [0, 30, 1, v => v + ' nós']], ['rajada', 'Rajada', [0, 40, 1, v => v + ' nós']], ['corrente', 'Corrente na bacia', [0, 1.5, 0.1, v => nf(v) + ' nó']]] : []), ['correntePara', 'Corrente puxa para', [['L', 'Sul'], ['O', 'Norte']]],
   ], O);
   campos($('medidas'), [['rumo', 'Rumo da proa atracado', [0, 359, 1, v => String(v).padStart(3, '0') + '°']], ['largura', 'Largura livre', [21, 40, 0.1, v => nf(v) + ' m']], ['sentido', 'Slip 1 fica', [['N', 'No lado norte'], ['S', 'No lado sul']]], ['comprimento', 'Comprimento', [55, 110, 1, v => v + ' m']], ['pier', 'Largura do píer', [8, 30, 0.5, v => nf(v) + ' m']], ['bacia', 'Largura do canal', [160, 400, 10, v => v + ' m']]], O.aj);

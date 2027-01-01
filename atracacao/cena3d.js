@@ -33,7 +33,7 @@ function estacao(vista, frente, interior) {
   if (!interior) { const p = lado ? [lado * 9, re ? -21.75 : -24.95] : [0, re ? -21.75 : -30.8]; return { p, a, o: [lado ? -lado * f * 1.2 : 0, -1.3], h: 1.95, y0: 0, pit: lado ? -.3 : re ? -.27 : -.1, con: [p[0], p[1] + f * .75, re ? 0 : PI] }; }
   // o console vai de uma ponta a outra de 1,56 m; o operador senta numa das cadeiras ao lado dele, fica em pé atrás, ou vai para a asa
   const c = lado ? [lado * 8.75, re ? -21.5 : -25.2] : [0, re ? -21.3 : -30.75], cad = vista === 'cadbb' ? -1 : vista === 'cadbe' ? 1 : 0, con = [c[0], c[1], re ? 0 : PI];
-  if (cad) return { p: [cad * .88, c[1] - f * .5], a, o: [0, 0], h: 1.36, y0: 0, pit: -.34, con };
+  if (cad) return { p: [cad * .88, c[1] - f * .62], a, o: [0, 0], h: 1.36, y0: 0, pit: -.34, con };
   if (lado) return { p: [lado * 9.85, c[1] - f * .75], a, o: [0, 0], h: 1.7, y0: lado * f * .25, pit: -.3, con };
   return { p: [0, c[1] - f * 1.02], a, o: [0, 0], h: 1.7, y0: 0, pit: re ? -.3 : -.2, con };
 }
@@ -161,7 +161,7 @@ export class Cena {
       const J = this.ajuste, a = e.a + J.a, c = cos(e.a), d = sin(e.a); v.set(e.p[0] + J.x * c + J.z * d, PISO, e.p[1] - J.x * d + J.z * c).applyMatrix4(N.matrixWorld); R.position.copy(v); R.rotation.set(0, -s.psi + a, 0); C.near = .08;
       if (!xr) { C.position.set(e.o[0], e.h, e.o[1]); C.rotation.set(e.pit + this.olhar.p, e.y0 + this.olhar.y, 0); } else this.vr?.assenta(R, e, vista);
     }
-    if (!xr) { const ret = this.h > this.w, f = (vista === 'drone' ? (ret ? 62 : 48) : ret ? 78 : 62) / this.zoom; if (C.fov !== f || C.ultimoNear !== C.near) { C.fov = f; C.ultimoNear = C.near; C.updateProjectionMatrix(); } }
+    if (!xr) { const ret = this.h > this.w, f = (vista === 'drone' ? (ret ? 62 : 48) : ret ? 78 : vista.startsWith('cad') ? 68 : 62) / this.zoom; if (C.fov !== f || C.ultimoNear !== C.near) { C.fov = f; C.ultimoNear = C.near; C.updateProjectionMatrix(); } }
     R.updateMatrixWorld(true); if (xr) this.vr?.quadro(cmd);
     const t = this.sol.target.position.set(floor(s.e / 4) * 4, 0, floor(-s.n / 4) * 4); this.sol.position.copy(t).addScaledVector(this.uc.sol.value, 300);
     this.ua.uRefl.value = 0; if (this.rt && !xr && this.sol.shadow.map) this.espelho(); // só depois que a sombra do sol existe
