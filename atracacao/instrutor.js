@@ -20,10 +20,22 @@ export function medir(s, cen) {
   };
 }
 const bordo = x => x > 0 ? 'BE' : 'BB';
-export function orientar(m, s, segurando = 0) {
+export function orientar(m, s, segurando = 0, sair = false) {
   // como: o que fazer com cada propulsor
   const um = s.falha === 'bb' || s.falha === 'be', R = (fase, texto, alerta, como = '') => ({ fase, texto, alerta, como: um ? como.replace(/Os dois azimutais|Azimutais|azimutais/, 'azimutal que restou') : como });
   const lateral = b => `Azimutais e bow thruster para ${b}, juntos.`, girar = b => `Bow thruster para ${b}, azimutais para ${b === 'BE' ? 'BB' : 'BE'}.`;
+  if (sair) { // desatracação: sair de vante, no eixo, e parar na bacia
+    if (s.contato) return R('sair', `Encostado na defensa por ${bordo(s.contato.y)}. Alivie para ${bordo(-s.contato.y)}, devagar.`, true, lateral(bordo(-s.contato.y)));
+    if (m.boca >= ABORTO) return abs(m.vel) < 0.3 ? R('parar', 'Parado na bacia. Manobra concluída.') : R('parar', 'Na bacia. Pare o navio.', false, 'Azimutais para ré até perder o seguimento.');
+    if (m.vel < -0.15) return R('sair', 'O navio está indo para ré. Dê vante.', true, 'Os dois azimutais para vante.');
+    if (m.boca < 0) {
+      if (m.vel > CRITERIO.velDentro + 0.3) return R('sair', `Rápido demais: ${nf(m.vel)} nó. Saia a cerca de 0,5 nó.`, true, 'Reduza os azimutais.');
+      if (abs(m.erroRumo) > 2) return R('sair', `Proa ${nf(m.erroRumo)}° para ${bordo(m.erroRumo)}. Corrija para ${bordo(-m.erroRumo)}: a proa já pega vento e a popa ainda está abrigada.`, false, `Bow thruster para ${bordo(-m.erroRumo)}; a popa fica no eixo.`);
+      if (abs(m.foraEixoPopa) > 1.2) return R('sair', `Popa ${nf(m.foraEixoPopa)} m a ${bordo(m.foraEixoPopa)} do eixo. Leve para ${bordo(-m.foraEixoPopa)}.`, false, lateral(bordo(-m.foraEixoPopa)));
+      return R('sair', abs(m.vel) < 0.15 ? `Largue e saia de vante, devagar: ${nf(-m.boca, 0)} m até a popa livrar a boca.` : `Saindo. Faltam ${nf(-m.boca, 0)} m para a popa livrar a boca; mantenha cerca de 0,5 nó.`, false, 'Os dois azimutais para vante, 20 a 30%; proa no bow thruster.');
+    }
+    return R('sair', `Popa livre. Siga de vante até ${ABORTO} m da boca: faltam ${nf(ABORTO - m.boca, 0)} m.`, false, abs(m.erroRumo) > 3 ? `Segure a proa: bow thruster para ${bordo(-m.erroRumo)}.` : 'Azimutais para vante; já prepare a parada.');
+  }
   if (s.falha === 'tunel') return m.boca < ABORTO ? R('abortar', `Sem bow thruster. Aborte: saia para vante até ${ABORTO} m da boca.`, true, `Azimutais para vante; governe com um pouco de través.`) : R('abortar', 'Fora do slip. Pare o navio na bacia.', false, 'Azimutais para ré até perder o seguimento.');
   if (m.dentro) {
     const falta = m.cabeceira - PARADA;
@@ -54,7 +66,7 @@ export function orientar(m, s, segurando = 0) {
 
 export const ABORTO = 35; // sem reserva na proa, a saída segura é voltar para a bacia
 export class Avaliador {
-  constructor() { this.toques = []; this.maxDentro = 0; this.velBoca = null; this.seg = 0; this.rastro = []; this.semToque = 9; this.fim = null; this.antes = null; }
+  constructor(sair = false) { this.sair = sair; this.toques = []; this.maxDentro = 0; this.velBoca = null; this.seg = 0; this.rastro = []; this.semToque = 9; this.fim = null; this.antes = null; }
   passo(s, m, dt) {
     const k = s.contato; this.semToque = k ? 0 : this.semToque + dt;
     if (k) {
@@ -62,12 +74,14 @@ export class Avaliador {
       if (!t || t.fechado) this.toques.push(t = { t: s.t, vel: 0, x: k.x, y: k.y });
       if (k.vel > t.vel) Object.assign(t, { vel: k.vel, x: k.x, y: k.y });
     } else if (this.semToque > 3 && this.toques.length) this.toques.at(-1).fechado = true;
-    if (m.dentro) { if (this.antes === false && this.velBoca === null) this.velBoca = abs(m.vel); if (m.cabeceira < cenL(m) - 5) this.maxDentro = max(this.maxDentro, abs(m.vel)); }
+    if (this.sair && this.antes === true && !m.dentro && this.velBoca === null) this.velBoca = abs(m.vel);
+    if (m.dentro) { if (!this.sair && this.antes === false && this.velBoca === null) this.velBoca = abs(m.vel); if (m.cabeceira < cenL(m) - 5) this.maxDentro = max(this.maxDentro, abs(m.vel)); }
     this.antes = m.dentro;
     if (!this.rastro.length || s.t - this.rastro.at(-1).t >= 4) this.rastro.push({ t: s.t, n: s.n, e: s.e, psi: s.psi });
     const ok = m.dentro && abs(m.cabeceira - PARADA) <= CRITERIO.parada && abs(m.vel) < 0.1 && abs(m.latProa) < 0.08 && abs(m.latPopa) < 0.08;
     this.seg = ok ? this.seg + dt : 0;
     if (this.toques.some(t => grau(t.vel) === 'avaria')) this.fim = 'avaria';
+    else if (this.sair) { if (m.boca >= ABORTO && abs(m.vel) < 0.3 && abs(m.giro) < 6) this.fim = 'saiu'; }
     else if (this.seg >= CRITERIO.segurar) this.fim = 'atracado';
     else if (s.falha === 'tunel' && m.boca >= ABORTO && abs(m.vel) < 0.3 && abs(m.giro) < 6) this.fim = 'abortado';
     return this.fim;
@@ -81,6 +95,7 @@ export class Avaliador {
     if (this.velBoca !== null) { const x = this.velBoca > CRITERIO.velBoca; tira(x ? 10 : 0, !x, `Cruzou a boca do slip a ${nf(this.velBoca)} nó${x ? ' (alvo: até 1,0)' : ''}`); }
     if (this.maxDentro) { const x = this.maxDentro > CRITERIO.velDentro + 0.35; tira(x ? 10 : 0, !x, `Máxima dentro do slip: ${nf(this.maxDentro)} nó${x ? ' (alvo: perto de 0,5)' : ''}`); }
     if (this.fim === 'atracado') tira(0, true, `Parou a ${nf(m.cabeceira)} m da cabeceira, rumo ${nf(m.erroRumo)}° fora do eixo`);
+    if (this.fim === 'saiu') tira(0, true, `Saiu e parou a ${nf(m.boca, 0)} m da boca do slip, rumo ${nf(m.erroRumo)}° fora do eixo`);
     if (this.fim === 'abortado') tira(0, true, `Abortou e parou a ${nf(m.boca, 0)} m da boca do slip`);
     return { nota: this.fim === 'avaria' ? 0 : max(0, nota), itens: d, tempo: s.t, fim: this.fim };
   }
@@ -92,8 +107,12 @@ export const tempo = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).pa
 
 // Demonstração: o mesmo que se pede ao aluno, no joystick com rumo automático. Também prova, nos testes, que cada lição tem solução.
 export class Demo {
-  constructor(cen, P) { this.c = cen; this.P = P; this.i = [0, 0]; this.mem = {}; this.fase = 'aproximar'; this.jog = { x: 0, y: 0, n: 0 }; }
+  constructor(cen, P, sair = false) { this.sair = sair; this.c = cen; this.P = P; this.i = [0, 0]; this.mem = {}; this.fase = 'aproximar'; this.jog = { x: 0, y: 0, n: 0 }; }
   passo(s, m, cmd, dt) {
+    if (this.sair) { // sai de vante, no eixo, e para a 35 m da boca
+      this.fase = 'sair'; const v = Math.min(lim((ABORTO + 6 - m.boca) * 0.03, -0.3, 0.5), m.boca < 0 ? 0.27 : 0.5), c = cos(s.psi), d = sin(s.psi), ve = s.u * d + s.v * c, alvo = lim((this.c.alvo.eixo - s.e) * 0.05, -0.2, 0.2);
+      alocar(s, cmd, lim((v - s.u) * 6e5, -MAXJ.x, MAXJ.x), lim((alvo - ve) * 7e5, -MAXJ.y, MAXJ.y), rumoAuto(s, this.P, 0, this.mem, dt)); return;
+    }
     if (s.falha === 'tunel') { // aborta para vante, governando só com os azimutais
       this.fase = 'abortar'; const v = lim((ABORTO + 8 - m.boca) * 0.03, -0.4, 0.6); alocar(s, cmd, lim((v - s.u) * 6e5, -MAXJ.x, MAXJ.x), 0, rumoAuto(s, this.P, 0, this.mem, dt)); return;
     }

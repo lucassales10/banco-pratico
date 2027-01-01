@@ -27,7 +27,7 @@ h1,h2{font-family:Barlow,"Arial Narrow",sans-serif;font-weight:700;line-height:1
 #carga{position:absolute;left:8px;bottom:8px;background:#14222bcc;color:#fff;border-radius:6px;padding:3px 9px;font-size:13px;font-variant-numeric:tabular-nums}
 #guia{grid-area:guia;background:var(--fundo);padding:8px 12px;font-weight:600;font-size:16px;line-height:1.3;min-height:58px;display:flex;flex-direction:column;justify-content:center;border-bottom:1px solid var(--linha)}#guia b{font-weight:600}#guia span{font-weight:400;font-size:15px;color:var(--fraca)}#guia span:empty{display:none}#guia.alerta span{color:#14222b}
 #guia.alerta{background:var(--sinal);color:#14222b}
-.modos{grid-area:modos;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px 8px 0}
+.modos{grid-area:modos;display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:8px 8px 0}
 .modos button{min-height:46px;border:1px solid var(--linha);border-radius:6px;background:var(--con2);padding:2px 4px;line-height:1.15}
 .modos span{display:block;font-size:13px;color:var(--fraca);white-space:nowrap}.modos b{font:700 16px/1.1 Barlow,"Arial Narrow",sans-serif;white-space:nowrap}
 .modos .zero{background:var(--casco);border-color:var(--casco);color:#fff}.modos .zero span{color:#fff}
@@ -53,6 +53,9 @@ h1,h2{font-family:Barlow,"Arial Narrow",sans-serif;font-weight:700;line-height:1
 .ra{display:grid;grid-template-columns:44px 1fr 44px;gap:4px;width:100%;max-width:190px}
 .ra button,.bt{min-height:44px;border:1px solid var(--linha);border-radius:6px;background:var(--con2);font:600 15px/1.1 Barlow,"Arial Narrow",sans-serif;padding:2px 4px}
 .bt{width:100%;max-width:190px}.ra [aria-pressed=true],.bt[aria-pressed=true]{background:var(--tinta);color:var(--con2);border-color:var(--tinta)}
+#sim.con{grid-template:"barra barra" auto "hud hud" auto "vista vista" minmax(0,1fr) "guia guia" auto "modos modos" auto "c c" auto / 1fr 1fr}#sim.con .modos{padding-bottom:8px}
+#sim.con .lado.a,#sim.con .lado.b{display:none}#guia[hidden]{display:none}
+[data-semajuda] .mini{display:none}[data-semajuda] .hud div:nth-child(6){visibility:hidden}
 [data-demo] .disco,[data-demo] .trilho,[data-demo] .manete{pointer-events:none}
 .leit.falha{color:var(--casco)}
 
@@ -86,8 +89,10 @@ dialog{border:0;border-radius:12px;background:var(--fundo);color:var(--tinta);pa
   .barra{padding-block:calc(var(--sat) + 1px) 1px}.barra button{min-height:36px}.hud{grid-template-columns:repeat(6,1fr)}.hud b{font-size:18px}.hud span{font-size:12px}
   #guia{min-height:38px;padding:4px 10px;font-size:15px}.modos{padding:4px 6px}.modos button{min-height:40px}.disco{width:min(100%,130px)}.manete{width:min(100%,46dvh,180px)}.leit{font-size:14px}.lado{gap:5px;padding:5px}.mini{width:84px;height:104px}.trilho{height:42px}.trilho u{width:32px;height:32px;margin-left:-16px}
   .capa{height:40dvh}.capa h1{font-size:38px}
+  #sim.con{grid-template:"barra barra" auto "hud hud" auto "vista vista" minmax(0,1fr) "guia modos" auto "c c" auto / 1fr auto}
 }
 @media (min-width:900px) and (min-height:621px){
   #sim,#sim.vira{grid-template:"barra barra barra" auto "hud hud hud" auto "a vista b" minmax(0,1fr) "c guia b" auto "c modos b" auto / 230px 1fr 230px}
   .hud{grid-template-columns:repeat(6,1fr)}.disco,.manete{width:200px}.modos{padding-bottom:8px}.mini{width:200px;height:240px}
+  #sim.con{grid-template:"barra barra" auto "hud hud" auto "vista vista" minmax(0,1fr) "guia modos" auto "c c" auto / 1fr auto}#sim.con .modos{grid-template-columns:repeat(5,minmax(104px,auto))}#sim.con #guia{border-bottom:0}
 }

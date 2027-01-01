@@ -4,17 +4,19 @@ import * as F from './fisica.js';
 import * as C from './cenario.js';
 import * as I from './instrutor.js';
 import { desenharPlanta } from './planta.js';
-const VERSAO = '1.0.0', $ = i => document.getElementById(i), PI = Math.PI, DT = 0.05, nf = I.nf;
+import { Som } from './som.js';
+const VERSAO = '2.0.0', $ = i => document.getElementById(i), PI = Math.PI, DT = 0.05, nf = I.nf;
 const NOMES = { bb: 'azimutal de BB', be: 'azimutal de BE', tunel: 'bow thruster' };
 const DIR = [['0', 'N'], ['45', 'NE'], ['90', 'E'], ['135', 'SE'], ['180', 'S'], ['225', 'SO'], ['270', 'O'], ['315', 'NO']];
 
 // ---- preferências (só neste aparelho)
-const PAD = { licao: 'comandos', slip: 3, calado: 5, ventoDe: 45, vento: 10, rajada: 14, corrente: 0.2, correntePara: 'L', modo: 'dia', aj: { ...C.AJUSTE_PADRAO }, notas: {}, comando: 'man' };
+const PAD = { licao: 'comandos', slip: 3, calado: 5, ventoDe: 45, vento: 10, rajada: 14, corrente: 0.2, correntePara: 'L', modo: 'dia', aj: { ...C.AJUSTE_PADRAO }, notas: {}, comando: null, ajudas: 'sim', som: 'sim', qualidade: 'auto' };
 let O = structuredClone(PAD);
 try { const g = JSON.parse(localStorage.getItem('at-opcoes') || '{}'); O = { ...O, ...g, aj: { ...PAD.aj, ...g.aj } }; } catch { /* sem armazenamento */ }
 const salva = () => { try { localStorage.setItem('at-opcoes', JSON.stringify(O)); } catch { /* idem */ } };
 
-let cen, P, s, cmd, m, amb, av, demo, licao, cena, prev = [], rodando = false, tVel = 1, acum = 0, frente = 'popa', vista = 'passadico', trocado = false;
+let cen, P, s, cmd, m, amb, av, demo, licao, cena, prev = [], rodando = false, tVel = 1, acum = 0, frente = 'popa', vista = 'passadico', trocado = false, ant = null, tVis = 0, conning = null, pega = null;
+const som = new Som(), ajuda = () => O.ajudas !== 'nao', modoTela = () => O.modo === 'noite' ? 'noite' : 'dia';
 const joy = { x: 0, y: 0, n: 0 }, auto = { on: true, alvo: 0, mem: {} };
 
 // ---- comandos na tela. Tudo acompanha para onde se olha: o que é arrastado na tela é o que acontece na vista.
@@ -86,10 +88,11 @@ function montaComandos() {
   ui.bSlip = botao('bt', '', () => { auto.on = true; auto.alvo = 0; auto.mem = {}; });
 }
 function layout() {
-  const A = $('ladoA'), B = $('ladoB'), K = $('ladoC'), man = O.comando === 'man' || !!demo; $('sim').classList.toggle('vira', man && frente === 'proa');
-  if (man) { const [e, d] = frente === 'popa' ? ['be', 'bb'] : ['bb', 'be']; A.replaceChildren(ui[e]); B.replaceChildren(ui[d]); K.replaceChildren(ui.tun, ...(demo ? [ui.bAssume] : [])); }
+  const A = $('ladoA'), B = $('ladoB'), K = $('ladoC'), con = O.comando === 'con', man = O.comando === 'man' || (!!demo && !con); $('sim').classList.toggle('vira', man && frente === 'proa'); $('sim').classList.toggle('con', con); document.body.toggleAttribute('data-semajuda', !ajuda());
+  if (con) { A.replaceChildren(); B.replaceChildren(); K.replaceChildren(...(demo ? [ui.bAssume] : [])); }
+  else if (man) { const [e, d] = frente === 'popa' ? ['be', 'bb'] : ['bb', 'be']; A.replaceChildren(ui[e]); B.replaceChildren(ui[d]); K.replaceChildren(ui.tun, ...(demo ? [ui.bAssume] : [])); }
   else { A.replaceChildren(ui.joy); B.replaceChildren(ui.giro, ui.ra, ui.bSlip); K.replaceChildren(); }
-  $('bModo').lastChild.textContent = demo ? 'Demo' : man ? 'Manetes' : 'Joystick'; $('bFrente').lastChild.textContent = frente === 'popa' ? 'Popa' : 'Proa'; $('bVista').lastChild.textContent = { passadico: 'Passadiço', asabb: 'Asa BB', asabe: 'Asa BE', drone: 'Drone' }[vista];
+  $('bModo').lastChild.textContent = demo ? 'Demo' : con ? 'Console 3D' : man ? 'Painel' : 'Joystick'; $('bAjuda').lastChild.textContent = ajuda() ? 'Ligado' : 'Desligado'; $('bFrente').lastChild.textContent = frente === 'popa' ? 'Popa' : 'Proa'; $('bVista').lastChild.textContent = { passadico: cena?.q.interior ? 'Em pé' : 'Passadiço', cadbe: 'Cadeira BE', cadbb: 'Cadeira BB', asabb: 'Asa BB', asabe: 'Asa BE', drone: 'Drone' }[vista];
   document.body.toggleAttribute('data-demo', !!demo);
 }
 ui.bAssume = botao('bt', 'Assumir o comando', () => { demo = null; auto.on = true; auto.alvo = s.psi; auto.mem = {}; if (tVel > 2) velocidade(1); av.ajuda = true; layout(); });
@@ -115,51 +118,68 @@ function hud() {
   $('carga').textContent = `${I.tempo(s.t)}, carga ${Math.round(F.potencia(s) / FICHA.geradores * 100)}%`;
 }
 function guia() {
-  const g = I.orientar(m, s, av.seg); let t = g.texto, al = g.alerta, c = O.comando === 'man' || demo ? g.como : '';
+  const g = I.orientar(m, s, av.seg, licao.sair); let t = g.texto, al = g.alerta, c = O.comando !== 'joy' || demo ? g.como : '';
   if (s.falha && s.t - s.tFalha < 12) { t = 'Alarme: um propulsor falhou. Veja qual não responde e segure o navio.'; al = true; }
-  if (t !== g.texto) c = ''; const e = $('guia'), [p, q] = e.children; if (p.textContent !== t) p.textContent = t; if (q.textContent !== c) q.textContent = c; e.classList.toggle('alerta', !!al);
+  if (t !== g.texto) c = ''; if (!ajuda()) { t = al && s.falha ? t : ''; c = ''; } const e = $('guia'), [p, q] = e.children; if (p.textContent !== t) p.textContent = t; if (q.textContent !== c) q.textContent = c; e.classList.toggle('alerta', !!al && !!t); e.hidden = !t;
 }
 
 // ---- ciclo
 function preparar() {
   licao = C.LICOES.find(l => l.id === O.licao) || C.LICOES[0]; cen = C.montar(O.aj, O.slip); P = F.parametros(O.calado, 10);
   amb = { vento: O.vento, rajada: Math.max(O.vento, O.rajada), corrente: O.corrente, ...licao.amb, ventoDe: +O.ventoDe, correntePara: O.correntePara, fase: Math.random() * 6 };
-  s = F.novoEstado(C.inicio(cen, licao)); cmd = F.comandoZero(); av = new I.Avaliador(); m = I.medir(s, cen); prev = []; demo = null; acum = 0; joy.x = joy.y = joy.n = 0; Object.assign(auto, { on: true, alvo: s.psi, mem: {} }); cena?.porto(cen, amb.vento); cena?.luz(O.modo); document.body.dataset.modo = O.modo;
+  s = F.novoEstado(C.inicio(cen, licao)); cmd = F.comandoZero(); av = new I.Avaliador(licao.sair); m = I.medir(s, cen); prev = []; demo = null; acum = 0; ant = null; joy.x = joy.y = joy.n = 0; Object.assign(auto, { on: true, alvo: s.psi, mem: {} }); cena?.porto(cen, amb.vento); cena?.luz(O.modo); document.body.dataset.modo = modoTela();
 }
 function iniciar(comDemo) {
-  preparar(); if (comDemo) demo = new I.Demo(cen, P); velocidade(comDemo ? 4 : 1); document.body.dataset.tela = 'sim'; $('tit').textContent = licao.nome; frente = 'popa'; vista = 'passadico'; if (cena) cena.olhar = { y: 0, p: 0 }; pausa(false); rodando = true; layout(); mostraComandos(); navigator.wakeLock?.request('screen').catch(() => {});
+  preparar(); if (comDemo) demo = new I.Demo(cen, P, licao.sair); velocidade(comDemo ? 4 : 1); document.body.dataset.tela = 'sim'; $('tit').textContent = licao.nome; frente = 'popa'; vista = cena?.q.interior ? 'cadbe' : 'passadico'; if (cena) cena.olhar = { y: 0, p: 0 }; pausa(false); rodando = true; layout(); mostraComandos(); som.ligar(); som.volume(O.som === 'nao' ? 0 : .7); navigator.wakeLock?.request('screen').catch(() => {});
 }
-function menu() { rodando = false; vista = 'drone'; frente = 'proa'; preparar(); if (trocado) trocar(); document.body.dataset.tela = 'menu'; desenhaMenu(); }
+function menu() { rodando = false; som.volume(0); vista = 'drone'; frente = 'proa'; preparar(); if (trocado) trocar(); document.body.dataset.tela = 'menu'; desenhaMenu(); }
 const velocidade = v => { tVel = v; $('bVel').textContent = v + '×'; };
-const pausa = p => { $('bPausa').setAttribute('aria-pressed', p); $('bPausa').textContent = p ? 'Continuar' : 'Pausar'; }, pausado = () => $('bPausa').getAttribute('aria-pressed') === 'true';
+const pausa = p => { som.volume(p || O.som === 'nao' || !rodando ? 0 : .7); $('bPausa').setAttribute('aria-pressed', p); $('bPausa').textContent = p ? 'Continuar' : 'Pausar'; }, pausado = () => $('bPausa').getAttribute('aria-pressed') === 'true';
 function passo() {
   if (demo) demo.passo(s, m, cmd, DT);
   else if (O.comando === 'joy') {
     const c = x => Math.sign(x) * x * x, N = joy.n || !auto.on ? c(joy.n) * F.MAXJ.n : F.rumoAuto(s, P, auto.alvo, auto.mem, DT); F.alocar(s, cmd, c(joy.x) * F.MAXJ.x, c(joy.y) * F.MAXJ.y, N);
   }
-  if (licao.falha && !s.falha && m.boca < 12) { s.falha = ['bb', 'be', 'tunel'][Math.floor(Math.random() * 3)]; s.tFalha = s.t; navigator.vibrate?.(200); }
-  const antes = av.toques.length; F.passo(s, DT, cmd, P, cen, amb); m = I.medir(s, cen); av.passo(s, m, DT); if (av.toques.length > antes) navigator.vibrate?.(80);
+  if (licao.falha && !s.falha && m.boca < 12) { s.falha = ['bb', 'be', 'tunel'][Math.floor(Math.random() * 3)]; s.tFalha = s.t; navigator.vibrate?.(200); som.alarme(); }
+  const antes = av.toques.length, tinha = !!s.contato; ant = { n: s.n, e: s.e, psi: s.psi }; F.passo(s, DT, cmd, P, cen, amb); m = I.medir(s, cen); av.passo(s, m, DT); if (av.toques.length > antes) navigator.vibrate?.(80); if (s.contato && !tinha && s.contato.vel > .02) som.toque(s.contato.vel);
   if (av.fim) terminar();
 }
 let ult = 0, tPrev = 0, tHud = 0;
+// a física anda a 20 passos por segundo; a tela desenha entre um passo e outro para o movimento sair liso
+const naTela = a => { const q = ant && a < 1 ? { ...s, n: ant.n + (s.n - ant.n) * a, e: ant.e + (s.e - ant.e) * a, psi: ant.psi + F.norm(s.psi - ant.psi) * a } : { ...s }; q.t = tVis; return q; };
+function ventoNoNavio() { const p = F.paraMundo(s, 27, 0), w = C.ventoEm(cen, amb, s.t, p.n, p.e); return { v: Math.hypot(w.n, w.e) / NO, para: Math.atan2(w.e, w.n) - s.psi }; }
 function quadro(t) {
-  requestAnimationFrame(quadro); const dt = Math.min(0.1, (t - ult) / 1000 || 0); if (ult && !document.hidden) cena?.ritmo(t - ult); ult = t; let vd = 0;
-  if (rodando && !pausado()) { vd = dt * tVel; acum += vd; while (acum >= DT && rodando) { passo(); acum -= DT; } }
-  const naTela = document.body.dataset.tela === 'sim';
-  if (!naTela) { s.t += dt; if (cena) cena.olhar = { y: 0.75 + Math.sin(t / 22000) * 0.35, p: -0.38 }; }
-  if (cena) { const c = $('c3'), w = c.clientWidth, h = c.clientHeight; if (w && h) { cena.tamanho(w, h); cena.desenhar(s, O.calado, vista, frente, vd || (naTela ? 0 : dt), cen); } }
-  if (!naTela) return;
-  if (t - tPrev > 300) { tPrev = t; if (rodando && !pausado()) prev = F.prever(s, cmd, P, cen, amb, [30, 60]); }
-  if (t - tHud > 90) { tHud = t; hud(); guia(); mostraComandos(); desenharPlanta($('cp'), { s, cen, m, previsao: prev, frente, modo: O.modo, mini: !trocado }); }
+  if (!cena) requestAnimationFrame(quadro); const dt = Math.min(0.1, (t - ult) / 1000 || 0); if (ult && !document.hidden) cena?.ritmo(t - ult); ult = t; let vd = 0; tVis += dt;
+  const sim = document.body.dataset.tela === 'sim', anda = rodando && !pausado();
+  if (anda) { teclasManete(dt); vd = dt * tVel; acum += vd; while (acum >= DT && rodando) { passo(); acum -= DT; } }
+  if (cena) { const c = $('c3'), w = c.clientWidth, h = c.clientHeight; if (!sim) cena.olhar = { y: 0.75 + Math.sin(t / 22000) * 0.35, p: -0.38 }; if ((w && h) || cena.r.xr.isPresenting) { cena.tamanho(w, h); cena.desenhar(naTela(anda ? acum / DT : 1), O.calado, vista, frente, vd || (sim ? 0 : dt), cmd); } }
+  if (!sim) return;
+  if (anda) { const w = ventoNoNavio(); som.quadro({ carga: F.potencia(s) / FICHA.geradores, bb: s.bb.rot, be: s.be.rot, tunel: s.tunel.rot, vento: w.v * (vista === 'drone' ? 1 : .45) }); }
+  if (t - tPrev > 300) { tPrev = t; if (anda && ajuda()) prev = F.prever(s, cmd, P, cen, amb, [30, 60]); else if (!ajuda()) prev = []; }
+  if (t - tHud > 90) {
+    tHud = t; hud(); guia(); mostraComandos(); desenharPlanta($('cp'), { s, cen, m, previsao: prev, frente, modo: modoTela(), mini: !trocado });
+    const K = cena?.console; if (K?.visible && conning && vista !== 'drone') {
+      const w = ventoNoNavio(); K.telas[0].tela((q, a, b) => conning(q, a, b, { rumo: graus(s.psi), giro: `${Math.abs(m.giro) < 0.5 ? '' : m.giro > 0 ? 'BE ' : 'BB '}${nf(m.giro, 0)}`, vento: w.v < 0.5 ? 'calmo' : `${DIR.find(d => +d[0] === +O.ventoDe)[1]} ${Math.round(w.v)} nós`, carga: Math.round(F.potencia(s) / FICHA.geradores * 100), vel: m.vel, latProa: m.latProa, latPopa: m.latPopa, s, cmd, frente }));
+      K.telas[1].tela((q, a, b) => desenharPlanta(K.telas[1].canvas, { s, cen, m, previsao: prev, frente, modo: 'noite', tam: [a / 1.6, b / 1.6], semFolgas: !ajuda() }));
+    }
+  }
+}
+// teclado nas manetes: W/S e I/K dão potência, A/D e J/L giram a cabeça, setas movem o bow thruster. Shift = ajuste fino.
+const TEC = new Set();
+function teclasManete(dt) {
+  if (demo || O.comando === 'joy' || !TEC.size) return; const h = k => TEC.has(k) ? 1 : 0, fino = h('shift') ? 0.25 : 1, [e, d] = frente === 'popa' ? ['be', 'bb'] : ['bb', 'be'];
+  const um = (k, mais, menos, esq, dir) => { const o = cmd[k]; o.pot = F.lim(o.pot + (h(mais) - h(menos)) * 0.4 * fino * dt, 0, 1); o.ang = F.norm(o.ang + (h(dir) - h(esq)) * 0.8 * fino * dt); };
+  um(e, 'w', 's', 'a', 'd'); um(d, 'i', 'k', 'j', 'l'); const x = (h('arrowright') - h('arrowleft')) * vira(); if (x) cmd.tunel = F.lim(cmd.tunel + x * 0.5 * fino * dt, -1, 1);
 }
 function terminar() {
   rodando = false; const r = av.resultado(s, m), foiDemo = !!demo; if (!foiDemo && !av.ajuda && r.fim !== 'avaria') { O.notas[licao.id] = Math.max(O.notas[licao.id] ?? 0, r.nota); salva(); }
-  $('fTit').textContent = r.fim === 'avaria' ? 'Colisão: manobra encerrada' : foiDemo ? 'Demonstração concluída' : r.fim === 'abortado' ? `Abortou certo: nota ${r.nota}` : `Atracado: nota ${r.nota}`;
+  $('fTit').textContent = r.fim === 'avaria' ? 'Colisão: manobra encerrada' : foiDemo ? 'Demonstração concluída' : r.fim === 'abortado' ? `Abortou certo: nota ${r.nota}` : r.fim === 'saiu' ? `Desatracou: nota ${r.nota}` : `Atracado: nota ${r.nota}`;
   $('fSub').textContent = `${licao.nome}, slip ${O.slip}, ${I.tempo(r.tempo)} de manobra${s.falha ? `. Falhou o ${NOMES[s.falha]}` : ''}`;
   $('fIt').replaceChildren(...r.itens.map(i => { const l = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span'); a.textContent = i.txt; b.className = 'p'; b.textContent = i.p ? '−' + i.p : ''; l.append(a, b); return l; }));
-  $('fDica').textContent = dica(r); $('fRep').textContent = foiDemo ? 'Manobrar' : 'Repetir'; $('fim').showModal(); $('fim').scrollTop = 0; desenharPlanta($('fPl'), { s, cen, m, modo: O.modo, rastro: av.rastro, fixa: true });
+  $('fDica').textContent = dica(r); $('fRep').textContent = foiDemo ? 'Manobrar' : 'Repetir'; $('fim').showModal(); $('fim').scrollTop = 0; desenharPlanta($('fPl'), { s, cen, m, modo: modoTela(), rastro: av.rastro, fixa: true });
 }
 function dica(r) {
+  if (r.fim === 'saiu') return av.toques.some(t => t.vel >= 0.1) ? 'Na saída a proa pega vento antes da popa. Corrija com o bow thruster cedo e mantenha a popa no eixo até ela livrar a boca.' : 'Saída limpa. Tente com vento de sudeste ou no limite do porto, em Manobra livre.';
   if (r.fim === 'abortado') return 'Sem bow thruster e sem bow azimutal, a proa fica sem controle lateral. Sair para vante e parar na bacia é a decisão segura.';
   if (s.falha === 'tunel') return 'Sem bow thruster não há reserva na proa. Aborte para vante assim que perceber a falha.';
   const T = av.toques.filter(t => t.vel >= 0.1);
@@ -175,7 +195,7 @@ function desenhaMenu() {
   $('licoes').replaceChildren(...C.LICOES.map(l => { const b = document.createElement('button'); b.className = 'lic'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', l.id === O.licao); b.innerHTML = '<i></i><b></b><span></span><em></em>'; b.children[1].textContent = l.nome; b.children[2].textContent = l.resumo; b.children[3].textContent = O.notas[l.id] ?? ''; if (O.notas[l.id] != null) b.children[3].setAttribute('aria-label', 'melhor nota ' + O.notas[l.id]); b.addEventListener('click', () => { O.licao = l.id; salva(); if (l.livre) $('dCond').open = true; desenhaMenu(); }); return b; }));
   const livre = O.licao === 'livre';
   campos($('cond'), [
-    ['slip', 'Slip', Array.from({ length: 9 }, (_, i) => [i + 1, i + 1])], ['calado', 'Calado', [4.5, 6.3, 0.1, v => nf(v) + ' m']], ['ventoDe', 'Vento de', DIR], ['modo', 'Luz', [['dia', 'Dia'], ['noite', 'Noite']]],
+    ['slip', 'Slip', Array.from({ length: 9 }, (_, i) => [i + 1, i + 1])], ['calado', 'Calado', [4.5, 6.3, 0.1, v => nf(v) + ' m']], ['ventoDe', 'Vento de', DIR], ['modo', 'Luz', [['dia', 'Dia'], ['tarde', 'Fim de tarde'], ['noite', 'Noite']]], ['ajudas', 'Instrutor', [['sim', 'Ligado'], ['nao', 'Desligado']]], ['som', 'Som', [['sim', 'Ligado'], ['nao', 'Desligado']]], ['qualidade', 'Qualidade da imagem', [['auto', 'Automática'], ['alta', 'Alta'], ['media', 'Média'], ['leve', 'Leve']]],
     ...(livre ? [['vento', 'Vento', [0, 30, 1, v => v + ' nós']], ['rajada', 'Rajada', [0, 40, 1, v => v + ' nós']], ['corrente', 'Corrente na bacia', [0, 1.5, 0.1, v => nf(v) + ' nó']]] : []), ['correntePara', 'Corrente puxa para', [['L', 'Sul'], ['O', 'Norte']]],
   ], O);
   campos($('medidas'), [['rumo', 'Rumo da proa atracado', [0, 359, 1, v => String(v).padStart(3, '0') + '°']], ['largura', 'Largura livre', [21, 40, 0.1, v => nf(v) + ' m']], ['sentido', 'Slip 1 fica', [['N', 'No lado norte'], ['S', 'No lado sul']]], ['comprimento', 'Comprimento', [55, 110, 1, v => v + ' m']], ['pier', 'Largura do píer', [8, 30, 0.5, v => nf(v) + ' m']], ['bacia', 'Largura do canal', [160, 400, 10, v => v + ' m']]], O.aj);
@@ -191,32 +211,50 @@ function campos(alvo, L, obj) {
     const l = document.createElement('label'); l.className = 'campo'; const a = document.createElement('span'); a.textContent = nome; l.append(a); let e;
     if (typeof op[3] === 'function') { const o = document.createElement('output'); e = document.createElement('input'); e.type = 'range'; [e.min, e.max, e.step] = op; e.value = obj[k]; o.textContent = op[3](+e.value); e.addEventListener('input', () => { obj[k] = +e.value; o.textContent = op[3](+e.value); salva(); aviso(); }); l.append(o, e); }
     else { l.classList.add('s'); e = document.createElement('select'); for (const [v, t] of op) e.add(new Option(t, v)); e.value = obj[k]; e.addEventListener('change', () => { obj[k] = typeof (PAD[k] ?? PAD.aj[k]) === 'number' ? +e.value : e.value; salva(); aviso(); }); l.append(e); }
-    e.addEventListener('change', () => preparar()); e.id = 'c-' + k; return l;
+    e.addEventListener('change', () => k === 'qualidade' ? location.reload() : preparar()); e.id = 'c-' + k; return l;
   }));
 }
 
 // ---- vistas
 function trocar() { trocado = !trocado; const a = $('c3'), b = $('cp'); (trocado ? $('mini') : $('grande')).append(a); (trocado ? $('grande') : $('mini')).append(b); }
-{ let id = null, x, y; const g = $('grande'); g.addEventListener('pointerdown', e => { id = e.pointerId; x = e.clientX; y = e.clientY; g.setPointerCapture(id); });
-  g.addEventListener('pointermove', e => { if (e.pointerId !== id || !cena || trocado) return; const o = cena.olhar, k = vista === 'drone' ? -0.006 : 0.0045; o.y += (e.clientX - x) * k; o.p = F.lim(o.p + (e.clientY - y) * 0.004, -0.6, 0.6); x = e.clientX; y = e.clientY; });
-  for (const t of ['pointerup', 'pointercancel']) g.addEventListener(t, () => { id = null; }); g.addEventListener('dblclick', () => { if (cena) cena.olhar = { y: 0, p: 0 }; }); }
+{ let id = null, x, y; const g = $('grande'), ndc = e => { const r = $('c3').getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2]; }, podePegar = () => cena && rodando && !demo && !trocado && O.comando === 'con';
+  g.addEventListener('pointerdown', e => { id = e.pointerId; x = e.clientX; y = e.clientY; g.setPointerCapture(id); pega = podePegar() ? cena.pegar(...ndc(e)) : null; if (pega) g.style.cursor = 'grabbing'; });
+  g.addEventListener('pointermove', e => {
+    if (e.pointerId !== id) { if (e.pointerType === 'mouse') g.style.cursor = podePegar() && cena.pegar(...ndc(e)) ? 'grab' : ''; return; } if (!cena || trocado) return;
+    if (pega) { cena.arrastar(pega, ...ndc(e), cmd); return; }
+    const o = cena.olhar, k = vista === 'drone' ? -0.006 : 0.0045 / cena.zoom, lp = vista === 'drone' ? 0.6 : 1.1; o.y += (e.clientX - x) * k; o.p = F.lim(o.p + (e.clientY - y) * 0.004 / cena.zoom, -lp, lp); x = e.clientX; y = e.clientY; });
+  for (const t of ['pointerup', 'pointercancel']) g.addEventListener(t, () => { id = null; pega = null; g.style.cursor = ''; }); g.addEventListener('dblclick', () => { if (cena && !pega) { cena.olhar = { y: 0, p: 0 }; cena.zoom = 1; } });
+  g.addEventListener('wheel', e => { if (!cena || document.body.dataset.tela !== 'sim') return; cena.zoom = F.lim(cena.zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12), 1, 6); e.preventDefault(); }, { passive: false }); }
 $('mini').addEventListener('click', trocar);
 $('bIr').addEventListener('click', () => iniciar(false)); $('bDemo').addEventListener('click', () => iniciar(true)); $('bMenu').addEventListener('click', menu);
 $('bPausa').addEventListener('click', () => pausa(!pausado())); $('bVel').addEventListener('click', () => { const L = demo ? [1, 2, 4, 8] : [1, 2, 4]; velocidade(L[(L.indexOf(tVel) + 1) % L.length]); });
-$('bModo').addEventListener('click', () => { if (demo) return; O.comando = O.comando === 'joy' ? 'man' : 'joy'; if (O.comando === 'joy') Object.assign(auto, { on: true, alvo: s.psi, mem: {} }); joy.x = joy.y = joy.n = 0; salva(); layout(); });
+$('bModo').addEventListener('click', () => { if (demo) return; const L = cena?.q.interior ? ['con', 'man', 'joy'] : ['man', 'joy']; O.comando = L[(L.indexOf(O.comando) + 1) % L.length]; if (O.comando === 'joy') Object.assign(auto, { on: true, alvo: s.psi, mem: {} }); joy.x = joy.y = joy.n = 0; salva(); layout(); });
 $('bFrente').addEventListener('click', () => { frente = frente === 'popa' ? 'proa' : 'popa'; if (cena) cena.olhar = { y: 0, p: 0 }; layout(); });
-$('bVista').addEventListener('click', () => { const V = ['passadico', 'asabb', 'asabe', 'drone']; vista = V[(V.indexOf(vista) + 1) % 4]; if (cena) cena.olhar = { y: 0, p: 0 }; if (trocado) trocar(); layout(); });
+$('bVista').addEventListener('click', () => { const V = cena?.q.interior ? ['cadbe', 'cadbb', 'passadico', 'asabb', 'asabe', 'drone'] : ['passadico', 'asabb', 'asabe', 'drone']; vista = V[(V.indexOf(vista) + 1) % V.length]; if (cena) cena.olhar = { y: 0, p: 0 }; if (trocado) trocar(); layout(); });
+$('bAjuda').addEventListener('click', () => { O.ajudas = ajuda() ? 'nao' : 'sim'; salva(); layout(); guia(); });
+$('bTela').addEventListener('click', async () => { try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen(); } catch { /* a página não deixa: siga na janela */ } });
 $('bZero').addEventListener('click', () => { if (demo) return; Object.assign(cmd, F.comandoZero()); for (const k of ['bb', 'be']) cmd[k].ang = s[k].ang; joy.x = joy.y = joy.n = 0; });
 $('padrao').addEventListener('click', () => { O.aj = { ...C.AJUSTE_PADRAO }; salva(); preparar(); desenhaMenu(); });
 $('fMenu').addEventListener('click', () => { $('fim').close(); menu(); }); $('fRep').addEventListener('click', () => { $('fim').close(); iniciar(false); }); $('fim').addEventListener('cancel', e => { e.preventDefault(); $('fim').close(); menu(); });
-const tec = new Set(), le = () => { const h = k => tec.has(k) ? 1 : 0, v = vira(); joy.x = (h('arrowup') || h('w')) * v - (h('arrowdown') || h('s')) * v; joy.y = ((h('arrowright') || h('d')) - (h('arrowleft') || h('a'))) * v; const n = h('e') - h('q'); if (n !== joy.n) ui.giro.def(n); };
-addEventListener('keydown', e => { if (!rodando || demo || O.comando !== 'joy' || e.repeat) return; const k = e.key.toLowerCase(); if ('wasdqe'.includes(k) || k.startsWith('arrow')) { tec.add(k); le(); e.preventDefault(); } }); addEventListener('keyup', e => { if (tec.delete(e.key.toLowerCase())) le(); });
+const le = () => { const h = k => TEC.has(k) ? 1 : 0, v = vira(); joy.x = (h('arrowup') || h('w')) * v - (h('arrowdown') || h('s')) * v; joy.y = ((h('arrowright') || h('d')) - (h('arrowleft') || h('a'))) * v; const n = h('e') - h('q'); if (n !== joy.n) ui.giro.def(n); };
+const ATALHO = { ' ': 'bPausa', v: 'bVista', f: 'bFrente', c: 'bModo', h: 'bAjuda', '0': 'bZero', backspace: 'bZero', m: 'mini' };
+addEventListener('keydown', e => {
+  if (document.body.dataset.tela !== 'sim' || $('fim').open || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return; const k = e.key.toLowerCase();
+  if (!e.repeat && ATALHO[k]) { $(ATALHO[k]).click(); e.preventDefault(); return; }
+  if (!e.repeat && k === 'x' && !demo) cmd.tunel = 0;
+  if ('wasdqeijkl'.includes(k) || k.startsWith('arrow') || k === 'shift') { TEC.add(k); if (rodando && !demo && O.comando === 'joy') le(); if (k !== 'shift') e.preventDefault(); }
+});
+addEventListener('keyup', e => { if (TEC.delete(e.key.toLowerCase()) && O.comando === 'joy') le(); }); addEventListener('blur', () => { TEC.clear(); if (O.comando === 'joy') le(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && rodando) pausa(true); });
 
 montaComandos(); preparar();
 try { await document.fonts.load('700 78px Barlow'); } catch { /* segue com a fonte do aparelho */ }
-try { const { Cena } = await import('./cena3d.js'); cena = new Cena($('c3')); cena.luz(O.modo); } catch (e) { console.warn('Sem 3D:', e); }
+try {
+  const [{ Cena }, { perfilDoAparelho }, pas] = await Promise.all([import('./cena3d.js'), import('./materiais.js'), import('./passadico.js')]); conning = pas.conning;
+  const pedido = new URLSearchParams(location.search).get('q') || O.qualidade; cena = new Cena($('c3'), pedido && pedido !== 'auto' ? pedido : perfilDoAparelho());
+} catch (e) { console.warn('Sem 3D:', e); cena = null; }
+if (!O.comando || (O.comando === 'con' && !cena?.q.interior)) O.comando = cena?.q.interior ? 'con' : 'man';
 menu(); if (!cena) { $('bIr').addEventListener('click', () => !trocado && trocar()); $('bDemo').addEventListener('click', () => !trocado && trocar()); }
-requestAnimationFrame(quadro);
-self.sim = { get s() { return s; }, get m() { return m; }, get cmd() { return cmd; }, get av() { return av; }, get cena() { return cena; }, versao: VERSAO, avancar(t) { for (let i = 0; i < t / DT && rodando; i++) passo(); } };
+if (cena) cena.r.setAnimationLoop(quadro); else requestAnimationFrame(quadro);
+self.sim = { get s() { return s; }, get m() { return m; }, get cmd() { return cmd; }, get av() { return av; }, get cena() { return cena; }, get O() { return O; }, quadro, versao: VERSAO, avancar(t) { for (let i = 0; i < t / DT && rodando; i++) passo(); } };
 try { navigator.serviceWorker?.register('sw.js').catch(() => {}); } catch { /* página sem permissão: roda só com internet */ }

@@ -40,11 +40,13 @@ export const LICOES = [
   { id: 'desvio', nome: 'Corrigir o alinhamento', resumo: 'Popa 12 m fora do eixo e proa 8° aberta. Vento fraco.', ini: { dn: 45, de: -12, psi: 8 }, amb: { vento: 6, rajada: 8, corrente: 0 } },
   { id: 'giro', nome: 'Giro na bacia e entrada', resumo: 'Vem do norte pelo canal, gira 90° por BB e entra de popa. Vento moderado.', ini: { dn: 66, de: -130, psi: 90, u: 0.8 }, amb: { vento: 12, rajada: 16, corrente: 0.3 } },
   { id: 'limite', nome: 'No limite do porto', resumo: 'Vento de 20 nós com rajada de 25 e corrente de 0,8 nó.', ini: { dn: 66, de: -130, psi: 90, u: 0.6 }, amb: { vento: 20, rajada: 25, corrente: 0.8 } },
+  { id: 'sair', nome: 'Desatracação', resumo: 'Começa atracado no fundo do slip. Sai de vante e para na bacia, a 35 m da boca. Vento moderado.', sair: true, amb: { vento: 10, rajada: 14, corrente: 0.2 } },
   { id: 'falha', nome: 'Falha de propulsor', resumo: 'Um propulsor cai durante a entrada. Você descobre qual.', ini: { dn: 45, de: 6, psi: -5 }, amb: { vento: 12, rajada: 16, corrente: 0.2 }, falha: true },
   { id: 'livre', nome: 'Manobra livre', resumo: 'Com o vento, a corrente, o slip e o calado que você escolher.', ini: { dn: 66, de: -130, psi: 90, u: 0.6 }, livre: true },
 ];
 // dn = distância da popa (ou do costado, se atravessado) à boca do slip
 export function inicio(cen, licao) {
+  if (licao.sair) return posFinal(cen);
   const { dn, de, psi, u = 0 } = licao.ini, p = rad(psi);
   const re = Math.min(...CONTORNO.map(([x, y]) => x * Math.cos(p) - y * Math.sin(p)));
   return { n: dn - re, e: cen.alvo.eixo + de, psi: p, u };

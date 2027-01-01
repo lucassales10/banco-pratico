@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Atracação no slip</title>
-<meta name="claude:search" content="Simulador de atracação do PSV Posidonia Panther nos slips do B-Port, no Porto do Açu. A pessoa comanda azimutais, thruster de proa e joystick numa vista 3D do passadiço, com planta, folgas e orientação passo a passo, e recebe uma avaliação no fim. Também chamado de simulador de manobra, ship docking simulator.">
+<meta name="claude:search" content="Simulador de atracação do PSV Posidonia Panther nos slips do B-Port, no Porto do Açu. A pessoa fica no passadiço em 3D e move com o mouse ou o teclado as manetes dos azimutais e do bow thruster, com instrutor opcional, planta, som de bordo e avaliação no fim. Também chamado de simulador de manobra, ship docking simulator.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14222b">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -20,7 +20,7 @@
 <div id="sim">
   <header class="barra">
     <button id="bMenu">Sair</button><b id="tit"></b>
-    <button id="bPausa" aria-pressed="false">Pausar</button><button id="bVel" aria-label="Velocidade do tempo">1×</button>
+    <button id="bTela" aria-label="Tela cheia">Tela cheia</button><button id="bPausa" aria-pressed="false">Pausar</button><button id="bVel" aria-label="Velocidade do tempo">1×</button>
   </header>
   <div class="hud" aria-label="Instrumentos">
     <div><span>Rumo</span><b id="hRumo"></b></div><div><span>Giro</span><b id="hGiro"></b></div><div><span>Avanço</span><b id="hVel"></b></div>
@@ -34,7 +34,7 @@
   </div>
   <p id="guia" role="status"><b></b><span></span></p>
   <div class="modos">
-    <button id="bModo"><span>Comando</span><b></b></button><button id="bFrente"><span>Olhar para</span><b></b></button><button id="bVista"><span>Vista</span><b></b></button><button id="bZero" class="zero"><span>Todos</span><b>Zerar</b></button>
+    <button id="bModo"><span>Comando</span><b></b></button><button id="bFrente"><span>Olhar para</span><b></b></button><button id="bVista"><span>Vista</span><b></b></button><button id="bAjuda"><span>Instrutor</span><b></b></button><button id="bZero" class="zero"><span>Todos</span><b>Zerar</b></button>
   </div>
   <div class="lado a" id="ladoA"></div>
   <div class="lado b" id="ladoB"></div>
@@ -51,12 +51,15 @@
       <div class="campos" id="medidas"></div><button id="padrao" class="sec">Voltar às medidas iniciais</button></details>
     <details><summary>Como comandar</summary>
       <ul>
-        <li><b>Manete do azimutal:</b> arraste a borda para girar; a ponta colorida mostra para onde ele empurra o navio. Arraste a alavanca no trilho para dar de 0 a 100%. A ordem fica onde você deixar.</li>
-        <li><b>Bow thruster:</b> alavanca para BB ou BE, de 0 a 100%, com encaixe no zero.</li>
-        <li><b>Laranja:</b> o que o propulsor está fazendo agora. O azimutal leva 15 s para dar meia-volta e 10 s para ir de 0 a 100%. Os kW também são os reais do momento: com 50% de alavanca saem só 12,5% da potência e 25% da força.</li>
+        <li><b>No computador (Console 3D):</b> você senta na cadeira do console de ré, olhando para a popa. As manetes são esferas, como as do navio, em duas estações iguais, uma para cada cadeira. Em cada coluna, da janela para você: azimutal BB (visor vermelho), azimutal BE (verde) e bow thruster (amarelo). As duas colunas comandam os mesmos propulsores. Clique numa manete e arraste: a do azimutal aponta para onde ele empurra o navio e, quanto mais deitada, mais potência (0 a 100%). A do bow thruster vai para BB ou BE. A ordem fica onde você deixar.</li>
+        <li><b>Olhar em volta:</b> arraste fora das manetes. A roda do mouse aproxima, como um binóculo. Dois cliques voltam a vista ao normal.</li>
+        <li><b>Teclado:</b> W e S dão e tiram potência do azimutal do bordo à sua esquerda (BE, olhando para a popa), A e D giram a direção dele. I, K, J e L fazem o mesmo no do bordo à direita. Setas para os lados movem o bow thruster e X zera. Shift dá ajuste fino. 0 zera tudo, Espaço pausa, V troca a vista (cadeira BE, cadeira BB, em pé atrás do console, asas e drone), F vira para a proa, H liga ou desliga o instrutor.</li>
+        <li><b>Telas do console:</b> a da esquerda mostra rumo, giro, velocidades e a resposta de cada propulsor. A da direita é a planta.</li>
+        <li><b>Laranja:</b> o que o propulsor está fazendo agora. O azimutal leva 15 s para dar meia-volta e 10 s para ir de 0 a 100%. Com 50% de alavanca saem só 12,5% da potência e 25% da força.</li>
+        <li><b>Instrutor:</b> diz o próximo passo e o que fazer com cada manete, mostra a planta com as folgas e a posição prevista em 30 e 60 s. Desligado, fica só o que um passadiço tem.</li>
+        <li><b>No celular (Painel):</b> as manetes aparecem desenhadas embaixo da vista. Arraste a borda para girar e a alavanca para dar potência.</li>
         <li><b>Joystick:</b> opção em Comando. Empurre para onde o navio deve ir; soltou, zerou. O rumo automático segura a proa.</li>
-        <li><b>Olhando para a popa</b>, os comandos viram junto: BB fica à sua direita.</li>
-        <li><b>Planta:</b> os contornos tracejados são o navio daqui a 30 e 60 s. Os números são as folgas até a defensa, em metros.</li>
+        <li><b>Olhando para a popa</b>, BB fica à sua direita, como no navio.</li>
       </ul></details>
     <details><summary>O que é real e o que é estimado</summary>
       <ul>
